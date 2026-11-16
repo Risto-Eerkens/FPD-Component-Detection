@@ -1,0 +1,47 @@
+# FPD Component Detection
+
+Repository for the Applied Data Science for Engineering project on detecting components of flat-panel displays (FPDs) for robotic disassembly.
+
+> **Project status:** This repository currently contains the B3 folder structure. Architecture and technical details are design targets, not claims of implemented functionality. Check with the team before submission.
+
+## Planned processing flow
+
+1. Capture: Intel RealSense colour + depth or uploaded photo.
+2. Pre-processing: ROI crop and CPL filter as applicable.
+3. Model selection: hardware-based small (`s`) or large (`x`) model selection with a 5.5 s target.
+4. Inference: YOLO26 segmentation, 21 planned component classes.
+5. Post-processing: masks + depth to estimate 3D centroid and PCA orientation.
+6. Output: robot-ready component list with estimated 3D pose and mercury-lamp hazard alert.
+
+Planned review loop: operator review → engineer corrections → add to dataset → weekly retraining → updated model weights.
+
+Future work: robot hand-eye calibration; table detection (ArUco or depth plane); central GPU server.
+
+## Folder structure
+
+```text
+src/
+  inference/        # Inference, pre-processing, model selection
+  3d/               # Depth to 3D / pose estimation
+  app/              # Operator review and results
+benchmark/          # Inference and performance tests
+scripts/
+  training/         # Training scripts
+  evaluation/       # Evaluation scripts
+docs/
+  diagram/          # B1 architecture diagram
+  api/              # B5 OpenAPI YAML after A1 API contract
+  report/           # B2 component descriptions and report
+data/               # Links/descriptions only; no photographs
+```
+
+## Next steps
+
+- Place the final B1 diagram in `docs/diagram/`.
+- Place the reviewed B2 descriptions in `docs/report/`.
+- After Person A confirms the API contract, add B5 YAML in `docs/api/`.
+- Record approved external dataset sources in `data/README.md`.
+- Invite all three members with write access.
+- Confirm the intended AGPL-3.0 licence with supervisors before adding `LICENSE`.
+
+**Important:** Do not upload photos, original datasets, `.pt` weights, `runs/`, `folds/` or `dataset_log/` to the repository.
