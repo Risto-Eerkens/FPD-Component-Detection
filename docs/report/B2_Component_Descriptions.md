@@ -1,40 +1,64 @@
 # B2. System Architecture – Component Descriptions
 
-*Faithfully transcribed from the team's three-page Word document. Review technical details with Ângelo before treating them as confirmed implementation.*
+*Transcribed from the three-page B2 Word document supplied by the team. Confirm technical details with Ângelo before treating them as implemented.*
 
-> Purpose: Reusable component descriptions for the project report and README. Each section explains the input, technology used and output of the corresponding architecture block.
+> **Purpose:** Reusable component descriptions for the project report and README. Each section explains the input, technology used and output of the corresponding architecture block.
 
-## 01. Live inference pipeline
+## 01 LIVE INFERENCE PIPELINE
 
-### 1. Capture The Capture component is responsible for acquiring images of Flat Panel Displays (FPDs). The system supports two input methods: a RealSense camera, which provides both colour and depth information, and manually uploaded photographs. The captured images serve as the input for the AI pipeline. When available, depth information is preserved for later 3D position calculations. The image data is then forwarded to the pre-processing component.
+### 1. Capture
 
-### 2. Pre-processing The Pre-processing component prepares the captured images for analysis by the AI model. First, the image is cropped to a Region of Interest (ROI), focusing on the relevant working area and excluding unnecessary background information. A Circular Polarising (CPL) filter is used to reduce reflections from the display surface and improve image quality. The resulting image is then passed to the model selection and inference pipeline.
+The Capture component is responsible for acquiring images of Flat Panel Displays (FPDs). The system supports two input methods: a RealSense camera, which provides both colour and depth information, and manually uploaded photographs. The captured images serve as the input for the AI pipeline. When available, depth information is preserved for later 3D position calculations. The image data is then forwarded to the pre-processing component.
 
-### 3. Model Selection The Model Selection component determines which AI model should be used based on the available computer hardware. The system considers two configurations of the YOLO26 model: a smaller version (s) and a larger version (x). The smaller model requires fewer computational resources, while the larger model offers greater model capacity. The selection process aims to keep the inference time within the specified limit of 5.5 seconds. The selected model is then used for inference.
+### 2. Pre-processing
 
-### 4. Inference The Inference component performs object segmentation using the selected YOLO26 model. The model receives a pre-processed image of an FPD and identifies components belonging to 21 predefined classes. Unlike basic object detection, segmentation generates masks that represent the shapes of individual components. These masks and their associated class labels form the output of the inference stage and are forwarded to the post-processing component.
+The Pre-processing component prepares the captured images for analysis by the AI model. First, the image is cropped to a Region of Interest (ROI), focusing on the relevant working area and excluding unnecessary background information. A Circular Polarising (CPL) filter is used to reduce reflections from the display surface and improve image quality. The resulting image is then passed to the model selection and inference pipeline.
 
-### 5. Post-processing The Post-processing component converts the segmentation results into spatial information that can be used by a robotic system. It combines the predicted segmentation masks with the available depth data to estimate the three-dimensional centroid of each detected component. Principal Component Analysis (PCA) is used to determine component orientation. The resulting 3D positions and orientations are combined into component poses and forwarded to the output stage.
+### 3. Model Selection
 
-### 6. Output The Output component provides the final results of the AI pipeline in a format suitable for further robotic processing. The output consists of a list of detected FPD components, including their classification and estimated 3D pose. Additionally, the system generates a hazard alert when a mercury-containing lamp is detected. This information allows an external robotic system or operator to identify relevant components and potential safety hazards during disassembly.
+The Model Selection component determines which AI model should be used based on the available computer hardware. The system considers two configurations of the YOLO26 model: a smaller version (s) and a larger version (x). The smaller model requires fewer computational resources, while the larger model offers greater model capacity. The selection process aims to keep the inference time within the specified limit of 5.5 seconds. The selected model is then used for inference.
 
-## 02. Human-in-the-loop
+### 4. Inference
 
-### 7. Review Interface The Review Interface allows a human operator or engineer to inspect the predictions generated by the AI system. The interface receives the detection and segmentation results, enabling the engineer to identify incorrect classifications or segmentation masks. When errors are found, the engineer can correct the results. These corrections provide additional labelled data that can be used to improve the performance of the AI model through future training.
+The Inference component performs object segmentation using the selected YOLO26 model. The model receives a pre-processed image of an FPD and identifies components belonging to 21 predefined classes. Unlike basic object detection, segmentation generates masks that represent the shapes of individual components. These masks and their associated class labels form the output of the inference stage and are forwarded to the post-processing component.
 
-### 8. Add to Dataset The Add to Dataset component is responsible for incorporating corrected predictions into the training dataset. After the engineer reviews and corrects the AI results, the corresponding image data and annotations can be added to the dataset. This process creates additional labelled examples based on real operating conditions. The updated dataset is subsequently made available for model retraining, supporting continuous improvement of the detection and segmentation system.
+### 5. Post-processing
 
-### 9. Weekly Retraining The Weekly Retraining component is designed to periodically update the AI model using newly collected and corrected training data. During this process, the existing dataset is supplemented with validated examples obtained through the operator review workflow. The YOLO26 model is then retrained to improve its ability to recognise and segment FPD components. The resulting updated model weights can replace the previous weights in the inference pipeline after evaluation.
+The Post-processing component converts the segmentation results into spatial information that can be used by a robotic system. It combines the predicted segmentation masks with the available depth data to estimate the three-dimensional centroid of each detected component. Principal Component Analysis (PCA) is used to determine component orientation. The resulting 3D positions and orientations are combined into component poses and forwarded to the output stage.
 
-## 03. Future work
+### 6. Output
 
-### 10. Hand-Eye Calibration (Future Work) Hand-Eye Calibration is a planned future component that will establish the spatial relationship between the RealSense camera and the robotic system. The calibration process will determine the transformation between the camera coordinate system and the robot coordinate system. This will allow component positions calculated from camera depth information to be translated into coordinates that can be used by the robot. The resulting transformation will support accurate robotic interaction with detected FPD components.
+The Output component provides the final results of the AI pipeline in a format suitable for further robotic processing. The output consists of a list of detected FPD components, including their classification and estimated 3D pose. Additionally, the system generates a hazard alert when a mercury-containing lamp is detected. This information allows an external robotic system or operator to identify relevant components and potential safety hazards during disassembly.
 
-### 11. Table Detection (Future Work) Table Detection is a proposed future component intended to identify the position and orientation of the working surface. Two possible technologies are considered: ArUco markers and depth-plane detection using the RealSense camera. ArUco markers provide visual reference points, while depth-plane detection uses spatial information to estimate the table surface. The resulting table reference could improve the consistency of component localisation and support future robotic calibration and positioning.
+## 02 HUMAN-IN-THE-LOOP
 
-### 12. Central GPU Server (Future Work) The Central GPU Server is a proposed future extension intended to provide shared computational resources for AI inference. Instead of relying entirely on the processing power of individual computers, images could be sent to a central server equipped with a dedicated GPU. The server would execute the selected segmentation model and return the inference results to the processing pipeline. This architecture could support more consistent computational performance and future expansion of the system.
+### 7. Review Interface
 
-Technical details to confirm with Ângelo Before using this draft as a final technical reference, confirm that the described behaviour matches the implementation, code and report. In particular:
+The Review Interface allows a human operator or engineer to inspect the predictions generated by the AI system. The interface receives the detection and segmentation results, enabling the engineer to identify incorrect classifications or segmentation masks. When errors are found, the engineer can correct the results. These corrections provide additional labelled data that can be used to improve the performance of the AI model through future training.
+
+### 8. Add to Dataset
+
+The Add to Dataset component is responsible for incorporating corrected predictions into the training dataset. After the engineer reviews and corrects the AI results, the corresponding image data and annotations can be added to the dataset. This process creates additional labelled examples based on real operating conditions. The updated dataset is subsequently made available for model retraining, supporting continuous improvement of the detection and segmentation system.
+
+### 9. Weekly Retraining
+
+The Weekly Retraining component is designed to periodically update the AI model using newly collected and corrected training data. During this process, the existing dataset is supplemented with validated examples obtained through the operator review workflow. The YOLO26 model is then retrained to improve its ability to recognise and segment FPD components. The resulting updated model weights can replace the previous weights in the inference pipeline after evaluation.
+
+## 03 FUTURE WORK
+
+### 10. Hand-Eye Calibration (Future Work)
+
+Hand-Eye Calibration is a planned future component that will establish the spatial relationship between the RealSense camera and the robotic system. The calibration process will determine the transformation between the camera coordinate system and the robot coordinate system. This will allow component positions calculated from camera depth information to be translated into coordinates that can be used by the robot. The resulting transformation will support accurate robotic interaction with detected FPD components.
+
+### 11. Table Detection (Future Work)
+
+Table Detection is a proposed future component intended to identify the position and orientation of the working surface. Two possible technologies are considered: ArUco markers and depth-plane detection using the RealSense camera. ArUco markers provide visual reference points, while depth-plane detection uses spatial information to estimate the table surface. The resulting table reference could improve the consistency of component localisation and support future robotic calibration and positioning.
+
+### 12. Central GPU Server (Future Work)
+
+The Central GPU Server is a proposed future extension intended to provide shared computational resources for AI inference. Instead of relying entirely on the processing power of individual computers, images could be sent to a central server equipped with a dedicated GPU. The server would execute the selected segmentation model and return the inference results to the processing pipeline. This architecture could support more consistent computational performance and future expansion of the system.
+
+## Technical details to confirm with Ângelo
 
 - Model Selection: Which hardware characteristics determine the choice between the s and x models, and is 5.5 s a hard limit or a target?
 
@@ -48,4 +72,4 @@ Technical details to confirm with Ângelo Before using this draft as a final tec
 
 - Output: What data structure or interface transmits the 3D component poses and mercury alert?
 
-Status note Future Work components (10–12) are proposals. The implementation status of components 1–9 must be confirmed by the project team.
+> **Status note:** Future Work components (10–12) are proposals. The implementation status of components 1–9 must be confirmed by the project team.
