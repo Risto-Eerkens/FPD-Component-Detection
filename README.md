@@ -39,12 +39,20 @@ data/               # Links/descriptions only; no photographs
 
 - Place the final B1 diagram in `docs/diagram/`.
 - Place the reviewed B2 descriptions in `docs/report/`.
-- After Person A confirms the API contract, add B5 YAML in `docs/api/`.
+- Review the proposed [B5 OpenAPI YAML](docs/api/openapi.yaml) with Person A and update it to match their A1 contract.
 - Record approved external dataset sources in `data/README.md`.
 - Invite all three members with write access.
-- Confirm the intended AGPL-3.0 licence with supervisors before adding `LICENSE`.
+- Confirm the [proposed AGPL-3.0 licence](LICENSE-STATUS.md) with supervisors before adding a final root `LICENSE`.
 
 **Important:** Do not upload photos, original datasets, `.pt` weights, `runs/`, `folds/` or `dataset_log/` to the repository.
+
+## Assignment deliverables and status
+
+- **B1:** [System Architecture diagram and editable Canva](docs/diagram/B1_System_Architecture.md) (drafted, confirm actual implementation).
+- **B2:** [Component descriptions](docs/report/B2_Component_Descriptions.md) (drafted, confirm details with Ângelo).
+- **B3:** Folder structure created; team write access still to be confirmed.
+- **B4:** [Gitignore](.gitignore) implemented; [AGPL-3.0 proposed licence](LICENSE-STATUS.md) awaiting supervisor approval.
+- **B5:** [Draft OpenAPI YAML](docs/api/openapi.yaml) is in place but must match Person A's A1 interface contract.
 
 ## B1 and B2 deliverables
 
