@@ -45,3 +45,10 @@ data/               # Links/descriptions only; no photographs
 - Confirm the intended AGPL-3.0 licence with supervisors before adding `LICENSE`.
 
 **Important:** Do not upload photos, original datasets, `.pt` weights, `runs/`, `folds/` or `dataset_log/` to the repository.
+
+## B1 and B2 deliverables
+
+- **B1 architecture diagram:** [GitHub diagram and Canva source](docs/diagram/B1_System_Architecture.md).
+- **B2 component descriptions:** [Complete GitHub-readable text](docs/report/B2_Component_Descriptions.md).
+
+The B1 original is maintained as an editable Canva design; the B2 source was supplied as a Word document and its text is transcribed into Markdown for easy reviewing in GitHub. Confirm implementation details with Ângelo.
