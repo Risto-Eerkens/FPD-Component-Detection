@@ -1,31 +1,63 @@
-# Python
+# Python build/cache and local environments
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
 .venv/
 venv/
 env/
-.ipynb_checkpoints/
+build/
+dist/
+*.egg-info/
 
-# Models and training outputs
+# Model weights and large generated artifacts
 *.pt
 *.pth
+*.ckpt
 *.onnx
 runs/
 folds/
 dataset_log/
 
-# Photos and datasets
+# Original photos/images and raw datasets: never commit these
 photos/
+images/raw/
 datasets/
-data/*
-!data/README.md
+raw_data/
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.png
+*.PNG
+*.heic
+*.HEIC
+*.tif
+*.tiff
+*.bmp
+*.dng
+# Documentation figures are permitted, but never store raw photos there.
+!docs/**/*.png
+!docs/**/*.PNG
+!docs/**/*.jpg
+!docs/**/*.jpeg
 
-# Local configuration and secrets
+# Keep dataset metadata only, not images or annotations
+/data/**
+!/data/README.md
+
+# Secrets and machine-specific files
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# Note: .gitignore only blocks NEW untracked files. Already committed
+# files must be removed from Git history separately if sensitive.
