@@ -1,4 +1,4 @@
-# B1. System Architecture Diagram
+# System Architecture Diagram
 
 **Original Canva design:** [FPD Recycling – System Architecture (Exact To-Do)](https://www.canva.com/d/2bCQI6ObylPIsVU)
 
