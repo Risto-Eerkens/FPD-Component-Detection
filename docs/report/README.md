@@ -1,3 +1,5 @@
-# Report materials (B2)
+# B2. Component descriptions
 
-Put the component descriptions and report materials here. Each block should have a short paragraph on input, output and technology.
+- [Read the complete component descriptions](B2_Component_Descriptions.md).
+- The Markdown text was transcribed from the uploaded three-page Word document so all teammates can review it in GitHub.
+- Technical specifics and implementation status require team confirmation.
