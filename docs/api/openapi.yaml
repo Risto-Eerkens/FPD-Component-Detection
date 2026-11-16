@@ -1,0 +1,314 @@
+# B5 - PROVISIONAL OpenAPI contract.
+# NOT FINAL: Person A's A1 interface contract has not been supplied.
+# All URLs, field names, authentication decisions and error codes need A1 review.
+openapi: 3.1.2
+info:
+  title: FPD Component Detection API
+  version: 0.1.0-draft
+  summary: Proposed interface for segmentation, component pose estimation and review
+  description: |
+    Provisional OpenAPI specification derived from the B1 architecture and B2
+    descriptions. This is NOT evidence that the endpoints are implemented.
+    Replace the proposals below with the exact contract defined by Person A
+    in A1 before using this document for integration or assessment.
+    The 5.5 s runtime is a project target, not a guaranteed response time.
+x-contract-status: draft-awaiting-A1
+x-source-documents:
+  - docs/diagram/B1_System_Architecture.md
+  - docs/report/B2_Component_Descriptions.md
+tags:
+  - name: System
+  - name: Inference
+  - name: Review
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Health check (proposed endpoint)
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is responding.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+  /v1/inference:
+    post:
+      tags: [Inference]
+      summary: Segment FPD components and estimate poses (proposed endpoint)
+      description: |
+        Accepts a colour image and optional depth. Model selection may choose
+        a smaller (s) or larger (x) model based on host hardware. If depth is
+        unavailable, 3D pose may be null. Pose estimates are in the camera
+        coordinate frame until robot hand-eye calibration is implemented.
+      operationId: runInference
+      requestBody:
+        required: true
+        description: |
+          Proposed multipart request. Person A must confirm the transport
+          format, accepted image/depth formats and hardware model selection.
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  description: Colour photo of the FPD; PNG or JPEG.
+                depth:
+                  description: |
+                    Optional depth frame aligned with the colour image.
+                    The format, dimensions, scale and alignment must be agreed
+                    in A1 (e.g. 16-bit PNG or serialized depth array).
+                model_preference:
+                  type: string
+                  enum: [auto, s, x]
+                  default: auto
+                  description: Requested model size; actual selection is to be confirmed.
+            encoding:
+              image:
+                contentType: image/png, image/jpeg
+              depth:
+                contentType: application/octet-stream
+      responses:
+        '200':
+          description: Proposed synchronous inference result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InferenceResult'
+        '400':
+          description: Invalid request or incompatible image/depth data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Image accepted but could not be processed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          description: Inference processing failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /v1/reviews:
+    post:
+      tags: [Review]
+      summary: Submit reviewed/corrected detection labels (proposed endpoint)
+      description: |
+        Provisional interface for the operator-to-engineer feedback path.
+        Corrected labels are candidates for a separately validated dataset;
+        this request does not itself guarantee automatic retraining.
+      operationId: submitReview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+      responses:
+        '202':
+          description: Review accepted for validation (proposed behaviour).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReceipt'
+        '400':
+          description: Invalid review request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Referenced inference result is unknown.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+components:
+  schemas:
+    InferenceResult:
+      type: object
+      description: |
+        Proposed inference response. The 21 class names, detection IDs and
+        coordinate conventions must be agreed in A1.
+      required: [inference_id, model_used, processing_time_seconds, components, alerts]
+      properties:
+        inference_id:
+          type: string
+          description: Identifier for later human review.
+        model_used:
+          type: string
+          enum: [s, x]
+          description: Size of the model selected for this run.
+        processing_time_seconds:
+          type: number
+          minimum: 0
+          description: Reported inference processing time; project target is 5.5 s.
+        coordinate_frame:
+          type: string
+          enum: [camera, robot, unavailable]
+          description: |
+            Coordinate system of the reported poses. Robot coordinates require
+            future hand-eye calibration; unavailable means no depth-based pose.
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/DetectedComponent'
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/HazardAlert'
+    DetectedComponent:
+      type: object
+      required: [component_id, class_id, class_name, confidence]
+      properties:
+        component_id:
+          type: string
+          description: Per-inference component identifier.
+        class_id:
+          type: integer
+          minimum: 0
+          maximum: 20
+          description: |
+            Provisional 0-based index for the project's 21 segmentation classes.
+            Confirm indexing and the class mapping in A1.
+        class_name:
+          type: string
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        mask:
+          anyOf:
+            - $ref: '#/components/schemas/Mask'
+            - type: 'null'
+          description: Optional segmentation polygon; encoding to be confirmed.
+        pose_3d:
+          anyOf:
+            - $ref: '#/components/schemas/Pose3D'
+            - type: 'null'
+          description: Null when suitable depth data or calibration is unavailable.
+    Mask:
+      type: object
+      description: |
+        Illustrative polygon representation; Person A may choose RLE masks
+        or another segmentation encoding.
+      required: [polygon]
+      properties:
+        polygon:
+          type: array
+          description: Pixel-space contour with at least three points.
+          minItems: 3
+          items:
+            $ref: '#/components/schemas/Point2D'
+    Point2D:
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+    Vector3D:
+      type: object
+      required: [x, y, z]
+      properties:
+        x:
+          type: number
+        y:
+          type: number
+        z:
+          type: number
+    Pose3D:
+      type: object
+      description: |
+        Depth-derived centroid and PCA principal axis. Units, handedness,
+        full orientation representation and reference frame require A1 review.
+        A principal axis alone is not necessarily a full robot rotation.
+      required: [centroid_m, principal_axis]
+      properties:
+        centroid_m:
+          $ref: '#/components/schemas/Vector3D'
+        principal_axis:
+          $ref: '#/components/schemas/Vector3D'
+        quaternion_xyzw:
+          type:
+            - array
+            - 'null'
+          description: Optional future full orientation, if defined by A1.
+          minItems: 4
+          maxItems: 4
+          items:
+            type: number
+    HazardAlert:
+      type: object
+      required: [hazard_type, message]
+      properties:
+        hazard_type:
+          type: string
+          enum: [mercury_lamp]
+        component_id:
+          type:
+            - string
+            - 'null'
+          description: Detected component associated with the alert.
+        message:
+          type: string
+    ReviewRequest:
+      type: object
+      description: |
+        Proposed human-in-the-loop review data, pending the A1 contract.
+      required: [inference_id, corrected_components]
+      properties:
+        inference_id:
+          type: string
+        corrected_components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponentCorrection'
+        add_to_dataset:
+          type: boolean
+          default: false
+          description: Request validation/queuing for dataset inclusion.
+    ComponentCorrection:
+      type: object
+      required: [component_id, class_id]
+      properties:
+        component_id:
+          type: string
+        class_id:
+          type: integer
+          minimum: 0
+          maximum: 20
+        mask:
+          anyOf:
+            - $ref: '#/components/schemas/Mask'
+            - type: 'null'
+    ReviewReceipt:
+      type: object
+      required: [review_id, status]
+      properties:
+        review_id:
+          type: string
+        status:
+          type: string
+          enum: [pending_validation]
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
