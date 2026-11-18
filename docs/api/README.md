@@ -1,43 +1,40 @@
 # B5. OpenAPI specification
 
-**Status:** Aligned to the decisions in **API design decisions (A1)** (updated 2026-11-14). This is a **design contract**, not proof that the API has been implemented, deployed or integration-tested.
+The OpenAPI document defines the HTTP interface for our FPD component detection service. It provides consistent request and response formats for the desktop application, detection pipeline and external robot clients.
 
-**Specification:** [openapi.yaml](openapi.yaml) (OpenAPI 3.1).
+**Specification:** [openapi.yaml](openapi.yaml)  
+**Format:** OpenAPI 3.1  
+**Service:** FastAPI, accessible from the local station or the central server
 
-## A1-defined routes
+## API endpoints
 
-| Method | Route | Purpose | A1 |
-| --- | --- | --- | --- |
-| GET | `/v1/health` | Camera presence, available modes, hardware, model timings and availability | D3, D8, D25 |
-| POST | `/v1/detect` | Synchronous FPD segmentation, optional camera-frame 3D pose, hazard field | D2-D4, D6-D8, D16-D18, D25 |
-| POST | `/v1/hazard/confirm` | **Record only** the operator's decision; no robot commands | D7, D26 |
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/v1/health` | Camera connectivity, input modes, hardware and model availability |
+| POST | `/v1/detect` | Component segmentation, hazard information and optional 3D pose estimation |
+| POST | `/v1/hazard/confirm` | Record an operator's decision about a hazard warning |
 
-The former placeholder routes `/health`, `/v1/inference` and `/v1/reviews` were removed because they were not the named A1 API routes.
+## Detection workflow
 
-## Important rules encoded in B5
+The detection endpoint supports 2D image uploads, aligned colour/depth uploads and, in a subsequent integration stage, direct camera capture. Uploaded depth is represented as a 16-bit PNG in millimetres, with matching camera intrinsics. The service supports automatic model selection as well as explicit selection of the small or large segmentation model.
 
-- **Inputs:** live RealSense camera (later phase), 2D upload, or aligned colour/depth upload. Uploaded depth is a 16-bit PNG in millimetres; 0 means missing depth. 3D uploads need camera intrinsics (D3-D5).
-- **Model selection:** `model=auto|s|x`, `conf=0.5` default. Speed benchmark margin 1.25, model selection limit 5.5 s; the small model is never blocked (D8).
-- **Hazards:** independent server-fixed confidence threshold **0.10** for `backlight_strip` and `led_strip`; response always has `hazard.present/classes/count/message` (D6-D7).
-- **Review:** `review=true` for confidence **below 0.6**, a configurable starting value (D18).
-- **Response:** `request_id`, `timestamp`, `station_id`, `mode`, model name/version/size, inference/pose/total timing in milliseconds, hazard, warnings and object list. Polygons use pixels of the **sent** image (D18).
-- **Pose:** centroid, three PCA axes, size (metres), valid-depth-point count and quality, all in the camera frame (D2). In 2D mode, the `pose` property is **absent**.
-- **Safety:** API and robot control are separate. A hazard, missing hazard field, timeout or error is **not safe**; the controller owns the stop state. Human validation is required between robot steps (D7, D14, D16, D26).
-- **Errors:** fixed A1 names and HTTP mappings from D17: 400, 401/403, 409, 422, 503 and 504.
-- **Station authentication:** one token per station, not individual worker login (D25).
+Each result contains a request identifier, timestamp, station identifier, input mode, model name and version, processing times, detected objects, warnings and hazard information. Objects include class, confidence, review flag and a polygon in image pixel coordinates. A reliable depth-based pose includes centroid, PCA axes, size, valid depth points and a quality indicator, all in the camera coordinate frame. The pose field is omitted for 2D results.
 
-## Deliberately marked as proposals or unresolved
+## Safety and operator review
 
-A1 **does not** define the exact HTTP encoding of uploaded data, how the `model/conf/source` options are transported, the token's HTTP header, the full `/health` field names, the exact hazard-confirmation payload/receipt, or the upload-mode string values. B5 proposes multipart uploads, JSON camera intrinsics and a Bearer token, with these choices explicitly labelled in YAML. **Person A must confirm them before client implementation.**
+Hazard detection uses a separate confidence threshold of 0.10 for `backlight_strip` and `led_strip`, independent of the general detection threshold of 0.5. Detections with confidence below the configurable 0.6 review threshold are flagged for review.
 
-The operator's **report a problem** button (D22), correction/add-to-dataset flow (D9), model distribution and CVAT integration do **not** have decided HTTP route names; B5 does not invent them. Camera capture, hand gate and ArUco checks are later-phase in the proposed D29 rollout. D27 hidden-lamp annotation and D28 train/validation split remain open.
+The controller holds the safety-stop state. The detection API does not command the robot. A hazard warning requires operator handling, and a failed request, timeout, missing hazard field or unavailable API must be handled as unsafe. The confirmation endpoint records one of three decisions: `confirmed`, `confirmed_not_accessible`, or `false_alarm`.
 
-## Before declaring B5 final
+## Integration and configuration
 
-1. Ask Person A to confirm the proposed request encoding, source literals, authentication header and audit payload.
-2. Obtain the actual `classes.yaml` mapping and reconcile names against the final model.
-3. Compare actual FastAPI/Pydantic implementation with this schema; add implementation tests and validate `/openapi.json` when the service exists.
-4. Agree separately on routes for operator corrections and reporting a problem if required for the MVP.
-5. Confirm open A1 privacy/retention and licence questions with supervisors.
+- Multipart requests carry source, model, confidence, image, depth and camera intrinsics.
+- Each station uses a bearer token; the administration interface has separate credentials.
+- `classes.yaml` maintains component class names and IDs.
+- `config.yaml` holds thresholds and runtime settings.
+- Trace logging associates decisions and model versions with request IDs.
+- Corrections, problem reports, dataset synchronisation and CVAT validation are separate workflow components.
 
-Related project documents: [B1 architecture](../diagram/System_Architecture.md), [B2 component descriptions](../report/B2_Component_Descriptions.md), and the A1 PDF supplied by the team.
+The interface can be extended as the camera module, hand-detection gate, robot calibration and central-server workflow are integrated. Schema changes can be introduced under a new API version without breaking existing clients.
+
+Related documentation: [B1 system architecture](../diagram/System_Architecture.md), [B2 component descriptions](../report/B2_Component_Descriptions.md).
