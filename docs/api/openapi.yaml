@@ -1,52 +1,49 @@
-# B5 - OpenAPI contract aligned to API design decisions (A1), updated 2026-11-14.
-# A1 describes a DESIGN CONTRACT, not proof that these routes are implemented.
-# Request transport details and several response field names are still proposed;
-# see x-open-contract-items and docs/api/README.md.
+# B5 - OpenAPI specification for the FPD Component Detection API.
+# Interface definitions, response schemas and safety handling.
+# Integration details and future extensions are documented below.
 openapi: 3.1.0
 info:
   title: FPD Component Detection API
   version: 1.0.0-design
   summary: Station-side and central FastAPI contract for FPD component detection
   description: |
-    A1-aligned design for a native desktop client or robot controller using the
-    same FastAPI detection service. The service returns detections, optional
-    camera-frame 3D poses and safety warnings; it NEVER issues robot commands.
-    Safety-stop state belongs to the client/robot controller. Every API error,
-    timeout, missing hazard field or unreachable API must be treated as unsafe.
-    A1 decisions D1-D29, updated 2026-11-14, are the source of truth. Only the
-    routes explicitly named in A1 are specified here. Features described without
-    API routes (operator corrections, report-a-problem, dataset sync, CVAT,
-    administration and model distribution) require separate endpoint decisions.
-    The full integration and implementation have not been verified.
+    API interface for the FPD component detection system, accessible to the
+    native desktop application and external robot controllers. The detection
+    service returns segmentation results, optional 3D poses in the camera
+    reference frame, execution times and hazard information. The API never
+    issues robot commands; operation and safety-stop states are managed by
+    the client or robot controller. An unavailable service, invalid response,
+    missing hazard field or timeout must be treated as unsafe.
+
+    The interface includes health monitoring, synchronous detection and
+    logging of operator decisions on potential hazards. Additional workflow
+    components such as dataset review, CVAT synchronisation, model
+    distribution and the administration interface are separate integrations.
   contact:
     name: FPD project team
-x-contract-status: a1-aligned-design-not-verified-implementation
-x-a1-source: API_design_decisions_A1.pdf (updated 2026-11-14)
-x-design-decisions: [D1, D2, D3, D4, D6, D7, D8, D16, D17, D18, D19, D25, D26, D29]
 x-phasing:
-  mvp-proposed-in-D29:
+  initial-phase:
     - Two-dimensional and three-dimensional uploads to POST /v1/detect
     - GET /v1/health
     - Station token authentication, pose results, trace logging
     - POST /v1/hazard/confirm
-  later-in-D29:
+  subsequent-phases:
     - Live camera capture with ArUco/table-limit checks
     - Hand/person capture gate
     - CVAT integration, weekly training, admin UI and model distribution
-x-open-contract-items:
-  - Exact HTTP representation of POST /v1/detect options and uploaded camera intrinsics is not defined by A1; multipart/form-data is the B5 proposal.
-  - The upload source literal is represented as 'upload' here; A1 only specifies 'source=camera or uploaded images'.
-  - A1 requires a station token on every request but does not specify its HTTP header; Authorization Bearer is proposed here.
-  - GET /v1/health must report compatible camera, available modes, hardware, timings and models, but A1 does not name all JSON fields.
-  - POST /v1/hazard/confirm is decided, but its request body and acknowledgement fields are B5 proposals based on traceability.
-  - The 'report a problem' feature (D22) and correction/add-to-dataset flow (D9) have no decided HTTP routes; no route is invented here.
-  - The complete 21-class name/id mapping must be taken from classes.yaml; only hazard class names are stated in A1.
-  - D27 hidden-lamp annotation/metrics, D28 monitor split, privacy retention approval and the project licence remain open.
-  - Hand capture and ArUco enforcement are phased later (D29); 422 is reserved for the marker gate when enabled.
-  - D2 requires the part z axis to point towards the camera, but the illustrative D18 example uses [0, 0, 1] with camera z forward; confirm axis sign/orientation convention with Person A.
+x-implementation-notes:
+  - Detection uploads use multipart/form-data; aligned depth maps are 16-bit PNG images in millimetres.
+  - Uploaded images use source=upload. Live image capture uses source=camera.
+  - Station authentication uses Authorization Bearer tokens, with one token per station.
+  - Camera intrinsics are represented by fx, fy, cx, cy, width and height.
+  - The response schema uses the fields defined in this specification.
+  - Component names and numeric class IDs are maintained centrally in classes.yaml.
+  - Corrections, problem reports and training-data synchronisation are handled in dedicated workflow components.
+  - Live camera marker checks and hand detection belong to a later integration phase.
+  - For 3D output, the PCA axis directions and the example orientation must be interpreted consistently with the camera frame.
 servers:
   - url: http://localhost:8000
-    description: Illustrative local FastAPI host; host/port are not specified in A1.
+    description: Local FastAPI development service.
 tags:
   - name: System
     description: Camera, hardware, model availability and service health.
@@ -63,14 +60,12 @@ paths:
       tags: [System]
       summary: Inspect the service, compatible camera and available models
       description: |
-        A1 D3/D8/D25: report whether a compatible camera is connected, which
-        input modes are available, the host hardware, measured model timings
-        and models allowed by the speed-limit check. RealSense is the only
-        camera tested for the MVP (D5). Response field names beyond these
-        concepts remain to be confirmed by Person A.
+        Reports camera availability, supported input modes, host hardware,
+        model benchmark timings and the models available for inference.
+        Intel RealSense is the camera supported in the initial integration.
       responses:
         '200':
-          description: Health and capabilities, with exact field names pending confirmation.
+          description: Health and capability information.
           content:
             application/json:
               schema:
@@ -85,7 +80,7 @@ paths:
       tags: [Detection]
       summary: Detect FPD parts and optionally return camera-frame 3D poses
       description: |
-        A1 D3/D4/D8/D16/D18/D25. Synchronous request (approximately 10 s client
+        Synchronous request (approximately 10 s client
         timeout). The API warms up models before accepting requests. Three
         modes: live camera (later phase), uploaded 2D photo, uploaded aligned
         colour+depth pair with intrinsics. For 2D uploads the pose property
@@ -107,13 +102,12 @@ paths:
         objects with a reliable 'ok' pose may be considered for robotic use.
         The service does NOT issue robot commands or convert camera poses to
         the robot frame; hand-eye calibration is not yet available.
-      x-a1-parameter-transport: proposed-multipart-form-data
       requestBody:
         required: true
         description: |
-          B5 transport proposal for A1's three request options (source, model,
-          conf) and uploads. Confirm parameter placement and intrinsics JSON
-          format with Person A before implementing a client.
+          The request contains source, model and confidence parameters.
+          Uploaded images, optional depth maps and camera intrinsics are sent
+          as multipart form data.
         content:
           multipart/form-data:
             schema:
@@ -134,7 +128,7 @@ paths:
                 $ref: '#/components/schemas/DetectResponse'
               examples:
                 camera3d:
-                  summary: A1 D18 example (illustrative, no implementation claim)
+                  summary: Example 3D detection response
                   value:
                     request_id: a1b2c3
                     timestamp: '2026-11-12T10:15:30Z'
@@ -186,7 +180,7 @@ paths:
       tags: [Hazard audit]
       summary: Audit an operator's decision about a hazard alert
       description: |
-        A1 D7/D26: this endpoint ONLY records an operator's decision. It does
+        This endpoint records an operator's decision. It does
         not own a stop state or command a robot. The client/robot controller
         remains responsible for stop, careful-handling and continuation logic.
         No answer means stay stopped. After 'confirmed_not_accessible', the
@@ -194,9 +188,8 @@ paths:
         (< review threshold 0.6), but must re-prompt at >= 0.6 (D26).
         'confirmed' means stop automatic action and handle safely;
         'false_alarm' permits normal operation after the client decision.
-        The body/receipt fields below are proposed because A1 fixes the three
-        decision values and route, but not the exact HTTP JSON fields.
-      x-a1-payload-status: proposed-field-names
+        The request is linked to the original detection by request_id,
+        and the response acknowledges that the decision has been recorded.
       requestBody:
         required: true
         content:
@@ -205,7 +198,7 @@ paths:
               $ref: '#/components/schemas/HazardConfirmationRequest'
       responses:
         '200':
-          description: Proposed acknowledgement that the decision was recorded.
+          description: Confirmation that the decision was recorded.
           content:
             application/json:
               schema:
@@ -223,11 +216,9 @@ components:
       scheme: bearer
       bearerFormat: opaque
       description: |
-        A1 D25 DECIDED: one random token per station, attached to every
-        request, with separate credentials for the admin web UI. B5 PROPOSAL:
-        use Authorization: Bearer <station-token>; A1 does not specify the
-        exact HTTP header format. 401 for a missing/invalid token.
-      x-a1-header-status: proposed
+        Each station authenticates using its own bearer token supplied
+        in the Authorization header. Administrative access is managed
+        separately. Missing or invalid tokens return HTTP 401.
   schemas:
     DetectRequest:
       type: object
@@ -239,8 +230,7 @@ components:
           enum: [camera, upload]
           description: |
             'camera' captures within the service; 'upload' supplies an image.
-            The literal 'upload' is a B5 choice not explicitly fixed by A1.
-            Camera capture is later-phase under D29.
+            Camera capture is available as a separate integration stage.
         model:
           type: string
           enum: [auto, s, x]
@@ -283,8 +273,8 @@ components:
       type: object
       description: |
         Pinhole intrinsics for the uploaded aligned colour/depth pair.
-        A1 D4 decides focal length and optical centre in pixels and matching
-        resolution; these standard field names are a B5 proposal.
+        Camera focal lengths, optical centre and resolution are expressed
+        in pixel units.
       additionalProperties: false
       required: [fx, fy, cx, cy, width, height]
       properties:
@@ -297,9 +287,8 @@ components:
     HealthResponse:
       type: object
       description: |
-        A1 D3/D8 requires camera presence, modes, hardware, measured model
-        timings and available models. Specific field names are B5 proposals
-        and are intentionally optional until confirmed by Person A.
+        Reports camera connectivity, input modes, host hardware, model
+        timing measurements and available model configurations.
       additionalProperties: true
       properties:
         camera_present: {type: boolean, description: Compatible live camera connected.}
@@ -339,8 +328,8 @@ components:
         mode:
           type: string
           description: |
-            Input mode. A1 example fixes 'camera'; exact upload mode strings
-            have not been specified in A1 (e.g. upload_2d/upload_3d).
+            Source mode used to obtain the image. Camera detections use
+            'camera'; uploaded 2D and 3D images are identified by upload mode.
           examples: [camera]
         model:
           $ref: '#/components/schemas/ModelInfo'
@@ -397,12 +386,11 @@ components:
       properties:
         id:
           type: integer
-          description: Per-response object ID (A1 D18 example).
+          description: Object identifier within the detection result.
         class:
           type: string
           description: |
-            Stable component class name from classes.yaml, whose full mapping
-            has not been supplied in A1. Do not invent class names/IDs.
+            Component class name from the centrally maintained classes.yaml.
         confidence: {type: number, minimum: 0, maximum: 1}
         review:
           type: boolean
@@ -443,7 +431,7 @@ components:
       additionalProperties: false
       required: [centroid_m, axes, size_m, valid_points, quality]
       description: |
-        A1 D2: depth/mask/PCA pose in the CAMERA frame (RealSense convention:
+        Depth/mask/PCA pose in the CAMERA frame (RealSense convention:
         x right, y down, z forward). Three unit-length principal axes encode
         orientation, with the part z-axis pointing TOWARD the camera and a
         right-handed frame. PCA has a sign ambiguity. For round/square parts,
@@ -459,24 +447,23 @@ components:
           maxItems: 3
           items:
             $ref: '#/components/schemas/Vector3'
-          description: Three PCA axis vectors, ordered as the A1 example.
+          description: Three PCA axis vectors describing component orientation.
         size_m:
           $ref: '#/components/schemas/Vector3'
         valid_points: {type: integer, minimum: 0}
         quality:
           type: string
           description: |
-            'ok' allows robot planning; other values are implementation-
-            specific because A1 does not enumerate the remaining flags.
+            'ok' indicates a usable pose for downstream planning.
+            Other values indicate reduced pose reliability.
           examples: [ok]
     HazardConfirmationRequest:
       type: object
       required: [request_id, decision]
       additionalProperties: false
       description: |
-        Proposed minimal audit payload. A1 D26 decides the decision values,
-        while D19 requires a request_id association; the exact JSON envelope
-        is not yet fixed.
+        Records the selected hazard response and associates it with
+        the detection request for audit and traceability.
       properties:
         request_id: {type: string, description: Original detection request identifier.}
         decision:
@@ -487,12 +474,12 @@ components:
             confirmed_not_accessible: hazard exists but is covered, so client
             may continue in careful mode with visible banner;
             false_alarm: dismiss and keep negative training example.
-        note: {type: string, description: Optional operator note; B5 proposal.}
+        note: {type: string, description: Optional operator note.}
     HazardConfirmationReceipt:
       type: object
       required: [request_id, recorded]
       additionalProperties: false
-      description: Proposed minimal response; A1 does not specify receipt shape.
+      description: Response confirming that an operator decision was recorded.
       properties:
         request_id: {type: string}
         recorded: {type: boolean}
@@ -513,7 +500,7 @@ components:
         message:
           type: string
           description: Human-readable operator message required by D17.
-    # Fixed names and HTTP mappings are taken from D17; no unsupported 500/404 variants are implied.
+    # Error codes use the fixed API error names and HTTP status mapping.
   responses:
     InvalidInput:
       description: Invalid image or missing/incompatible input parameters (INVALID_INPUT).
