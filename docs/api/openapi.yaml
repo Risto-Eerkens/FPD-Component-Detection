@@ -1,314 +1,559 @@
-# B5 - PROVISIONAL OpenAPI contract.
-# NOT FINAL: Person A's A1 interface contract has not been supplied.
-# All URLs, field names, authentication decisions and error codes need A1 review.
-openapi: 3.1.2
+# B5 - OpenAPI contract aligned to API design decisions (A1), updated 2026-11-14.
+# A1 describes a DESIGN CONTRACT, not proof that these routes are implemented.
+# Request transport details and several response field names are still proposed;
+# see x-open-contract-items and docs/api/README.md.
+openapi: 3.1.0
 info:
   title: FPD Component Detection API
-  version: 0.1.0-draft
-  summary: Proposed interface for segmentation, component pose estimation and review
+  version: 1.0.0-design
+  summary: Station-side and central FastAPI contract for FPD component detection
   description: |
-    Provisional OpenAPI specification derived from the B1 architecture and B2
-    descriptions. This is NOT evidence that the endpoints are implemented.
-    Replace the proposals below with the exact contract defined by Person A
-    in A1 before using this document for integration or assessment.
-    The 5.5 s runtime is a project target, not a guaranteed response time.
-x-contract-status: draft-awaiting-A1
-x-source-documents:
-  - docs/diagram/B1_System_Architecture.md
-  - docs/report/B2_Component_Descriptions.md
+    A1-aligned design for a native desktop client or robot controller using the
+    same FastAPI detection service. The service returns detections, optional
+    camera-frame 3D poses and safety warnings; it NEVER issues robot commands.
+    Safety-stop state belongs to the client/robot controller. Every API error,
+    timeout, missing hazard field or unreachable API must be treated as unsafe.
+    A1 decisions D1-D29, updated 2026-11-14, are the source of truth. Only the
+    routes explicitly named in A1 are specified here. Features described without
+    API routes (operator corrections, report-a-problem, dataset sync, CVAT,
+    administration and model distribution) require separate endpoint decisions.
+    The full integration and implementation have not been verified.
+  contact:
+    name: FPD project team
+x-contract-status: a1-aligned-design-not-verified-implementation
+x-a1-source: API_design_decisions_A1.pdf (updated 2026-11-14)
+x-design-decisions: [D1, D2, D3, D4, D6, D7, D8, D16, D17, D18, D19, D25, D26, D29]
+x-phasing:
+  mvp-proposed-in-D29:
+    - Two-dimensional and three-dimensional uploads to POST /v1/detect
+    - GET /v1/health
+    - Station token authentication, pose results, trace logging
+    - POST /v1/hazard/confirm
+  later-in-D29:
+    - Live camera capture with ArUco/table-limit checks
+    - Hand/person capture gate
+    - CVAT integration, weekly training, admin UI and model distribution
+x-open-contract-items:
+  - Exact HTTP representation of POST /v1/detect options and uploaded camera intrinsics is not defined by A1; multipart/form-data is the B5 proposal.
+  - The upload source literal is represented as 'upload' here; A1 only specifies 'source=camera or uploaded images'.
+  - A1 requires a station token on every request but does not specify its HTTP header; Authorization Bearer is proposed here.
+  - GET /v1/health must report compatible camera, available modes, hardware, timings and models, but A1 does not name all JSON fields.
+  - POST /v1/hazard/confirm is decided, but its request body and acknowledgement fields are B5 proposals based on traceability.
+  - The 'report a problem' feature (D22) and correction/add-to-dataset flow (D9) have no decided HTTP routes; no route is invented here.
+  - The complete 21-class name/id mapping must be taken from classes.yaml; only hazard class names are stated in A1.
+  - D27 hidden-lamp annotation/metrics, D28 monitor split, privacy retention approval and the project licence remain open.
+  - Hand capture and ArUco enforcement are phased later (D29); 422 is reserved for the marker gate when enabled.
+servers:
+  - url: http://localhost:8000
+    description: Illustrative local FastAPI host; host/port are not specified in A1.
 tags:
   - name: System
-  - name: Inference
-  - name: Review
+    description: Camera, hardware, model availability and service health.
+  - name: Detection
+    description: Synchronous segmentation and optional depth-based pose estimation.
+  - name: Hazard audit
+    description: Record operator decisions; never move or unblock the robot.
+security:
+  - StationToken: []
 paths:
-  /health:
+  /v1/health:
     get:
-      tags: [System]
-      summary: Health check (proposed endpoint)
       operationId: getHealth
+      tags: [System]
+      summary: Inspect the service, compatible camera and available models
+      description: |
+        A1 D3/D8/D25: report whether a compatible camera is connected, which
+        input modes are available, the host hardware, measured model timings
+        and models allowed by the speed-limit check. RealSense is the only
+        camera tested for the MVP (D5). Response field names beyond these
+        concepts remain to be confirmed by Person A.
       responses:
         '200':
-          description: Service is responding.
+          description: Health and capabilities, with exact field names pending confirmation.
           content:
             application/json:
               schema:
-                type: object
-                required: [status]
-                properties:
-                  status:
-                    type: string
-                    enum: [ok]
-  /v1/inference:
+                $ref: '#/components/schemas/HealthResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/detect:
     post:
-      tags: [Inference]
-      summary: Segment FPD components and estimate poses (proposed endpoint)
+      operationId: detectComponents
+      tags: [Detection]
+      summary: Detect FPD parts and optionally return camera-frame 3D poses
       description: |
-        Accepts a colour image and optional depth. Model selection may choose
-        a smaller (s) or larger (x) model based on host hardware. If depth is
-        unavailable, 3D pose may be null. Pose estimates are in the camera
-        coordinate frame until robot hand-eye calibration is implemented.
-      operationId: runInference
+        A1 D3/D4/D8/D16/D18/D25. Synchronous request (approximately 10 s client
+        timeout). The API warms up models before accepting requests. Three
+        modes: live camera (later phase), uploaded 2D photo, uploaded aligned
+        colour+depth pair with intrinsics. For 2D uploads the pose property
+        is OMITTED, not set to a fake zero pose. Uploaded depth is an aligned
+        16-bit PNG in millimetres (zero means invalid measurement).
+
+        Model='auto' selects s/x based on hardware and startup benchmark; the
+        large model is disallowed when estimated runtime (measured * 1.25)
+        exceeds the 5.5 s default selection limit. The small model remains
+        usable even if slow, with a low_productivity warning. General conf
+        defaults to 0.5. Hazard classes (backlight_strip, led_strip) are checked
+        at a SEPARATE fixed 0.10 threshold regardless of general conf; a
+        client cannot increase the hazard threshold. review=true is assigned
+        for detection confidence below the configured starting value 0.6.
+
+        An error, timeout or missing hazard field is a fail-safe STOP for the
+        robot/controller. A successful response is not itself permission to
+        actuate: the operator validates each disassembly step (D16), and only
+        objects with a reliable 'ok' pose may be considered for robotic use.
+        The service does NOT issue robot commands or convert camera poses to
+        the robot frame; hand-eye calibration is not yet available.
+      x-a1-parameter-transport: proposed-multipart-form-data
       requestBody:
         required: true
         description: |
-          Proposed multipart request. Person A must confirm the transport
-          format, accepted image/depth formats and hardware model selection.
+          B5 transport proposal for A1's three request options (source, model,
+          conf) and uploads. Confirm parameter placement and intrinsics JSON
+          format with Person A before implementing a client.
         content:
           multipart/form-data:
             schema:
-              type: object
-              required: [image]
-              properties:
-                image:
-                  description: Colour photo of the FPD; PNG or JPEG.
-                depth:
-                  description: |
-                    Optional depth frame aligned with the colour image.
-                    The format, dimensions, scale and alignment must be agreed
-                    in A1 (e.g. 16-bit PNG or serialized depth array).
-                model_preference:
-                  type: string
-                  enum: [auto, s, x]
-                  default: auto
-                  description: Requested model size; actual selection is to be confirmed.
+              $ref: '#/components/schemas/DetectRequest'
             encoding:
               image:
                 contentType: image/png, image/jpeg
               depth:
-                contentType: application/octet-stream
+                contentType: image/png
+              intrinsics:
+                contentType: application/json
       responses:
         '200':
-          description: Proposed synchronous inference result.
+          description: Synchronous detection result including a mandatory hazard field.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InferenceResult'
+                $ref: '#/components/schemas/DetectResponse'
+              examples:
+                camera3d:
+                  summary: A1 D18 example (illustrative, no implementation claim)
+                  value:
+                    request_id: a1b2c3
+                    timestamp: '2026-11-12T10:15:30Z'
+                    station_id: posto-01
+                    mode: camera
+                    model:
+                      name: yolo26x-seg
+                      version: '2026-11-18'
+                      size: x
+                    timing_ms: {inference: 640, pose: 90, total: 760}
+                    hazard:
+                      present: true
+                      classes: [backlight_strip]
+                      count: 1
+                      message: 'Mercury lamp detected: follow safe-handling procedure'
+                    warnings: [low_productivity]
+                    objects:
+                      - id: 1
+                        class: main_board
+                        confidence: 0.87
+                        review: false
+                        polygon: [[412, 230], [480, 232]]
+                        pose:
+                          centroid_m: [0.021, -0.043, 0.512]
+                          axes:
+                            - [0.99, 0.01, 0.0]
+                            - [-0.01, 0.99, 0.0]
+                            - [0.0, 0.0, 1.0]
+                          size_m: [0.18, 0.11, 0.004]
+                          valid_points: 8421
+                          quality: ok
         '400':
-          description: Invalid request or incompatible image/depth data.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/ModelUnavailable'
         '422':
-          description: Image accepted but could not be processed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '500':
-          description: Inference processing failed.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-  /v1/reviews:
+          $ref: '#/components/responses/LimitsNotDetected'
+        '503':
+          $ref: '#/components/responses/CameraUnavailable'
+        '504':
+          $ref: '#/components/responses/Timeout'
+  /v1/hazard/confirm:
     post:
-      tags: [Review]
-      summary: Submit reviewed/corrected detection labels (proposed endpoint)
+      operationId: recordHazardDecision
+      tags: [Hazard audit]
+      summary: Audit an operator's decision about a hazard alert
       description: |
-        Provisional interface for the operator-to-engineer feedback path.
-        Corrected labels are candidates for a separately validated dataset;
-        this request does not itself guarantee automatic retraining.
-      operationId: submitReview
+        A1 D7/D26: this endpoint ONLY records an operator's decision. It does
+        not own a stop state or command a robot. The client/robot controller
+        remains responsible for stop, careful-handling and continuation logic.
+        No answer means stay stopped. After 'confirmed_not_accessible', the
+        controller may avoid re-prompting for weak indications on that monitor
+        (< review threshold 0.6), but must re-prompt at >= 0.6 (D26).
+        'confirmed' means stop automatic action and handle safely;
+        'false_alarm' permits normal operation after the client decision.
+        The body/receipt fields below are proposed because A1 fixes the three
+        decision values and route, but not the exact HTTP JSON fields.
+      x-a1-payload-status: proposed-field-names
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReviewRequest'
+              $ref: '#/components/schemas/HazardConfirmationRequest'
       responses:
-        '202':
-          description: Review accepted for validation (proposed behaviour).
+        '200':
+          description: Proposed acknowledgement that the decision was recorded.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ReviewReceipt'
+                $ref: '#/components/schemas/HazardConfirmationReceipt'
         '400':
-          description: Invalid review request.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-        '404':
-          description: Referenced inference result is unknown.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 components:
-  schemas:
-    InferenceResult:
-      type: object
+  securitySchemes:
+    StationToken:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
       description: |
-        Proposed inference response. The 21 class names, detection IDs and
-        coordinate conventions must be agreed in A1.
-      required: [inference_id, model_used, processing_time_seconds, components, alerts]
-      properties:
-        inference_id:
-          type: string
-          description: Identifier for later human review.
-        model_used:
-          type: string
-          enum: [s, x]
-          description: Size of the model selected for this run.
-        processing_time_seconds:
-          type: number
-          minimum: 0
-          description: Reported inference processing time; project target is 5.5 s.
-        coordinate_frame:
-          type: string
-          enum: [camera, robot, unavailable]
-          description: |
-            Coordinate system of the reported poses. Robot coordinates require
-            future hand-eye calibration; unavailable means no depth-based pose.
-        components:
-          type: array
-          items:
-            $ref: '#/components/schemas/DetectedComponent'
-        alerts:
-          type: array
-          items:
-            $ref: '#/components/schemas/HazardAlert'
-    DetectedComponent:
+        A1 D25 DECIDED: one random token per station, attached to every
+        request, with separate credentials for the admin web UI. B5 PROPOSAL:
+        use Authorization: Bearer <station-token>; A1 does not specify the
+        exact HTTP header format. 401 for a missing/invalid token.
+      x-a1-header-status: proposed
+  schemas:
+    DetectRequest:
       type: object
-      required: [component_id, class_id, class_name, confidence]
+      additionalProperties: false
+      required: [source]
       properties:
-        component_id:
+        source:
           type: string
-          description: Per-inference component identifier.
-        class_id:
-          type: integer
-          minimum: 0
-          maximum: 20
+          enum: [camera, upload]
           description: |
-            Provisional 0-based index for the project's 21 segmentation classes.
-            Confirm indexing and the class mapping in A1.
-        class_name:
+            'camera' captures within the service; 'upload' supplies an image.
+            The literal 'upload' is a B5 choice not explicitly fixed by A1.
+            Camera capture is later-phase under D29.
+          default: upload
+        model:
           type: string
-        confidence:
+          enum: [auto, s, x]
+          default: auto
+          description: Automatic selection or requested model size (D8).
+        conf:
           type: number
           minimum: 0
           maximum: 1
-        mask:
-          anyOf:
-            - $ref: '#/components/schemas/Mask'
-            - type: 'null'
-          description: Optional segmentation polygon; encoding to be confirmed.
-        pose_3d:
-          anyOf:
-            - $ref: '#/components/schemas/Pose3D'
-            - type: 'null'
-          description: Null when suitable depth data or calibration is unavailable.
-    Mask:
+          default: 0.5
+          description: |
+            General confidence threshold (D8). It does NOT override the
+            server-fixed 0.10 hazard threshold.
+        image:
+          type: string
+          format: binary
+          description: Required for 2D/3D upload; original uncropped colour PNG/JPEG.
+        depth:
+          type: string
+          format: binary
+          description: |
+            Optional only with uploaded colour image. Aligned 16-bit PNG,
+            millimetres, zero meaning missing measurement (D3/D4).
+        intrinsics:
+          $ref: '#/components/schemas/CameraIntrinsics'
+      allOf:
+        - if:
+            properties:
+              source: {const: upload}
+            required: [source]
+          then:
+            required: [image]
+        - if:
+            required: [depth]
+          then:
+            required: [image, intrinsics]
+      examples:
+        - {source: camera, model: auto, conf: 0.5}
+    CameraIntrinsics:
       type: object
       description: |
-        Illustrative polygon representation; Person A may choose RLE masks
-        or another segmentation encoding.
-      required: [polygon]
+        Pinhole intrinsics for the uploaded aligned colour/depth pair.
+        A1 D4 decides focal length and optical centre in pixels and matching
+        resolution; these standard field names are a B5 proposal.
+      additionalProperties: false
+      required: [fx, fy, cx, cy, width, height]
       properties:
+        fx: {type: number, exclusiveMinimum: 0, description: Horizontal focal length in pixels.}
+        fy: {type: number, exclusiveMinimum: 0, description: Vertical focal length in pixels.}
+        cx: {type: number, description: Optical centre x in pixels.}
+        cy: {type: number, description: Optical centre y in pixels.}
+        width: {type: integer, minimum: 1, description: Aligned image width in pixels.}
+        height: {type: integer, minimum: 1, description: Aligned image height in pixels.}
+    HealthResponse:
+      type: object
+      description: |
+        A1 D3/D8 requires camera presence, modes, hardware, measured model
+        timings and available models. Specific field names are B5 proposals
+        and are intentionally optional until confirmed by Person A.
+      additionalProperties: true
+      properties:
+        camera_present: {type: boolean, description: Compatible live camera connected.}
+        available_modes:
+          type: array
+          items: {type: string}
+          description: Live, 2D upload and/or 3D upload modes.
+        hardware:
+          type: object
+          additionalProperties: true
+          description: Host CPU/GPU/hardware information.
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthModel'
+    HealthModel:
+      type: object
+      additionalProperties: true
+      properties:
+        size: {type: string, enum: [s, x]}
+        available: {type: boolean}
+        measured_inference_ms: {type: number, minimum: 0}
+    DetectResponse:
+      type: object
+      additionalProperties: false
+      required: [request_id, timestamp, station_id, mode, model, timing_ms, hazard, warnings, objects]
+      properties:
+        request_id:
+          type: string
+          description: Request identifier for traceability and controller logs (D18/D19).
+        timestamp:
+          type: string
+          format: date-time
+        station_id:
+          type: string
+          description: Station identifier; no individual operator identity is claimed.
+        mode:
+          type: string
+          description: |
+            Input mode. A1 example fixes 'camera'; exact upload mode strings
+            have not been specified in A1 (e.g. upload_2d/upload_3d).
+          examples: [camera]
+        model:
+          $ref: '#/components/schemas/ModelInfo'
+        timing_ms:
+          $ref: '#/components/schemas/TimingMs'
+        hazard:
+          $ref: '#/components/schemas/Hazard'
+        warnings:
+          type: array
+          items: {type: string}
+          description: Nonblocking notices, including low_productivity (D18).
+        objects:
+          type: array
+          items:
+            $ref: '#/components/schemas/DetectedObject'
+    ModelInfo:
+      type: object
+      required: [name, version, size]
+      additionalProperties: false
+      properties:
+        name: {type: string, examples: [yolo26x-seg]}
+        version: {type: string, description: Deployed model version, required for audit (D12/D18).}
+        size: {type: string, enum: [s, x]}
+    TimingMs:
+      type: object
+      required: [inference, pose, total]
+      additionalProperties: false
+      properties:
+        inference: {type: number, minimum: 0}
+        pose: {type: number, minimum: 0}
+        total: {type: number, minimum: 0}
+    Hazard:
+      type: object
+      required: [present, classes, count, message]
+      additionalProperties: false
+      description: |
+        Top-level hazard result: safety relevant and ALWAYS included (D6/D7).
+        Classes flagged at separate 0.10 threshold, by NAME rather than
+        unstable numeric IDs. False means no hazard was flagged, NOT that
+        all hazardous parts have been ruled out. Any absent hazard field or
+        failed API call must be treated as unsafe by the controller.
+      properties:
+        present: {type: boolean}
+        classes:
+          type: array
+          uniqueItems: true
+          items: {type: string, enum: [backlight_strip, led_strip]}
+        count: {type: integer, minimum: 0}
+        message: {type: string}
+    DetectedObject:
+      type: object
+      required: [id, class, confidence, review, polygon]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          description: Per-response object ID (A1 D18 example).
+        class:
+          type: string
+          description: |
+            Stable component class name from classes.yaml, whose full mapping
+            has not been supplied in A1. Do not invent class names/IDs.
+        confidence: {type: number, minimum: 0, maximum: 1}
+        review:
+          type: boolean
+          description: |
+            true below the configured review threshold (starting value 0.6);
+            threshold lives in config.yaml and must be remeasured (D18).
         polygon:
           type: array
-          description: Pixel-space contour with at least three points.
-          minItems: 3
+          description: Polygon vertices in ORIGINAL SENT IMAGE PIXELS (D18).
           items:
-            $ref: '#/components/schemas/Point2D'
-    Point2D:
-      type: object
-      required: [x, y]
-      properties:
-        x:
-          type: number
-        y:
-          type: number
-    Vector3D:
-      type: object
-      required: [x, y, z]
-      properties:
-        x:
-          type: number
-        y:
-          type: number
-        z:
-          type: number
-    Pose3D:
-      type: object
+            $ref: '#/components/schemas/PixelPoint'
+        pose:
+          $ref: '#/components/schemas/CameraPose'
       description: |
-        Depth-derived centroid and PCA principal axis. Units, handedness,
-        full orientation representation and reference frame require A1 review.
-        A principal axis alone is not necessarily a full robot rotation.
-      required: [centroid_m, principal_axis]
+        In 2D uploads 'pose' is OMITTED entirely. In depth modes it is
+        present only when a meaningful pose can be estimated; never assume
+        an object with no reliable pose is safe for robot handling.
+    PixelPoint:
+      type: array
+      minItems: 2
+      maxItems: 2
+      prefixItems:
+        - {type: number}
+        - {type: number}
+      items: false
+      description: '[x, y] pixel coordinates in the image sent.'
+    Vector3:
+      type: array
+      minItems: 3
+      maxItems: 3
+      prefixItems:
+        - {type: number}
+        - {type: number}
+        - {type: number}
+      items: false
+    CameraPose:
+      type: object
+      additionalProperties: false
+      required: [centroid_m, axes, size_m, valid_points, quality]
+      description: |
+        A1 D2: depth/mask/PCA pose in the CAMERA frame (RealSense convention:
+        x right, y down, z forward). Three unit-length principal axes encode
+        orientation, with the part z-axis pointing TOWARD the camera and a
+        right-handed frame. PCA has a sign ambiguity. For round/square parts,
+        only centroid and surface normal are reliable, as the quality flag
+        must reflect. No robot-frame conversion or grasp planning occurs here.
+        The mask is eroded before pose estimation to reduce background depth.
       properties:
         centroid_m:
-          $ref: '#/components/schemas/Vector3D'
-        principal_axis:
-          $ref: '#/components/schemas/Vector3D'
-        quaternion_xyzw:
-          type:
-            - array
-            - 'null'
-          description: Optional future full orientation, if defined by A1.
-          minItems: 4
-          maxItems: 4
-          items:
-            type: number
-    HazardAlert:
-      type: object
-      required: [hazard_type, message]
-      properties:
-        hazard_type:
-          type: string
-          enum: [mercury_lamp]
-        component_id:
-          type:
-            - string
-            - 'null'
-          description: Detected component associated with the alert.
-        message:
-          type: string
-    ReviewRequest:
-      type: object
-      description: |
-        Proposed human-in-the-loop review data, pending the A1 contract.
-      required: [inference_id, corrected_components]
-      properties:
-        inference_id:
-          type: string
-        corrected_components:
+          $ref: '#/components/schemas/Vector3'
+        axes:
           type: array
+          minItems: 3
+          maxItems: 3
           items:
-            $ref: '#/components/schemas/ComponentCorrection'
-        add_to_dataset:
-          type: boolean
-          default: false
-          description: Request validation/queuing for dataset inclusion.
-    ComponentCorrection:
+            $ref: '#/components/schemas/Vector3'
+          description: Three PCA axis vectors, ordered as the A1 example.
+        size_m:
+          $ref: '#/components/schemas/Vector3'
+        valid_points: {type: integer, minimum: 0}
+        quality:
+          type: string
+          description: |
+            'ok' allows robot planning; other values are implementation-
+            specific because A1 does not enumerate the remaining flags.
+          examples: [ok]
+    HazardConfirmationRequest:
       type: object
-      required: [component_id, class_id]
+      required: [request_id, decision]
+      additionalProperties: false
+      description: |
+        Proposed minimal audit payload. A1 D26 decides the decision values,
+        while D19 requires a request_id association; the exact JSON envelope
+        is not yet fixed.
       properties:
-        component_id:
+        request_id: {type: string, description: Original detection request identifier.}
+        decision:
           type: string
-        class_id:
-          type: integer
-          minimum: 0
-          maximum: 20
-        mask:
-          anyOf:
-            - $ref: '#/components/schemas/Mask'
-            - type: 'null'
-    ReviewReceipt:
+          enum: [confirmed, confirmed_not_accessible, false_alarm]
+          description: |
+            confirmed: hazardous and stop for careful handling;
+            confirmed_not_accessible: hazard exists but is covered, so client
+            may continue in careful mode with visible banner;
+            false_alarm: dismiss and keep negative training example.
+        note: {type: string, description: Optional operator note; B5 proposal.}
+    HazardConfirmationReceipt:
       type: object
-      required: [review_id, status]
+      required: [request_id, recorded]
+      additionalProperties: false
+      description: Proposed minimal response; A1 does not specify receipt shape.
       properties:
-        review_id:
-          type: string
-        status:
-          type: string
-          enum: [pending_validation]
+        request_id: {type: string}
+        recorded: {type: boolean}
     ApiError:
       type: object
       required: [code, message]
+      additionalProperties: true
       properties:
         code:
           type: string
+          enum:
+            - INVALID_INPUT
+            - UNAUTHORIZED
+            - MODEL_UNAVAILABLE
+            - LIMITS_NOT_DETECTED
+            - CAMERA_UNAVAILABLE
+            - TIMEOUT
         message:
           type: string
+          description: Human-readable operator message required by D17.
+    # Fixed names and HTTP mappings are taken from D17; no unsupported 500/404 variants are implied.
+  responses:
+    InvalidInput:
+      description: Invalid image or missing/incompatible input parameters (INVALID_INPUT).
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: INVALID_INPUT, message: 'Invalid image or missing parameters'}
+    Unauthorized:
+      description: Missing or invalid station token (UNAUTHORIZED).
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: UNAUTHORIZED, message: 'Station token is missing or invalid'}
+    Forbidden:
+      description: Authenticated but not permitted (UNAUTHORIZED per D17).
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: UNAUTHORIZED, message: 'Not permitted'}
+    ModelUnavailable:
+      description: Requested model unavailable under speed-limit rule (MODEL_UNAVAILABLE).
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: MODEL_UNAVAILABLE, message: 'Requested model exceeds the configured limit'}
+    LimitsNotDetected:
+      description: Camera table limits not detected (LIMITS_NOT_DETECTED); later-phase marker gate.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: LIMITS_NOT_DETECTED, message: 'Table limits not detected'}
+    CameraUnavailable:
+      description: Live camera not found or disconnected (CAMERA_UNAVAILABLE).
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: CAMERA_UNAVAILABLE, message: 'Camera unavailable'}
+    Timeout:
+      description: Detection exceeded the approximately 10-second timeout (TIMEOUT).
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example: {code: TIMEOUT, message: 'Detection timed out'}
