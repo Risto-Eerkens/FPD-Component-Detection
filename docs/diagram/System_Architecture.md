@@ -1,10 +1,10 @@
 # System Architecture Diagram
 
-**Original Canva design:** [FPD Recycling – System Architecture (Exact To-Do)](https://www.canva.com/d/2bCQI6ObylPIsVU)
+**Canva design:** [FPD Recycling – System Architecture](https://www.canva.com/d/2bCQI6ObylPIsVU)
 
 **Editable Canva link:** [Open the design in Canva](https://www.canva.com/d/YOPbnFoaD1xf8Wy)
 
-This is the team's previously prepared **one-page architecture diagram**, with English labels and a **Done / Future** legend. The diagram itself remains hosted in Canva, not exported into this repository. The flowchart below is a text-based companion to make the structure viewable in GitHub.
+The one-page architecture diagram presents the detection pipeline, human review loop and planned system integrations. The editable diagram is maintained in Canva. The flowcharts below provide a GitHub-readable overview of the main processing stages.
 
 ## Main workflow
 
@@ -34,6 +34,6 @@ flowchart LR
 - **Table detection:** ArUco markers or a RealSense depth plane.
 - **Central GPU server:** Shared inference compute.
 
-**Legend:** The Canva figure distinguishes existing/targeted pipeline content from future extensions. Actual implementation status of B1 core components must be confirmed with the team.
+**Legend:** The diagram separates the core processing pipeline from later integration stages.
 
-> **Note:** The Canva drawing is the authoritative visual for B1. This Markdown flowchart is provided to make the repository understandable without opening Canva.
+> The Canva diagram and the GitHub flowcharts document the same system architecture.
