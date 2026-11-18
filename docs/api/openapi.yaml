@@ -43,6 +43,7 @@ x-open-contract-items:
   - The complete 21-class name/id mapping must be taken from classes.yaml; only hazard class names are stated in A1.
   - D27 hidden-lamp annotation/metrics, D28 monitor split, privacy retention approval and the project licence remain open.
   - Hand capture and ArUco enforcement are phased later (D29); 422 is reserved for the marker gate when enabled.
+  - D2 requires the part z axis to point towards the camera, but the illustrative D18 example uses [0, 0, 1] with camera z forward; confirm axis sign/orientation convention with Person A.
 servers:
   - url: http://localhost:8000
     description: Illustrative local FastAPI host; host/port are not specified in A1.
@@ -240,7 +241,6 @@ components:
             'camera' captures within the service; 'upload' supplies an image.
             The literal 'upload' is a B5 choice not explicitly fixed by A1.
             Camera capture is later-phase under D29.
-          default: upload
         model:
           type: string
           enum: [auto, s, x]
