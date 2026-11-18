@@ -30,7 +30,7 @@ scripts/
   evaluation/       # Evaluation scripts
 docs/
   diagram/          # B1 architecture diagram
-  api/              # B5 OpenAPI YAML after A1 API contract
+  api/              # B5 OpenAPI YAML aligned to A1 design decisions
   report/           # B2 component descriptions and report
 data/               # Links/descriptions only; no photographs
 ```
@@ -39,7 +39,7 @@ data/               # Links/descriptions only; no photographs
 
 - Place the final B1 diagram in `docs/diagram/`.
 - Place the reviewed B2 descriptions in `docs/report/`.
-- Review the proposed [B5 OpenAPI YAML](docs/api/openapi.yaml) with Person A and update it to match their A1 contract.
+- Review the [A1-aligned B5 OpenAPI YAML](docs/api/openapi.yaml) with Person A; confirm the remaining proposed transport and authentication details.
 - Record approved external dataset sources in `data/README.md`.
 - Invite all three members with write access.
 - Confirm the [proposed AGPL-3.0 licence](LICENSE-STATUS.md) with supervisors before adding a final root `LICENSE`.
@@ -52,7 +52,7 @@ data/               # Links/descriptions only; no photographs
 - **B2:** [Component descriptions](docs/report/B2_Component_Descriptions.md) (drafted, confirm details with Ângelo).
 - **B3:** Folder structure created; team write access still to be confirmed.
 - **B4:** [Gitignore](.gitignore) implemented; [AGPL-3.0 proposed licence](LICENSE-STATUS.md) awaiting supervisor approval.
-- **B5:** [Draft OpenAPI YAML](docs/api/openapi.yaml) is in place but must match Person A's A1 interface contract.
+- **B5:** [A1-aligned OpenAPI YAML](docs/api/openapi.yaml) is in place; request encoding, token transport and other items are still proposals, and implementation has not been verified.
 
 ## B1 and B2 deliverables
 
