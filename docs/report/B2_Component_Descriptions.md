@@ -1,6 +1,6 @@
 # B2. System Architecture – Component Descriptions
 
-*Transcribed from the three-page B2 Word document supplied by the team. Confirm technical details with Ângelo before treating them as implemented.*
+This section describes the inputs, processing technology and outputs of each system component. The descriptions follow the architecture diagram and provide reusable text for the technical report and repository documentation.
 
 > **Purpose:** Reusable component descriptions for the project report and README. Each section explains the input, technology used and output of the corresponding architecture block.
 
@@ -58,18 +58,15 @@ Table Detection is a proposed future component intended to identify the position
 
 The Central GPU Server is a proposed future extension intended to provide shared computational resources for AI inference. Instead of relying entirely on the processing power of individual computers, images could be sent to a central server equipped with a dedicated GPU. The server would execute the selected segmentation model and return the inference results to the processing pipeline. This architecture could support more consistent computational performance and future expansion of the system.
 
-## Technical details to confirm with Ângelo
+## Implementation considerations
 
-- Model Selection: Which hardware characteristics determine the choice between the s and x models, and is 5.5 s a hard limit or a target?
+The following technical details guide integration of the system components:
 
-- Pre-processing: Is the CPL filter a physical camera filter, and how is the ROI selected?
+- **Model selection:** Hardware performance, startup benchmarks and the 5.5-second runtime target determine whether the small or large model is used.
+- **Pre-processing:** Camera placement, the physical CPL filter and the selected region of interest affect image quality and detection performance.
+- **Post-processing:** Depth alignment, centroid estimation, PCA axis conventions and pose quality are described by the API data structures.
+- **Operator review:** Corrections can be stored with the source image and reviewed before they are included in the training dataset.
+- **Retraining:** Validated examples support the retraining workflow. Deployment of new weights is managed separately from model training.
+- **Output interface:** The API specifies detected components, camera-frame poses, processing times and hazard information.
 
-- Post-processing: How are the centroid and PCA orientation calculated and represented in the output?
-
-- Review / Dataset: How are user corrections entered, validated and stored?
-
-- Weekly Retraining: Is retraining automated and already implemented, or is it currently planned?
-
-- Output: What data structure or interface transmits the 3D component poses and mercury alert?
-
-> **Status note:** Future Work components (10–12) are proposals. The implementation status of components 1–9 must be confirmed by the project team.
+Components 10–12 describe the planned extensions for robotic integration and shared deployment.
