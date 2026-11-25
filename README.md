@@ -136,11 +136,11 @@ Both the source code and the dataset are distributed under the **AGPL-3.0** lice
 
 ## Installation
 
-# 4. Installation on Linux
+# Installation on Linux
 
 Run all commands from the `fpd-pipeline` folder.
 
-**4.1 System packages (needs administrator rights).**
+**System packages (needs administrator rights).**
 ```bash
 # Fedora
 sudo dnf install python3 python3-pip mesa-libGL
@@ -148,7 +148,7 @@ sudo dnf install python3 python3-pip mesa-libGL
 sudo apt install python3 python3-pip python3-venv libgl1
 ```
 
-**4.2 Python environment.**
+**Python environment.**
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 # PyTorch first, from the index that matches the machine:
@@ -158,7 +158,7 @@ pip install -r server/requirements.txt
 ```
 `requirements.txt` has **not yet been tried on a clean machine**.
 
-## 5. Installation on Windows
+## Installation on Windows
 
 In PowerShell, in the project folder. No administrator rights were needed.
 ```powershell
@@ -174,11 +174,11 @@ py -3.12 -m venv .venv
 - The `.bat` helper files of the Windows package were **never run [not tested]**.
 - On Windows, the camera and the Intel RealSense with the L515 are **[not tested]**.
 
-## 6. The camera
+## The camera
 
 **Only one program can use the camera at a time** (the detection service, the Intel viewer, and test pages share it).
 
-### 6.1 Intel RealSense L515 on Linux
+###Intel RealSense L515 on Linux
 The standard `pyrealsense2` from `pip` (version 2.57 or newer) **does not see the L515**: Intel stopped supporting it after librealsense 2.54.2. Build that version from source. Administrator rights are needed only for the packages and the permission rules.
 
 ```bash
@@ -216,12 +216,12 @@ camera:
 ```
 With a USB 3.0 connection try colour 1280x720 and depth 640x480 **[not tested]**. Do not update the camera firmware from the viewer: version 1.5.8.1 is the one this SDK recommends.
 
-### 6.2 Other RealSense cameras (D4xx) and other depth cameras
+### Other RealSense cameras (D4xx) and other depth cameras
 - A D4xx camera normally works with `pip install pyrealsense2` and no `sdk_path` **[not tested]**.
 - A depth camera from another maker needs a small adapter (three functions). See `server/cameras/README.md`; check it with `python server/tools/check_camera.py --module <file> --class <name>`.
 - For tests without a depth camera, a normal webcam can be used (colour only, so no 3D): `type: webcam` and `device:` the name (Linux) or the number (Windows).
 
-### 6.3 Check the camera
+### Check the camera
 ```bash
 python server/tools/check_camera.py --type realsense --options '{"width":640,"height":360,"depth_width":320,"depth_height":240,"fps":30,"sdk_path":"/path/to/build/Release"}'
 ```
