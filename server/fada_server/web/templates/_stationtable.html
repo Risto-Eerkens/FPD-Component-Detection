@@ -1,0 +1,36 @@
+<div id="stbl" hx-get="/admin/part/stationtable?page={{ stn.page }}" hx-trigger="every 30s, change from:#range-stn" hx-include="#range-stn" hx-swap="outerHTML">
+{% if stn.total == 0 %}
+<p class="empty">No station is registered yet.</p>
+{% else %}
+<div class="tblwrap scroll5 top">
+<table class="tbl">
+  <thead>
+    <tr><th rowspan="2"><span class="sr">Station</span></th><th rowspan="2">Status</th><th rowspan="2">Last seen</th><th rowspan="2">Model</th>
+        <th rowspan="2" class="num">Displays</th><th rowspan="2" class="num">Requests</th><th rowspan="2" class="num">Reports</th>
+        <th colspan="4" class="grp">Hazard alerts</th></tr>
+    <tr><th class="num">Alerts</th><th class="num">Confirmed</th><th class="num">Not accessible</th><th class="num">False alarm</th></tr>
+  </thead>
+  <tbody>
+  {% for s in stn.rows %}
+    <tr{% if s.revoked %} class="revoked"{% endif %}>
+      <th scope="row">{{ s.station }}</th>
+      <td>{% if s.revoked %}<span class="state off">revoked</span>{% else %}<span class="dot {{ 'on' if s.online else 'off' }}" aria-hidden="true"></span> <span class="state {{ 'on' if s.online else 'off' }}">{{ 'online' if s.online else 'offline' }}</span>{% endif %}</td>
+      <td>{{ s.last_text or "never" }}</td>
+      <td>{{ s.model or "-" }}</td>
+      <td class="num">{{ s.displays }}</td><td class="num">{{ s.requests }}</td><td class="num">{{ s.reports }}</td>
+      <td class="num">{{ s.alerts }}</td><td class="num">{{ s.confirmed }}</td><td class="num">{{ s.not_accessible }}</td><td class="num">{{ s.false_alarm }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if stn.pages > 1 %}
+<nav class="pager" aria-label="Pages of the station table">
+  <button type="button" {% if stn.page <= 1 %}disabled{% else %}hx-get="/admin/part/stationtable?page={{ stn.page - 1 }}" hx-include="#range-stn" hx-target="#stbl" hx-swap="outerHTML"{% endif %}>&lsaquo; Previous</button>
+  <span>Page {{ stn.page }} of {{ stn.pages }} ({{ stn.total }} stations)</span>
+  <button type="button" {% if stn.page >= stn.pages %}disabled{% else %}hx-get="/admin/part/stationtable?page={{ stn.page + 1 }}" hx-include="#range-stn" hx-target="#stbl" hx-swap="outerHTML"{% endif %}>Next &rsaquo;</button>
+</nav>
+{% endif %}
+{% endif %}
+<p class="src">{{ stn.title }} for the counts. Online = heard in the last {{ stn.minutes }} min. Updated {{ stn.updated }}.</p>
+</div>

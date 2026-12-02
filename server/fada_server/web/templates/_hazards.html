@@ -1,0 +1,27 @@
+<div id="haz" hx-get="/admin/part/hazards{% if haz.filter %}?filter={{ haz.filter }}{% endif %}" hx-trigger="every 30s, change from:#range-haz" hx-include="#range-haz" hx-swap="outerHTML">
+{% if haz.total == 0 %}
+<p class="empty">No hazard alert in this period.</p>
+{% else %}
+<p class="sumline">{{ haz.total }} alert{{ "s" if haz.total != 1 }}{% if haz.filter %} (showing {{ haz.matching }}){% endif %}:
+  {% for ch in haz.chips %}<button type="button" class="chip{% if haz.filter == ch.key %} on{% endif %}" aria-pressed="{{ 'true' if haz.filter == ch.key else 'false' }}"
+    hx-get="/admin/part/hazards{% if haz.filter != ch.key %}?filter={{ ch.key }}{% endif %}" hx-include="#range-haz" hx-target="#haz" hx-swap="outerHTML" title="{{ 'Show all' if haz.filter == ch.key else 'Show only: ' ~ ch.label }}">{{ ch.label }} <b>{{ ch.n }}</b></button>{% endfor %}</p>
+<div class="tblwrap scroll5">
+<table class="tbl">
+  <thead><tr><th>Time</th><th>Station</th><th>Class</th><th class="num">Confidence</th><th>Operator answer</th><th>Note</th><th>Photo</th></tr></thead>
+  <tbody>
+  {% for r in haz.rows %}
+    <tr>
+      <td>{{ r.time }}</td><th scope="row">{{ r.station }}</th><td>{{ r.classes or "-" }}</td><td class="num">{{ r.conf if r.conf is not none else "-" }}</td>
+      <td><span class="ans {{ r.decision or 'none' }}">{{ r.label }}</span></td>
+      <td class="wrap">{{ r.note or "-" }}</td>
+      <td>{% if r.image %}<span class="thumbwrap" tabindex="0"><a href="#" hx-get="/admin/part/photo/{{ r.request }}" hx-target="#logbox" hx-swap="innerHTML" title="Open the photo with the detections">{{ r.short }}</a><span class="thumb"><img loading="lazy" src="/admin/image/{{ r.request }}" alt="Photo of request {{ r.short }}"></span></span>{% else %}<span class="muted">{{ r.short }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if haz.matching > haz.shown %}<p class="src">Showing the latest {{ haz.shown }} of {{ haz.matching }}.</p>{% endif %}
+{% if haz.filter and not haz.rows %}<p class="empty">No alert with this answer.</p>{% endif %}
+{% endif %}
+<p class="src">Updated {{ haz.updated }}.</p>
+</div>

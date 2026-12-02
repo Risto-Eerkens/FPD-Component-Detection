@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FPD live demo</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#111;color:#eee}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}
+input,select,button{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#eee}
+button{cursor:pointer;background:#2b6cb0;border-color:#2b6cb0}button.stop{background:#a33;border-color:#a33}
+#wrap{position:relative;display:inline-block;max-width:100%}
+video,canvas{max-width:100%;display:block;border-radius:6px}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+#stats{font-variant-numeric:tabular-nums}#err{color:#f88}
+#haz{background:#c00;color:#fff;padding:8px 12px;border-radius:6px;margin:8px 0;font-weight:bold}
+p.n{color:#999;font-size:13px;max-width:760px}
+</style></head><body>
+<h1 style="font-size:20px;margin:0 0 10px">FPD live demo (webcam, 2D) - TEST ONLY, to be replaced by source=camera (step 9)</h1>
+<div class="row">
+<label>Token <input id="token" type="password" size="30"></label>
+<label>Model <select id="model"><option value="auto">auto</option><option value="s">s</option><option value="x">x</option></select></label>
+<label>conf <input id="conf" type="number" step="0.05" min="0.05" max="1" value="0.25" style="width:70px"></label>
+<label>Max fps <select id="fps"><option value="0.5">0.5</option><option value="1" selected>1</option><option value="2">2</option><option value="0">no limit</option></select></label>
+<label>Camera <select id="cam"></select></label>
+<button id="go">Start</button>
+</div>
+<div id="stats">stopped</div><div id="err"></div><div id="haz" hidden></div>
+<div id="wrap"><video id="v" autoplay playsinline muted></video><canvas id="c"></canvas></div>
+<p class="n">Each frame is sent to POST /v1/detect (JPEG, width 640) and the next one only after the answer, so the rate is what the model really does. Every answer is stored in the trace store with its image (kept 14 days): do not leave people in view. 2D only: no depth, no pose. Demo of the development weights, not a safety function.</p>
+<script>
+const $=id=>document.getElementById(id);let run=false,stream=null;
+try{$("token").value=localStorage.getItem("fpd_token")||""}catch(e){}
+$("token").onchange=()=>{try{localStorage.setItem("fpd_token",$("token").value)}catch(e){}};
+const cols={};function color(n){if(!cols[n]){let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;cols[n]=`hsl(${h},85%,55%)`}return cols[n]}
+async function cams(){try{const t=await navigator.mediaDevices.getUserMedia({video:true});t.getTracks().forEach(x=>x.stop())}catch(e){}
+const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==="videoinput");
+$("cam").innerHTML=d.map((x,i)=>`<option value="${x.deviceId}">${x.label||"camera "+i}</option>`).join("")}
+cams();
+function draw(objs,w,h){const c=$("c");c.width=w;c.height=h;const x=c.getContext("2d");x.clearRect(0,0,w,h);
+const lw=Math.max(2,w/320),fs=Math.max(12,w/45);x.font=`bold ${fs}px system-ui`;
+for(const o of objs){if(!o.polygon||!o.polygon.length)continue;const col=color(o.class);
+x.beginPath();o.polygon.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();
+x.globalAlpha=.25;x.fillStyle=col;x.fill();x.globalAlpha=1;x.strokeStyle=col;x.lineWidth=lw;x.setLineDash(o.review?[lw*3,lw*2]:[]);x.stroke();
+const t=`${o.class} ${o.confidence.toFixed(2)}`,[a,b]=o.polygon[0],tw=x.measureText(t).width+8;
+x.fillStyle=col;x.fillRect(a,Math.max(0,b-fs-4),tw,fs+4);x.fillStyle="#000";x.fillText(t,a+4,Math.max(fs,b-5))}}
+async function loop(){const v=$("v"),W=640,cv=document.createElement("canvas");let n=0,t0=performance.now();
+while(run){const tStart=performance.now();if(!v.videoWidth){await new Promise(r=>setTimeout(r,100));continue}
+const H=Math.round(W*v.videoHeight/v.videoWidth);cv.width=W;cv.height=H;cv.getContext("2d").drawImage(v,0,0,W,H);
+const blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",.9));const fd=new FormData();fd.append("image",blob,"frame.jpg");fd.append("model",$("model").value);fd.append("conf",$("conf").value);
+try{const r=await fetch("/v1/detect",{method:"POST",headers:{Authorization:"Bearer "+$("token").value.trim()},body:fd});const j=await r.json();
+if(!r.ok){$("err").textContent=`${j.error||r.status}: ${j.message||""}`;await new Promise(r=>setTimeout(r,1000));continue}
+$("err").textContent="";draw(j.objects,W,H);n++;const fps=n/((performance.now()-t0)/1000);
+$("stats").textContent=`model ${j.model.size} (${j.model.version}) | inference ${j.timing_ms.inference??j.timing_ms.total??"?"} ms | total ${JSON.stringify(j.timing_ms)} | ${fps.toFixed(1)} fps | ${j.objects.length} objects`;
+const hz=$("haz");hz.hidden=!(j.hazard&&j.hazard.present);if(j.hazard&&j.hazard.present)hz.textContent="HAZARD: "+(j.hazard.message||j.hazard.classes.join(", "));
+if(n>=20){n=0;t0=performance.now()}const f=parseFloat($("fps").value);if(f>0){const w=1000/f-(performance.now()-tStart);if(w>0)await new Promise(r=>setTimeout(r,w))}}catch(e){$("err").textContent=String(e);await new Promise(r=>setTimeout(r,1000))}}}
+$("go").onclick=async()=>{if(run){run=false;$("go").textContent="Start";$("go").className="";if(stream)stream.getTracks().forEach(t=>t.stop());$("stats").textContent="stopped";return}
+try{stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:$("cam").value?{exact:$("cam").value}:undefined,width:{ideal:1280}}});$("v").srcObject=stream;run=true;$("go").textContent="Stop";$("go").className="stop";loop()}catch(e){$("err").textContent="camera: "+e}};
+</script></body></html>

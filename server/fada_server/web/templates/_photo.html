@@ -1,0 +1,20 @@
+<div class="logwin photowin" role="dialog" aria-modal="true" aria-labelledby="h-photo">
+  <div class="logbar">
+    <b id="h-photo">Photo {{ d.id[:12] }}</b>
+    <button type="button" class="logclose" hx-get="/admin/part/photo/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="jobbody">
+    <div class="samplegrid">
+      <img class="bigimg" src="/admin/photo/{{ d.id }}" alt="Photo of request {{ d.id[:12] }} with the detections of the model">
+      <aside>
+        <dl class="facts">
+          <dt>Time</dt><dd>{{ d.time }}</dd><dt>Station</dt><dd>{{ d.station }}</dd><dt>Model</dt><dd>{{ d.model or "-" }}</dd>
+          <dt>Operator answer</dt><dd>{{ d.decision }}{% if d.note %} <span class="muted">({{ d.note }})</span>{% endif %}</dd>
+          {% if d.reports %}<dt>Reports</dt><dd>{{ d.reports|join("; ") }}</dd>{% endif %}
+        </dl>
+        <h3>Detections ({{ d.objects|length }})</h3>
+        <ul class="legend">{% for o in d.objects %}<li>{{ o.class }}{% if o.conf is not none %} <b>{{ "%.2f"|format(o.conf) }}</b>{% endif %}{% if o.hazard %} <span class="ord failed">lamp</span>{% endif %}</li>{% else %}<li class="muted">The model found nothing.</li>{% endfor %}</ul>
+      </aside>
+    </div>
+  </div>
+</div>

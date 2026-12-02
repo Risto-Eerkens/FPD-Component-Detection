@@ -1,10 +1,5 @@
-# Dataset sources
+# Data
 
-Store dataset descriptions and external links here, **not the original photos or annotations**.
+The dataset of this project (photos and annotations) is **not distributed**, and neither are the model weights.
 
-- Dataset name: To be added
-- Owner/source: To be added
-- Approved external location: To be added
-- Access instructions: To be added
-- Format and class definitions: To be added
-- Licence/consent restrictions: To be confirmed
+Format for your own data: see [training/README.md](../training/README.md). Class list: [classes.yaml](../common/fada_common/classes.yaml). Hand datasets and their licences: [docs/CREDITS.md](../docs/CREDITS.md).

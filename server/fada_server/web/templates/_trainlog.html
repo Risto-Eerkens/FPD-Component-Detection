@@ -1,0 +1,14 @@
+<div class="logwin" role="dialog" aria-modal="true" aria-labelledby="h-log"{% if j.status == "running" %} hx-get="/admin/part/trainlog/{{ j.id }}" hx-trigger="every 2s" hx-target="#logbox" hx-swap="innerHTML"{% endif %}>
+  <div class="logbar">
+    <b id="h-log">Training {{ j.id }}</b>
+    <span class="muted">{{ "yolo26" ~ j.size ~ "-seg" }} &middot;
+      {% if j.status == "running" %}running{% if j.progress %}: epoch {{ j.progress.epoch }} of {{ j.progress.total }}{% if j.progress.map50 is not none %} &middot; best mask mAP50 {{ "%.3f"|format(j.progress.map50) }}{% endif %}{% endif %}
+      {% else %}{{ j.status }}{% endif %}</span>
+    {% if j.form and j.form.cv_group %}<button type="button" class="logclose" hx-get="/admin/part/cv/{{ j.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Back to the cross-validation">Back</button>
+    {% else %}<button type="button" class="logclose" hx-get="/admin/part/trainjob/{{ j.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Back to the training">Back</button>{% endif %}
+    <button type="button" class="logclose" hx-get="/admin/part/trainlog/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="shell" tabindex="0" aria-label="Training log"><div class="shelltext">{% for l in lines %}{{ l }}
+{% else %}(the training has not written anything yet)
+{% endfor %}</div></div>
+</div>

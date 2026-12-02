@@ -1,0 +1,34 @@
+<div class="logwin jobwin perfwin" role="dialog" aria-modal="true" aria-labelledby="h-perf">
+  <div class="logbar">
+    <b id="h-perf">Performance of {{ p.name }} {{ p.version }}</b>
+    {% if p.lamp_missed + p.wrong_class + p.wrong_pose + p.other %}<a class="logclose seelink" href="/admin/hazards?range=30d#h-rep">See in detail</a>{% endif %}
+    <button type="button" class="logclose" hx-get="/admin/part/perf/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="jobbody"><div class="perfgrid">
+  <div>
+    <dl class="facts">
+      <dt>Photos</dt><dd>{{ p.n }}</dd>
+      <dt>Hazard alerts</dt><dd>{{ p.alerts }}</dd>
+      <dt>Lamp there</dt><dd>{{ p.confirmed }}</dd>
+      <dt>Lamp covered</dt><dd>{{ p.covered }}</dd>
+      <dt>False alarm</dt><dd>{{ p.false_alarm }}</dd>
+      <dt>No answer yet</dt><dd>{{ p.no_answer }}</dd>
+      <dt>Lamp missed</dt><dd>{{ p.lamp_missed }}</dd>
+      <dt>Wrong class</dt><dd>{{ p.wrong_class }}</dd>
+      <dt>Wrong pose</dt><dd>{{ p.wrong_pose }}</dd>
+      <dt>Other problems</dt><dd>{{ p.other }}</dd>
+    </dl>
+  </div>
+  <div>
+    <div class="perfhead"><h3 class="subh">Hazard alerts and reports, newest first</h3></div>
+    {% if not cases %}<p class="empty">No hazard alert and no report for this version yet.</p>{% else %}
+    <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>Time</th><th>Station</th><th>What happened</th></tr></thead>
+      <tbody>{% for c in cases %}<tr><td>{{ c.ts }}</td><td>{{ c.station }}</td><td>{% if c.good %}<span class="ord active">{{ c.what }}</span>{% elif c.bad %}<span class="ord failed">{{ c.what }}</span>{% else %}<span class="ord pending">{{ c.what }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>
+    </div>
+    {% endif %}
+  </div>
+  </div></div>
+</div>

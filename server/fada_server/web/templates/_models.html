@@ -1,0 +1,14 @@
+{% if not mdl.rows %}
+<p class="empty">No station is registered yet.</p>
+{% else %}
+<ul class="list scrolllist">
+  {% for r in mdl.rows %}
+  <li>
+    <span class="dot {{ 'on' if r.online else 'off' }}" aria-hidden="true"></span>
+    <b>{{ r.station }}</b>
+    {% if r.model %}<span class="model" title="{{ r.model }}">{{ r.label }}</span>{% else %}<span class="when">no detection yet</span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p class="src">Updated {{ mdl.updated }}.</p>

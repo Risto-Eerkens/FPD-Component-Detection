@@ -1,0 +1,39 @@
+<section id="jobs" aria-labelledby="h-jobs" hx-get="/admin/part/trainjobs" hx-trigger="every 5s" hx-swap="outerHTML">
+  <div class="cardhead"><h2 id="h-jobs">Trainings on this server</h2></div>
+  {% if not jv.jobs and not jv.cvs %}
+  <p class="empty">No training is running or scheduled.</p>
+  {% else %}
+  <div class="tblwrap scroll5">
+  <table class="tbl">
+    <thead><tr><th>Job</th><th>Model</th><th>Photos</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for c in jv.cvs %}
+      <tr>
+        <th scope="row" title="Created {{ c.ts }}"><a href="#" class="loglink" hx-get="/admin/part/cv/{{ c.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Open the cross-validation">CV {{ c.id }}</a></th>
+        <td>{{ "yolo26" ~ c.size ~ "-seg" }}</td>
+        <td>{{ c.total }} folds</td>
+        <td class="stcell"><div class="stline">{% if c.state == "running" %}<span class="ord active stbadge">running</span><span class="muted">{{ c.done }}/{{ c.total }} done{% if c.current %} &middot; {{ c.current }}{% if c.progress and c.progress.epoch %} {{ c.progress.epoch }}/{{ c.progress.total }}{% endif %}{% else %} &middot; waiting for the GPU{% endif %}</span>
+            {% elif c.state == "finished" %}<span class="ord active stbadge">done</span>{% if c.mean_saved is not none %}<span class="muted">mean mAP {{ "%.3f"|format(c.mean_saved) }}</span>{% endif %}
+            {% elif c.state == "failed" %}<span class="ord failed stbadge">failed</span><span class="muted">{{ c.done }}/{{ c.total }} done</span>
+            {% elif c.state == "cancelled" %}<span class="ord failed stbadge">cancelled</span><span class="muted">{{ c.done }}/{{ c.total }} done</span>
+            {% else %}<span class="ord pending stbadge">{{ c.state }}</span>{% if c.when %}<span class="muted">{{ c.when }} UTC</span>{% endif %}{% endif %}{% if c.state in ("failed", "cancelled") %}<form method="post" action="/admin/training/retry" class="retryform"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="job" value="{{ c.id }}"><button class="secondary retrybtn" title="Start the same training again">Retry</button></form>{% endif %}</div></td>
+      </tr>
+    {% endfor %}
+    {% for j in jv.jobs %}
+      <tr>
+        <th scope="row" title="Created {{ j.time }}"><a href="#" class="loglink" hx-get="/admin/part/trainjob/{{ j.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Open the training">{{ j.id }}</a></th>
+        <td>{{ "yolo26" ~ j.size ~ "-seg" }}</td>
+        <td>{% if j.run.train %}{{ j.run.train }} + {{ j.run.val }}{% else %}-{% endif %}</td>
+        <td class="stcell"><div class="stline">{% if j.status == "running" %}<span class="ord active stbadge">running</span><span class="muted">{% if j.progress and j.progress.epoch %}{{ j.progress.epoch }}/{{ j.progress.total }}{% endif %}{% if j.progress and j.progress.left_txt %} &middot; {{ j.progress.left_txt }} left{% endif %}</span>
+            {% elif j.status == "finished" %}<span class="ord active stbadge">done</span><span class="muted" title="{{ j.detail }}">{% if j.map %}mAP {{ j.map }}{% endif %}</span>
+            {% elif j.status == "failed" %}<span class="ord failed stbadge">failed</span><span class="muted">open it to see the log</span>
+            {% else %}<span class="ord pending stbadge">{{ "scheduled" if j.status == "scheduled" else j.status }}</span>{% if j.when %}<span class="muted">{{ j.when }} UTC</span>{% endif %}{% endif %}{% if j.status in ("failed", "cancelled") %}<form method="post" action="/admin/training/retry" class="retryform"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="job" value="{{ j.id }}"><button class="secondary retrybtn" title="Start the same training again">Retry</button></form>{% endif %}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if jv.cvs|selectattr("state", "equalto", "finished")|list %}<p class="okmsg jobsnote" role="status">A cross-validation finished: open it here or on the <a href="/admin/models">Models page</a>.</p>{% endif %}
+  {% if jv.jobs|selectattr("status", "equalto", "finished")|list %}<p class="okmsg jobsnote" role="status">A training finished. Open the <a href="/admin/models">Models page</a> to see the result.</p>{% endif %}
+</section>

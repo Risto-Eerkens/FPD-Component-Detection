@@ -1,0 +1,24 @@
+<div class="logwin samplewin" role="dialog" aria-modal="true" aria-labelledby="h-pool">
+  <div class="logbar">
+    <b id="h-pool">Photo {{ p.id }}</b>
+    <button type="button" class="logclose" hx-get="/admin/part/poolphoto/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="jobbody">
+    <div class="samplegrid">
+      <img class="bigimg" src="/admin/training/poolimage/{{ p.id }}" alt="Photo {{ p.name }} with the labels that go to training">
+      <aside>
+        <dl class="facts">
+          <dt>Display</dt><dd>{{ p.display or "?" }}</dd><dt>Station</dt><dd>{{ p.station or "-" }}</dd>
+          <dt>Objects</dt><dd>{{ p.objects }}</dd><dt>Hazard</dt><dd>{{ p.lamps }}</dd>
+        </dl>
+        <h3>Labels ({{ p.objects }})</h3>
+        <ul class="legend">{% for l in legend %}<li><span class="sw" style="background:{{ l.color }}"></span>{{ l.name }} <b>{{ l.n }}</b></li>{% else %}<li class="muted">No label.</li>{% endfor %}</ul>
+        {% if running %}<p class="hint retform">Something is wrong? You can go back to review when the running training ends.</p>
+        {% else %}<form method="post" action="/admin/training/return" class="retform">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sample" value="{{ p.id }}">
+          <p class="hint">Something is wrong? <button class="linkbtn">Go back to review</button>.</p>
+        </form>{% endif %}
+      </aside>
+    </div>
+  </div>
+</div>

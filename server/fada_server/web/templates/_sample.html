@@ -1,0 +1,35 @@
+<div class="logwin samplewin" role="dialog" aria-modal="true" aria-labelledby="h-one">
+  <div class="logbar">
+    <b id="h-one">Sample {{ d.id }}</b>
+    <button type="button" class="logclose" hx-get="/admin/part/sample/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="jobbody">
+  {% if win_msg %}<p class="okmsg" role="status">{{ win_msg }}</p>{% endif %}
+  {% if win_err %}<p class="errmsg" role="alert">{{ win_err }}</p>{% endif %}
+  <div class="samplegrid">
+    <img class="bigimg" src="/admin/samples/image/{{ d.id }}" alt="Photo {{ d.image }} with the operator's labels">
+    <aside>
+      <dl class="facts">
+        <dt>Status</dt><dd>{% if d.status != "pending" %}<a class="cvlink" href="{{ cvat_base }}/tasks" target="_blank" rel="noopener noreferrer" title="Open the CVAT tasks page (new tab)"><span class="ord active">{{ "in training" if d.status == "in_training" else "in CVAT" }}</span></a> task {{ d.task_id }} ({{ d.task_name }}), {{ d.exported }}{% else %}<span class="ord pending">pending</span>{% endif %}</dd>
+        <dt>Time</dt><dd>{{ d.time }}</dd><dt>Station</dt><dd>{{ d.station }}</dd><dt>Display</dt><dd>{{ d.display }}{% if d.stage %} / {{ d.stage }}{% endif %}</dd>
+        <dt>Model</dt><dd>{{ d.model or "-" }}</dd><dt>Hazard answer</dt><dd>{{ d.hazard or "-" }}</dd>
+        {% if d.request %}<dt>Request</dt><dd>{{ d.request }}</dd>{% endif %}
+      </dl>
+      <h3>Objects ({{ d.n }})</h3>
+      <ul class="legend">{% for l in legend %}<li><span class="sw" style="background:{{ l.color }}"></span>{{ l.name }} <b>{{ l.n }}</b></li>{% else %}<li class="muted">No label.</li>{% endfor %}</ul>
+      {% if d.status == "pending" %}
+      <form method="post" action="/admin/samples/export" class="expone">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ d.id }}"><input type="hidden" name="s_{{ d.id }}" value="1">
+        <label for="task-name">Task name in CVAT</label>
+        <input id="task-name" name="name" maxlength="100" value="{{ win_name or name_hint }}">
+        <button class="primary">Export to CVAT</button>
+      </form>
+      {% elif d.status == "in_cvat" and ready %}<p class="hint">Need to review again? <a href="{{ cvat_base }}/tasks" target="_blank" rel="noopener noreferrer">Open CVAT</a> (task {{ d.task_id }}).</p>
+      {% else %}<p class="hint">Already exported: <a href="{{ cvat_base }}/tasks" target="_blank" rel="noopener noreferrer">open the tasks page of CVAT</a> (task {{ d.task_id }}).</p>{% endif %}
+      {% if training_now and d.status != "pending" %}
+      <p class="hint">A training is running: SAM and CVAT will be slower, and the training may stop.</p>
+      {% endif %}
+    </aside>
+  </div>
+  </div>
+</div>

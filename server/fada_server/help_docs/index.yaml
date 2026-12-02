@@ -1,0 +1,7 @@
+files: 
+  README.md:
+    title: Readme file
+    description: Readme file on github
+  USER_MANUAL.pdf:
+    title: User Manual
+    description: User manual for the application

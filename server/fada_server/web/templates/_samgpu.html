@@ -1,0 +1,46 @@
+<section class="formcard" id="sam"{% if inst.state == "running" %} hx-get="/admin/part/samgpu" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+<h2>SAM (CVAT)</h2>
+{% if msg %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+{% if err %}<p class="errmsg" role="alert">{{ err }}</p>{% endif %}
+{% if model %}
+<dl class="facts">
+  <dt>Hardware</dt><dd>{% if current %}GPU: {{ current_name or current }}{% else %}CPU: {{ cpu.name }} ({{ cpu.cores }} cores{% if cpu.ghz %}, {{ cpu.ghz }} GHz{% endif %}){% endif %}</dd>
+  <dt>Model</dt><dd>{{ sam_names[model] }}</dd>
+</dl>
+{% if inst.state == "running" %}
+<p class="hint">Installing SAM in CVAT: step {{ inst.step }} of {{ inst.steps }}. This can take several minutes (it builds an image and downloads the model).</p>
+{% if tail %}<pre class="samlog">{% for l in tail %}{{ l }}
+{% endfor %}</pre>{% endif %}
+{% elif inst.state == "done" %}
+<p class="hint">SAM is installed in CVAT. Only the developer can change the hardware and the model.</p>
+{% else %}
+{% if inst.state == "failed" %}<p class="errmsg">{{ inst.error }}</p>{% else %}<p class="hint">SAM is not installed yet.</p>{% endif %}
+{% if tail %}<pre class="samlog">{% for l in tail %}{{ l }}
+{% endfor %}</pre>{% endif %}
+<form hx-post="/admin/saminstall" hx-target="#sam" hx-swap="outerHTML">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="sam-cur2">Your password</label><input id="sam-cur2" name="current" type="password" autocomplete="new-password" required>
+  <div class="actions"><button class="primary">{{ "Try again" if inst.state == "failed" else "Install SAM" }}</button></div>
+</form>
+{% endif %}
+{% else %}
+<form hx-post="/admin/samgpu" hx-target="#sam" hx-swap="outerHTML">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="sam-gpu">Hardware</label>
+  <select id="sam-gpu" name="gpu" class="sel">
+    <option value="" selected data-est="{{ cpu_estr }}">CPU: {{ cpu.name }} ({{ cpu.cores }} cores{% if cpu.ghz %}, {{ cpu.ghz }} GHz{% endif %})</option>
+    {% for g in gpus %}<option value="{{ g.id }}" data-nofit="{{ g.nofit }}" data-est="{{ g.est }}">GPU: {{ g.name }}{% if g.gb %} ({{ g.gb }} GB){% endif %}</option>{% endfor %}
+    {% for g in others %}<option value="" disabled>GPU: {{ g.name }} - not supported (SAM needs an NVIDIA GPU)</option>{% endfor %}
+  </select>
+  <p class="hint">{% if gflops %}This CPU: about {{ gflops|round|int }} GFLOPS (measured, best of 6 short runs). The times next to the models are an estimate that can be off by 30 % or more.{% else %}The speed of this CPU is being measured: reload in a few seconds for the time of each model.{% endif %}</p>
+  <label for="sam-model">Model</label>
+  <select id="sam-model" name="model" class="sel" required>
+    <option value="" disabled selected>Choose the model</option>
+    {% for k, n in sam_names.items() %}<option value="{{ k }}" data-name="{{ n }}">{{ n }}</option>{% endfor %}
+  </select>
+  <p class="hint">Saving installs SAM in CVAT. The hardware and the model cannot be changed afterwards: only the developer can change them.</p>
+  <label for="sam-cur">Your password</label><input id="sam-cur" name="current" type="password" autocomplete="new-password" required>
+  <div class="actions"><button class="primary">Save and install</button></div>
+</form>
+{% endif %}
+</section>

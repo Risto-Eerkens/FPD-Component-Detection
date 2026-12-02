@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}FADA - About{% endblock %}
+{% block main %}
+<div class="modrow">
+<section aria-labelledby="h-ver">
+  <div class="cardhead"><h2 id="h-ver">Version</h2></div>
+  <dl class="facts">
+    <dt>System</dt><dd>FADA - FlAt panel display Disassembly Automation</dd>
+    <dt>API</dt><dd>{{ ver.api }}</dd>
+    <dt>Classes</dt><dd>version {{ ver.classes }}</dd>
+    <dt>Code updated</dt><dd>{{ ver.updated }}</dd>
+    <dt>Models</dt><dd>{{ ver.models|join(", ") or "-" }} <span class="muted">(served by the API)</span></dd>
+    <dt>Model store</dt><dd>{{ ver.store }} model{{ "" if ver.store == 1 else "s" }}</dd>
+  </dl>
+</section>
+<section aria-labelledby="h-sys">
+  <div class="cardhead"><h2 id="h-sys">Server system</h2></div>
+  <dl class="facts">
+    <dt>Operating system</dt><dd>{{ sysinfo.os }}</dd>
+    <dt>Python</dt><dd>{{ sysinfo.python }}</dd>
+    <dt>CPU</dt><dd>{{ sysinfo.cpu }}{% if sysinfo.cores %}, {{ sysinfo.cores }} threads{% endif %}</dd>
+    <dt>Memory</dt><dd>{{ sysinfo.ram }}</dd>
+    <dt>GPU</dt><dd>{{ sysinfo.gpus|join(", ") }}</dd>
+    <dt>Disk (data)</dt><dd>{{ sysinfo.disk }}</dd>
+    <dt>Started</dt><dd>{{ sysinfo.started }}</dd>
+  </dl>
+</section>
+</div>
+<div class="modrow">
+<section aria-labelledby="h-lic">
+  <div class="cardhead"><h2 id="h-lic">Licences</h2></div>
+  <div class="tblwrap scroll5 rank4">
+  <table class="tbl">
+    <thead><tr><th>Library</th><th>Version</th><th>Licence</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">FADA (this project)</th><td>-</td><td>AGPL-3.0</td></tr>
+      <tr><th scope="row">HTMX</th><td>2.0.4</td><td>0BSD</td></tr>
+      {% for l in libs %}<tr><th scope="row">{{ l.name }}</th><td>{{ l.version }}</td><td>{{ l.licence }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<section aria-labelledby="h-help">
+  <div class="cardhead"><h2 id="h-help">Help</h2></div>
+  <div class="tblwrap scroll5 rank4">
+  <table class="tbl">
+    <thead><tr><th>Document</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="/docs">API documentation (/docs)</a></th><td class="wrap">The endpoints of the API, with examples.</td></tr>
+      {% for d in docs %}
+      <tr><th scope="row"><a href="/admin/help/file/{{ d.name }}"{% if d.kind in ("DOCX", "XLSX") %} download{% else %} target="_blank" rel="noopener"{% endif %}>{{ d.title }}</a></th><td class="wrap">{{ d.description or d.kind }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+</div>
+{% endblock %}

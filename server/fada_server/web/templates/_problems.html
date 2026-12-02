@@ -1,0 +1,13 @@
+{% if problems %}
+<ul class="log">
+  {% for p in problems %}
+  <li{% if p.urgent %} class="urgent"{% endif %}>
+    <div class="row"><span class="when">{{ p.time }}</span> <b>{{ p.station }}</b> <span class="tag{% if p.urgent %} bad{% endif %}">{{ p.type }}</span> <span class="tag">{{ p.status }}</span></div>
+    {% if p.note %}<div class="note">{{ p.note }}</div>{% endif %}
+    <div class="src">request {{ p.request }}{% if p.urgent %} · the engineer should look at this one now{% endif %}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">No problem has been reported yet.</p>
+{% endif %}

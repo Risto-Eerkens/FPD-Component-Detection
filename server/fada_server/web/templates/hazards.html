@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}FADA - Hazard & reports{% endblock %}
+{% block main %}
+{% macro period(id) %}<select id="{{ id }}" name="range" class="sel" aria-label="Period">{% for key, (label, delta) in periods.items() %}<option value="{{ key }}"{% if key == rng %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endmacro %}
+<section aria-labelledby="h-haz">
+  <div class="cardhead"><h2 id="h-haz">Hazard alerts</h2>{{ period("range-haz") }}</div>
+  {% include "_hazards.html" %}
+</section>
+<section aria-labelledby="h-rep">
+  <div class="cardhead"><h2 id="h-rep">Reports from the operators</h2>{{ period("range-rep") }}</div>
+  {% include "_reports.html" %}
+</section>
+<div class="logmodal" id="logmodal"><div class="modal-bg" hx-get="/admin/part/photo/0" hx-target="#logbox" hx-swap="innerHTML"></div><div id="logbox"></div></div>
+{% endblock %}

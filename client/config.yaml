@@ -1,0 +1,76 @@
+# Client (station) configuration. Secrets and addresses go in .env, never here.
+thresholds:
+  detect_conf_default: 0.5  # default `conf` of POST /v1/detect (API_design_decisions_A1, D8); decided 2026-11-14
+  slider_default: 0.25    # default of the operator-UI slider (prototype value); only a UI default, not the API default
+  review_below: 0.6       # a detection with confidence below this is flagged for review (decided 2026-11-14, starting value)
+  hazard_conf: 0.10       # fixed confidence for the hazard classes (lamps); the client cannot raise it (safety rule, D8). Kept at 0.10 on 2026-11-14 (PDF D6/D8 said ~0.25)
+limits:
+  request_timeout_s: 10   # synchronous detection; above this the answer is TIMEOUT = not safe (D16)
+  speed_max_seconds: 5.5  # large model is refused if its estimated time (measured x safety) is above this (D8)
+  speed_safety: 1.25
+  speed_window: 5         # recent REAL inference times kept per model; with 2 or more the speed check uses their median instead of the start-up measurement (CPU slowed down, hot, busy)
+  retime_s: 300           # a model blocked at start-up as too slow is timed again this often (in the background, only when idle) and enabled if it now fits the limit
+  retime_idle_s: 30       # ... and only when no request came for this long (the timing holds the inference lock for a few seconds)
+  speed_window_s: 300     # only times younger than this count; after that the model gets a new chance (a downgraded x is retried)
+  retention_days: 14      # raw request images in the trace store (D21). TENTATIVE: the plan is to keep everything and delete only review images marked 'with hands' (not built yet)
+device: auto             # auto = GPU if CUDA is available, else CPU; or cpu / 0
+models:                   # your trained weights (not distributed)
+  s: {name: yolo26s-seg, version: v5-D4v5, weights: models/yolo26s-seg.pt}
+  x: {name: yolo26x-seg, version: v5-D4v5, weights: models/yolo26x-seg.pt}   # missing file = model unavailable
+pose:                     # starting values, NOT validated on real parts yet
+  erode_px: 3             # the mask is eroded by this many pixels before the computation (D2)
+  min_points: 100         # fewer valid depth points than this -> quality low_points
+  min_depth_m: 0.1
+  max_depth_m: 3.0
+  trim_m: 0.03            # depth values further than this (or 3 MAD) from the median depth of the object are dropped
+  min_mid_extent_m: 0.02  # mid extent below this (thin strip or cable) -> axes unstable: the plane of a line-like object is not defined
+  axis_ratio_min: 1.3     # major/mid extent ratio below this -> axes unstable (round or square part), only centroid and normal are reliable
+ply:                      # .ply sent as `depth`: the projection is fitted on the colours (core/ply.py)
+  poor_fit_error: 15      # above this the response carries the warning ply_fit_poor
+  max_fit_error: 18       # (65 correct pairs: 5 to 15; a photo of another scene or noise: 22) above this the fit failed: camera_defaults of that image size are used (warning ply_fit_failed_defaults) or the request is refused
+camera_defaults:          # used ONLY when a 3D upload gives no intrinsics and the image has one of these sizes; the response then carries the warning default_intrinsics
+  # effective values that fit the 65 PLY + photo pairs of our RealSense Viewer captures (2026-11-15): 61 of 65 within a few pixels, the other 4 were failed fits.
+  # They are NOT factory intrinsics and say nothing about other cameras. Never use them to drive the robot: a live camera sends its own intrinsics.
+  640x480:  {fx: 615.6, fy: 615.6, cx: 320.0, cy: 265.0}
+  1280x720: {fx: 924.6, fy: 924.6, cx: 640.0, cy: 400.0}
+camera:                   # source=camera of POST /v1/detect (D3, D5); see core/camera.py
+  type: auto                 # auto = RealSense if plugged in, else OAK-D (auto_order) | realsense | oak_d | webcam (colour only, 2D) | folder (test images) | custom (adapter in fada_common/cameras/) | none = no camera
+  device: ""         # type webcam (colour only, 2D): a name part (looked up in /sys/class/video4linux, the numbers change between boots), or /dev/video0
+  # folder: data/test_camera   # type folder: images served in turn (and optional <name>_depth.png, 16-bit mm); never D3
+  intrinsics: [615.6, 615.6, 320.0, 265.0]   # needed with depth maps (our 640x480 captures, estimated)
+  width: 640              # type realsense: colour stream size and fps (L515 on USB 2: colour 640x360, depth 320x240; with USB 3 try 1280x720 + depth 640x480)
+  height: 360
+  depth_width: 320        # size of the depth stream when it differs from the colour (the aligned depth has the colour size)
+  depth_height: 240
+  fps: 30
+  oak_d: {width: 640, height: 480, fps: 15}   # used when the OAK-D is the camera found
+  auto_order: [realsense, oak_d]
+  # sdk_path: /path/to/librealsense/build/Release   # pyrealsense2 built from source (the L515 is only supported up to librealsense 2.54.2, which has no pip wheel for new Pythons)
+hands:                    # hand gate (D24): privacy layer, NOT a certified safety function; own nano detector, trained on bare and gloved hands (nano_gloves, hands_mixed.yaml; live test with gloves not done yet)
+  enabled: true
+  weights: models/hands.pt   # missing file = no hand gate (automatic capture off)
+  conf: 0.25
+  live_interval_s: 0.25   # live view: run the hand detector at most every 0.25 s and reuse the last answer in between (saves CPU on weak PCs); 0 = every frame
+  live_interval_slow_s: 0.5   # used instead on a slow CPU (measured once at start-up, about 10 s); chosen on the i3-4005U 2026-11-28
+  slow_cpu_gflops: 150        # below this the CPU counts as slow (i3-4005U 80, Ryzen 5 5600H 391; a starting value); 0 = never measure
+  live_interval_very_slow_s: 0.75
+  very_slow_cpu_gflops: 60   # below this: 0.75 s (not tested on a real CPU this slow)
+  lowest_cpu_gflops: 30       # below this: live_interval_lowest_s
+  live_interval_lowest_s: 1.0
+  min_cpu_gflops: 20          # below this the operator window warns: CPU too slow, low productivity (0 = never)
+  device: auto            # auto = the GPU of the models when PyTorch can use it (then the fastest timings), else the CPU; cpu; or a GPU number. Nano model: about 55 ms on a Ryzen 5 5600H CPU
+auto_capture:             # timings of the automatic capture; the CLIENT counts the time, the API only says per image whether hands are present (its only state is a cache of the last hand answer, see hands.live_interval_s)
+  no_hands_s: 1.0         # no hands for this long (and the image still) -> take the photo   (always at least 2 x the hand check interval)
+  warn_hands_s: 4.0       # hands in the work area for this long while waiting for a capture -> "take your hands away"
+  still_diff: 4.0         # the image counts as still when the mean grey difference between two live frames is below this (0 to 255)
+work_area:                # part of the image where the work happens; everything outside is greyed out before detection (D13, D15)
+  mode: none              # none = whole image | roi = fixed rectangle (fixed camera) | markers = 4 ArUco markers at the corners (sheet: markers/make_markers.py)
+  roi: null               # mode roi: [left, top, right, bottom] as fractions of the image, e.g. [0.30, 0, 0.92, 0.92]
+  marker_ids: [0, 1, 2, 3]   # mode markers: all four must be seen; the area is the quadrilateral between their inner corners
+  dictionary: DICT_4X4_50
+central:                  # a STATION only: where the central server is (its admin site); the "Ask an administrator for a token" of the operator window is passed on there (run.py --central overrides it)
+  url: ""   # address of the central server (a client only); better set FADA_CENTRAL_URL in .env
+hazard_classes: [backlight_strip, led_strip]   # lamps with mercury risk; must exist in classes.yaml (mapped by name, not by id)
+paths:
+  data_dir: data          # received batches and the SQLite database (relative to this file)
+  stations: data/stations.yaml   # one token per station (only the SHA-256 hash is stored); make one on the admin site or with make_token.py

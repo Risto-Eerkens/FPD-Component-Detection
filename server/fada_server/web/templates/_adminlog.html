@@ -1,0 +1,19 @@
+<div id="alog" hx-get="/admin/part/adminlog" hx-trigger="every 30s, change from:#lg-range, change from:#lg-user, change from:#lg-type" hx-include="#lg-range, #lg-user, #lg-type" hx-swap="outerHTML">
+  {% if not view.rows %}
+  <p class="empty">No events for this filter.</p>
+  {% else %}
+  <div class="tblwrap scroll5 logtall">
+  <table class="tbl">
+    <thead><tr><th>Time</th><th>User</th><th>IP</th><th>Action</th><th>Details</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for r in view.rows %}
+      <tr><td>{{ r.time }}</td><td>{{ r.user }}</td><td>{{ r.ip }}</td>
+        <td>{% if r.risky %}<span class="riskdot" title="Needs attention"></span>{% endif %}{{ r.text }}</td><td class="wrap">{{ r.details }}</td>
+        <td>{% if r.result == "ok" %}<span class="ord active">ok</span>{% elif r.result == "failed" %}<span class="ord failed">failed</span>{% else %}<span class="ord failed">blocked</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  <p class="src">Updated {{ view.updated }}.{% if view.total > view.rows|length %} Showing the latest {{ view.rows|length }} of {{ view.total }} events.{% endif %}</p>
+</div>

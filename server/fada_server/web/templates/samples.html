@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}FADA - Samples to review{% endblock %}
+{% block main %}
+<section aria-labelledby="h-smp">
+  <div class="cardhead"><h2 id="h-smp">Samples to review</h2></div>
+  {% if msg_cvat %}<p class="okmsg" role="status">{{ msg_cvat }}</p>{% endif %}
+  {% if not cvat_ready %}<p class="errmsg">No CVAT token saved: add yours in <a href="/admin/profile#cvat">Edit profile</a> to export to CVAT.</p>{% endif %}
+  {% if err_cvat %}<p class="errmsg" role="alert">{{ err_cvat }}</p>{% endif %}
+  {% if smp.total == 0 %}
+  <p class="empty">No sample yet. Samples appear here when an operator uses "Add to dataset".</p>
+  {% else %}
+  <p class="sumline">{{ smp.matching }} pending sample{{ "s" if smp.matching != 1 }}{% if smp.request %} <a class="chip on" href="/admin/samples" title="Remove the filter">Request {{ smp.request[:8] }} &times;</a>{% endif %}</p>
+  <form method="post" action="/admin/samples/export" id="smp-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="tblwrap scroll5">
+    <table class="tbl">
+      <thead><tr><th><span class="sr">Select</span></th><th>Time</th><th>Station</th><th>Display</th><th>Photo</th><th>Objects</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in smp.rows %}
+        <tr>
+          <td><input type="checkbox" name="s_{{ r.id }}" value="1" aria-label="Select {{ r.image }}"></td>
+          <td>{{ r.time }}</td><th scope="row">{{ r.station }}</th><td>{{ r.display }}</td>
+          <td><span class="thumbwrap" tabindex="0"><a href="/admin/samples/view/{{ r.id }}" hx-get="/admin/part/sample/{{ r.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Open the photo with its labels">Open</a><span class="thumb"><img loading="lazy" src="/admin/samples/image/{{ r.id }}" alt="Photo {{ r.image }} with its labels"></span></span></td>
+          <td>{{ r.n }}</td><td><span class="ord pending">pending</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if smp.matching > smp.shown %}<p class="src">Showing the latest {{ smp.shown }} of {{ smp.matching }}.</p>{% endif %}
+    {% if not smp.rows %}<p class="empty">No pending sample.</p>{% endif %}
+    <div class="expbar">
+      <label for="task-name">Task name in CVAT</label>
+      <input id="task-name" name="name" maxlength="100" value="{{ name_hint }}">
+      <div class="expbtns"><button class="primary" name="export" value="1">Export selected to CVAT</button>
+      <button class="secondary" name="all" value="pending" title="Export every sample that is still pending">Export all pending</button></div>
+      {% if skip_cvat %}<div class="expbtns"><button class="secondary" formaction="/admin/samples/direct" name="direct" value="1" title="No CVAT review: the labels are the operator's">Send selected to training (no CVAT)</button>
+      <button class="secondary" formaction="/admin/samples/direct" name="all" value="pending" title="Send every pending sample to training without the CVAT review">Send all pending to training (no CVAT)</button></div>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+  <p class="src">Updated {{ smp.updated }}.</p>
+</section>
+
+<section aria-labelledby="h-rev">
+  <div class="cardhead"><h2 id="h-rev">Samples reviewed</h2></div>
+  {% if err_train %}<p class="errmsg" role="alert">{{ err_train }}</p>{% endif %}
+  {% if err_state and cvat_ready %}<p class="errmsg" role="alert">Cannot read the state in CVAT: {{ err_state }}</p>{% endif %}
+  <p class="sumline">{{ smp.reviewed_total }} sample{{ "s" if smp.reviewed_total != 1 }} reviewed, {{ smp.reviewed_ready }} ready for training (completed in CVAT)</p>
+  <form method="post" action="/admin/samples/training" id="rev-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="tblwrap scroll5">
+    <table class="tbl">
+      <thead><tr><th><span class="sr">Select</span></th><th>Time</th><th>Station</th><th>Display</th><th>Photo</th><th>Objects</th><th>Status</th><th>Task</th></tr></thead>
+      <tbody>
+      {% for r in smp.reviewed %}
+        <tr>
+          <td>{% if r.status == "in_cvat" and r.ready %}<input type="checkbox" name="s_{{ r.id }}" value="1" aria-label="Select {{ r.image }}">{% else %}<input type="checkbox" disabled aria-label="{{ r.image }} cannot be selected" title="{{ 'Already in training' if r.status == 'in_training' else 'Not ready: the CVAT task is not completed' }}">{% endif %}</td>
+          <td>{{ r.time }}</td><th scope="row">{{ r.station }}</th><td>{{ r.display }}</td>
+          <td><span class="thumbwrap" tabindex="0"><a href="/admin/samples/view/{{ r.id }}" hx-get="/admin/part/sample/{{ r.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Open the photo with its labels">Open</a><span class="thumb"><img loading="lazy" src="/admin/samples/image/{{ r.id }}" alt="Photo {{ r.image }} with its labels"></span></span></td>
+          <td>{{ r.n }}</td>
+          <td>{% set lk %}{{ cvat_base }}/tasks{% endset %}<a class="cvlink" href="{{ lk }}" target="_blank" rel="noopener noreferrer" title="Open the CVAT tasks page (new tab)">{% if r.status == "in_training" %}<span class="ord active">in training</span>{% elif r.ready %}<span class="ord active">ready</span>{% else %}<span class="ord pending">in CVAT</span>{% endif %}</a></td>
+          <td>{{ r.task_id }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if not smp.reviewed %}<p class="empty">No reviewed sample yet.</p>{% endif %}
+    <div class="expbar">
+      <div class="expbtns"><button class="primary" name="export" value="1">Export selected to training</button>
+      <button class="secondary" name="all" value="reviewed" title="Export every sample that is ready and not in training yet">Export all ready</button></div>
+    </div>
+  </form>
+  {% if msg_train %}<p class="okmsg" role="status">{{ msg_train }} Go to the <a href="/admin/training">Training page</a>.</p>{% endif %}
+  <p class="src">Updated {{ smp.updated }}.</p>
+</section>
+<div class="logmodal" id="logmodal"><div class="modal-bg" hx-get="/admin/part/sample/0" hx-target="#logbox" hx-swap="innerHTML"></div><div id="logbox">{% if open_d %}{% include "_sample.html" %}{% endif %}</div></div>
+{% endblock %}

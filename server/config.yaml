@@ -1,0 +1,97 @@
+# Server (central) configuration. Secrets and addresses go in .env, never here.
+thresholds:
+  detect_conf_default: 0.5  # default `conf` of POST /v1/detect (API_design_decisions_A1, D8); decided 2026-11-14
+  slider_default: 0.25    # default of the operator-UI slider (prototype value); only a UI default, not the API default
+  review_below: 0.6       # a detection with confidence below this is flagged for review (decided 2026-11-14, starting value)
+  hazard_conf: 0.10       # fixed confidence for the hazard classes (lamps); the client cannot raise it (safety rule, D8). Kept at 0.10 on 2026-11-14 (PDF D6/D8 said ~0.25)
+limits:
+  request_timeout_s: 10   # synchronous detection; above this the answer is TIMEOUT = not safe (D16)
+  speed_max_seconds: 5.5  # large model is refused if its estimated time (measured x safety) is above this (D8)
+  speed_safety: 1.25
+  speed_window: 5         # recent REAL inference times kept per model; with 2 or more the speed check uses their median instead of the start-up measurement (CPU slowed down, hot, busy)
+  retime_s: 300           # a model blocked at start-up as too slow is timed again this often (in the background, only when idle) and enabled if it now fits the limit
+  retime_idle_s: 30       # ... and only when no request came for this long (the timing holds the inference lock for a few seconds)
+  speed_window_s: 300     # only times younger than this count; after that the model gets a new chance (a downgraded x is retried)
+  retention_days: 14      # raw request images in the trace store (D21). TENTATIVE: the plan is to keep everything and delete only review images marked 'with hands' (not built yet)
+device: auto             # auto = GPU if CUDA is available, else CPU; or cpu / 0
+models:                   # your trained weights (not distributed)
+  s: {name: yolo26s-seg, version: v5-D4v5, weights: models/yolo26s-seg.pt}
+  x: {name: yolo26x-seg, version: v5-D4v5, weights: models/yolo26x-seg.pt}   # missing file = model unavailable
+pose:                     # starting values, NOT validated on real parts yet
+  erode_px: 3             # the mask is eroded by this many pixels before the computation (D2)
+  min_points: 100         # fewer valid depth points than this -> quality low_points
+  min_depth_m: 0.1
+  max_depth_m: 3.0
+  trim_m: 0.03            # depth values further than this (or 3 MAD) from the median depth of the object are dropped
+  min_mid_extent_m: 0.02  # mid extent below this (thin strip or cable) -> axes unstable: the plane of a line-like object is not defined
+  axis_ratio_min: 1.3     # major/mid extent ratio below this -> axes unstable (round or square part), only centroid and normal are reliable
+ply:                      # .ply sent as `depth`: the projection is fitted on the colours (core/ply.py)
+  poor_fit_error: 15      # above this the response carries the warning ply_fit_poor
+  max_fit_error: 18       # (65 correct pairs: 5 to 15; a photo of another scene or noise: 22) above this the fit failed: camera_defaults of that image size are used (warning ply_fit_failed_defaults) or the request is refused
+camera_defaults:          # used ONLY when a 3D upload gives no intrinsics and the image has one of these sizes; the response then carries the warning default_intrinsics
+  # effective values that fit the 65 PLY + photo pairs of our RealSense Viewer captures (2026-11-15): 61 of 65 within a few pixels, the other 4 were failed fits.
+  # They are NOT factory intrinsics and say nothing about other cameras. Never use them to drive the robot: a live camera sends its own intrinsics.
+  640x480:  {fx: 615.6, fy: 615.6, cx: 320.0, cy: 265.0}
+  1280x720: {fx: 924.6, fy: 924.6, cx: 640.0, cy: 400.0}
+camera:                   # source=camera of POST /v1/detect (D3, D5); see core/camera.py
+  type: none                 # auto = RealSense if plugged in, else OAK-D (auto_order) | realsense | oak_d | webcam (colour only, 2D) | folder (test images) | custom (adapter in fada_common/cameras/) | none = no camera
+  device: /dev/video0     # type webcam (colour only, 2D): a name part (looked up in /sys/class/video4linux, the numbers change between boots), or /dev/video0
+  # folder: data/test_camera   # type folder: images served in turn (and optional <name>_depth.png, 16-bit mm); never D3
+  intrinsics: [615.6, 615.6, 320.0, 265.0]   # needed with depth maps (our 640x480 captures, estimated)
+  width: 640              # type realsense: colour stream size and fps (L515 on USB 2: colour 640x360, depth 320x240; with USB 3 try 1280x720 + depth 640x480)
+  height: 360
+  depth_width: 320        # size of the depth stream when it differs from the colour (the aligned depth has the colour size)
+  depth_height: 240
+  fps: 30
+  oak_d: {width: 640, height: 480, fps: 15}   # used when the OAK-D is the camera found
+  auto_order: [realsense, oak_d]
+  # sdk_path: /path/to/librealsense/build/Release   # pyrealsense2 built from source (the L515 is only supported up to librealsense 2.54.2, which has no pip wheel for new Pythons)
+hands:                    # hand gate (D24): privacy layer, NOT a certified safety function; own nano detector, trained on bare and gloved hands (nano_gloves, hands_mixed.yaml; live test with gloves not done yet)
+  enabled: true
+  weights: models/hands.pt   # missing file = no hand gate (automatic capture off)
+  conf: 0.25
+  live_interval_s: 0.25   # live view: run the hand detector at most every 0.25 s and reuse the last answer in between (saves CPU on weak PCs); 0 = every frame
+  device: cpu             # small model: about 55 ms per image on the CPU (Ryzen 5 5600H); keeps the GPU free
+auto_capture:             # timings of the automatic capture; the CLIENT counts the time, the API only says per image whether hands are present (its only state is a cache of the last hand answer, see hands.live_interval_s)
+  no_hands_s: 1.0         # no hands for this long (and the image still) -> take the photo
+  warn_hands_s: 4.0       # hands in the work area for this long while waiting for a capture -> "take your hands away"
+  still_diff: 4.0         # the image counts as still when the mean grey difference between two live frames is below this (0 to 255)
+work_area:                # part of the image where the work happens; everything outside is greyed out before detection (D13, D15)
+  mode: none              # none = whole image | roi = fixed rectangle (fixed camera) | markers = 4 ArUco markers at the corners (sheet: markers/make_markers.py)
+  roi: null               # mode roi: [left, top, right, bottom] as fractions of the image, e.g. [0.30, 0, 0.92, 0.92]
+  marker_ids: [0, 1, 2, 3]   # mode markers: all four must be seen; the area is the quadrilateral between their inner corners
+  dictionary: DICT_4X4_50
+central:                  # a STATION only: where the central server is (its admin site); the "Ask an administrator for a token" of the operator window is passed on there (run.py --central overrides it)
+  url: ""   # address of the central server (a client only); better set FADA_CENTRAL_URL in .env
+admin:                    # login of the admin pages (central server only; create users with make_admin.py)
+  enabled: true
+  idle_minutes: 10        # the session ends after this long without use
+  max_failures: 5         # failed logins per user and per IP ...
+  lock_minutes: 5         # ... then blocked for this long
+  require_2fa: false      # true: only users with TOTP can log in (make_admin.py --totp)
+  online_minutes: 10      # dashboard: a station is online if it was heard (detection request, display finished, report, hazard answer) in the last N minutes
+  training_queue: training_queue.yaml   # dashboard: file with the trainings still to run (relative to this folder)
+  cvat:                   # 'Samples to review' -> 'Export to CVAT' (CVAT of this server). The TOKEN is not here: each admin saves theirs in Edit profile; without it the environment variable named in token_env is used
+    url: http://localhost:8080   # or CVAT_URL in .env
+    project: FPD disassembly   # created with the 21 classes as labels when it does not exist
+    token_env: CVAT_TOKEN
+    # nuctl and dir (the CVAT folder) come from .env: CVAT_NUCTL and CVAT_DIR
+    # public_url: http://cvat.example:8080   # optional: where the BROWSER opens CVAT, if it differs from url. Use the host name CVAT was installed with (CVAT_HOST): its proxy answers 404 for any other name
+  training:               # Training page
+    pipeline_dir: ../training          # folder with train.py, folds/ and runs/ (relative to server/)
+    dataset_dir: ../training/dataset   # base dataset (YOLO format), not distributed
+    # The displays come from <pipeline_dir>/metadata.csv (columns image, display_id); new displays appear by themselves. Optional rules:
+    # final_test: D7            # display kept for the final test: it can only be Test (not set: none is reserved)
+    # train_only: [D6]          # displays only used for training (for example loose parts)
+    # validation_default: D4    # display proposed as validation (not set: the last one)
+    # used_before: [D1, D2]     # displays already used for training or validation outside this page: never Test
+    amp: false              # train in fp32, as the earlier runs of model s (comparable results). Remove the line to use mixed precision
+    # val_set: D2v4         # name suggested for the validation set in the registration form (the gates only compare runs with the same name)
+    # max_upload_mb: 800    # largest weights file accepted
+  rank_min_requests: 20   # dashboard: a model version needs at least this many requests to enter the 'Top 2 models'
+  # help_dir: help_docs  # folder (relative to this one) whose files the Help page lists; index.yaml there gives titles and descriptions
+  log_retention_days: 30  # Admin log: events older than this are deleted by the server (0 = keep for ever). The log holds user names and IP addresses (personal data)
+hazard_classes: [backlight_strip, led_strip]   # lamps with mercury risk; must exist in classes.yaml (mapped by name, not by id)
+paths:
+  data_dir: data          # received batches and the SQLite database (relative to this file)
+  stations: data/stations.yaml   # one token per station (only the SHA-256 hash is stored); make one on the admin site or with make_token.py

@@ -1,0 +1,15 @@
+{% if stn.total == 0 %}
+<p class="empty">No station is registered yet.</p>
+{% else %}
+<ul class="list scrolllist">
+  {% for s in stn.stations %}
+  <li>
+    <span class="dot {{ 'on' if s.online else 'off' }}" aria-hidden="true"></span>
+    <b>{{ s.station }}</b>
+    <span class="state {{ 'on' if s.online else 'off' }}">{{ 'online' if s.online else 'offline' }}</span>
+    <span class="when">{% if s.last_text %}last seen {{ s.last_text }}{% else %}never heard{% endif %}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p class="src">Updated {{ stn.updated }}.</p>

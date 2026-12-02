@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}FADA - Run {{ r.id }}{% endblock %}
+{% block main %}
+<section aria-labelledby="h-run">
+  <div class="cardhead"><h2 id="h-run">Run {{ r.id }}{% if r.tag %} - {{ r.tag }}{% endif %}</h2><a class="link" href="/admin/models">&larr; Models</a></div>
+  {% if msg_appr %}<p class="okmsg" role="status">{{ msg_appr }}</p>{% endif %}
+  {% if err_appr %}<p class="errmsg" role="alert">{{ err_appr }}</p>{% endif %}
+  <dl class="facts">
+    <dt>Model</dt><dd>{{ r.size }} ({{ "yolo26" ~ r.size ~ "-seg" }})</dd>
+    <dt>Registered</dt><dd>{{ r.ts.replace("T", " ")[:16] }} by {{ r.username }}</dd>
+    <dt>Validation set</dt><dd>{{ r.val_set or "-" }}</dd>
+    <dt>Mask mAP50</dt><dd>{{ "%.3f"|format(r.metrics.map50) if r.metrics.map50 is not none else "-" }}</dd>
+    <dt>Lamp recall (0.10)</dt><dd>{{ "%.2f"|format(r.metrics.lamp_recall) if r.metrics.lamp_recall is not none else "-" }}</dd>
+    {% if r.metrics.lamp_fp is not none %}<dt>Lamp false alarms / photo</dt><dd>{{ r.metrics.lamp_fp }}</dd>{% endif %}
+    {% if r.note %}<dt>Note</dt><dd>{{ r.note }}</dd>{% endif %}
+    <dt>Weights</dt><dd>{% if r.weights %}{{ (r.bytes / 1048576)|round(1) }} MB, sha256 <code class="secret">{{ r.sha256[:16] }}...</code>{% else %}-{% endif %}</dd>
+    <dt>Status</dt><dd>{% if r.version %}<span class="ord active">approved as {{ r.version }}</span>{% else %}<span class="ord pending">not approved</span>{% endif %}</dd>
+  </dl>
+</section>
+
+<section aria-labelledby="h-gate">
+  <div class="cardhead"><h2 id="h-gate">Gates before approval</h2></div>
+  <p class="hint">{% if gate.reference %}Reference: run {{ gate.reference.id }} ({{ gate.reference.version }}), same validation set.{% else %}No approved run of this model on this validation set: nothing to compare with.{% endif %}</p>
+  <div class="tblwrap">
+  <table class="tbl">
+    <thead><tr><th>Check</th><th>This run</th><th>Reference</th><th>Result</th></tr></thead>
+    <tbody>{% for c in gate.checks %}<tr><th scope="row">{{ c.name }} not lower</th><td>{{ c.value if c.value is not none else "-" }}</td><td>{{ c.ref if c.ref is not none else "-" }}</td>
+      <td>{% if c.state == "ok" %}<span class="ord active">passed</span>{% elif c.state == "fail" %}<span class="ord failed">failed</span>{% else %}<span class="muted">no reference</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% if not r.version %}
+  <form method="post" action="/admin/training/approve" class="regform">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="run" value="{{ r.id }}"><input type="hidden" name="back" value="run">
+    {% if gate.can_approve %}
+    <div class="expbar"><label class="sr" for="ap-pw">Your password</label><input id="ap-pw" name="current" type="password" autocomplete="new-password" placeholder="Your password" required>
+    <button class="primary">Approve model</button></div>
+    {% else %}<p class="errmsg">Cannot approve: {{ gate.why }}</p>
+    {% if gate.can_override %}
+    <div class="anyway"><label class="sr" for="ap-why">Reason</label><input id="ap-why" name="reason" maxlength="200" placeholder="Why approve it anyway? (required)" autocomplete="off" required>
+      <div class="expbar"><label class="sr" for="ap-pw2">Your password</label><input id="ap-pw2" name="current" type="password" autocomplete="new-password" placeholder="Your password" required>
+        <button class="secondary" name="override" value="1">Approve anyway</button></div></div>
+    {% endif %}{% endif %}
+  </form>
+  {% endif %}
+  <p class="hint retrain">Want to retrain? Go to the <a href="/admin/training?run={{ r.id }}">Training page</a>.</p>
+</section>
+
+<div class="splitrow">
+<section aria-labelledby="h-par">
+  <div class="cardhead"><h2 id="h-par">Parameters</h2></div>
+  {% if not r.params %}<p class="empty">No args.yaml was registered with this run.</p>{% else %}
+  <div class="tblwrap scroll5">
+  <table class="tbl">
+    <thead><tr><th>Parameter</th><th>Value</th><th>Default</th></tr></thead>
+    <tbody>{% for k, v in r.params.items() %}<tr><th scope="row">{{ k }}</th><td>{{ v }}{% if k in recipe and recipe[k] != v %} <span class="ord pending">changed</span>{% endif %}</td><td class="muted">{{ recipe[k] if k in recipe else "" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+<section aria-labelledby="h-cls">
+  <div class="cardhead"><h2 id="h-cls">Numbers per class (AP50)</h2></div>
+  {% if not r.per_class %}<p class="empty">No per-class file was registered with this run.</p>{% else %}
+  <div class="tblwrap scroll5">
+  <table class="tbl">
+    <thead><tr><th>Class</th><th>Instances</th><th>AP50</th></tr></thead>
+    <tbody>{% for c in r.per_class %}<tr><th scope="row">{{ c.cls }}</th><td>{{ c.n }}</td><td>{{ "%.2f"|format(c.ap50) }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

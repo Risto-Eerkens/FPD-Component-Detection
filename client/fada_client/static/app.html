@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FADA - Operator</title>
+<style>
+/* Operator app: same colours and font as the admin site; a rail of big icon buttons on the left (touch and mouse), no web-site header */
+[hidden] { display:none !important; }
+:root { --bg:#09182f; --rail:#07122a; --card:#0f2543; --text:#ffffff; --muted:#adc6d7; --line:#1c3a5e; --accent:#00a7be; --title:#6acfe4; --bad:#ff9d6b; --badbg:rgba(213,94,0,.16); --warn:#ffcc66; --warnbg:rgba(255,204,102,.12); --ok:#2fd1a0; color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 "Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif; }
+.shell { display:flex; min-height:100%; }
+.rail { width:84px; flex:none; background:var(--rail); border-right:1px solid var(--line); display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 8px; position:sticky; top:0; height:100vh; }
+.railLogo { width:42px; height:42px; object-fit:cover; object-position:left; border-radius:.6rem; margin-bottom:10px; }
+.railbtn { width:72px; min-height:66px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:8px 4px; border:0; border-radius:1rem; background:transparent; color:var(--muted); font:inherit; font-size:12px; cursor:pointer; }
+.railbtn:hover { background:rgba(255,255,255,.06); }
+.railbtn.active { background:rgba(0,167,190,.18); color:var(--title); box-shadow:inset 4px 0 0 var(--accent); }
+.railbtn:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+main { flex:1; min-width:0; }
+h2 { font-size:1.2rem; font-weight:700; color:var(--title); margin:0 0 12px; }
+.card { background:var(--card); border-radius:1.4rem; padding:1rem 1.3rem; margin-bottom:12px; }
+.row { display:flex; flex-wrap:wrap; gap:14px; align-items:end; }
+label { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--muted); }
+input, select, textarea, button { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:.8rem; padding:.45rem .8rem; min-height:44px; }
+input[type=checkbox] { width:24px; height:24px; min-height:0; accent-color:var(--accent); }
+button { cursor:pointer; background:var(--accent); color:#04202a; border-color:var(--accent); font-weight:700; padding:.45rem 1.2rem; }
+button.secondary { background:transparent; color:var(--title); border-color:var(--accent); font-weight:400; }
+button.big { min-height:52px; font-size:17px; padding:.45rem 1.6rem; }
+button:disabled { opacity:.5; cursor:default; }
+.banner { border-radius:1rem; padding:14px 16px; margin-bottom:14px; border:1px solid; }
+.bad { background:var(--badbg); color:var(--bad); border-color:var(--bad); }
+.warn { background:var(--warnbg); color:var(--warn); border-color:var(--warn); }
+.banner b { display:block; font-size:17px; }
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:14px; }
+@media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+canvas { max-width:100%; max-height:56vh; width:auto; height:auto; margin:0 auto; border:1px solid var(--line); border-radius:.9rem; display:block; }
+table { width:100%; border-collapse:collapse; font-size:15px; }
+th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); }
+tr.sel { background:color-mix(in srgb, var(--accent) 22%, transparent); }
+tr.obj { cursor:pointer; }
+.chip { display:inline-block; width:12px; height:12px; border-radius:2px; margin-right:6px; }
+.muted { color:var(--muted); }
+.pill { font-size:12px; padding:2px 9px; border-radius:10px; border:1px solid var(--warn); color:var(--warn); }
+pre { overflow:auto; max-height:320px; font-size:12px; background:var(--bg); padding:10px; border-radius:.7rem; }
+code { color:var(--title); }
+summary { cursor:pointer; color:var(--title); min-height:44px; display:flex; align-items:center; }
+.status { font-size:14px; }
+.status .on { color:var(--ok); } .status .off { color:var(--bad); }
+dialog { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:1.6rem; padding:1.4rem 1.6rem; width:min(520px, 92vw); }
+dialog::backdrop { background:rgba(0,0,0,.65); }
+dialog h2 { margin-top:0; }
+dialog input { width:100%; }
+#dlgUpdate progress { width:100%; height:22px; accent-color:var(--accent); }
+#updList { margin:0 0 10px; padding-left:1.2rem; }
+#btnUpdYes { min-width:9.5rem; font-variant-numeric:tabular-nums; }
+#updList li { margin:6px 0; }
+#camStatus { position:absolute; left:12px; bottom:12px; right:12px; padding:10px 14px; border-radius:10px; background:rgba(0,0,0,.65); color:#fff; font-size:16px; }
+@media (max-width:720px) {
+  .shell { flex-direction:column-reverse; }
+  .rail { position:sticky; bottom:0; top:auto; width:100%; height:auto; flex-direction:row; justify-content:center; border-right:0; border-top:1px solid var(--line); padding:6px; z-index:20; }
+  .railLogo { display:none; }
+  .railbtn { min-height:64px; }
+}
+/* every page fills the window: the content takes all the space, one strip of buttons under it (pictures are never cropped) */
+main { padding:0; height:100vh; display:flex; flex-direction:column; }
+#viewOp, #viewCam, #viewSet { flex:1; min-height:0; display:flex; flex-direction:column; }
+#hazard { flex:none; margin:8px 10px; }
+.screen { flex:1; min-height:0; display:flex; flex-direction:column; }
+.stage { flex:1; min-height:0; position:relative; overflow:hidden; background:#000; }
+.stage > img, .stage > canvas { position:absolute; inset:0; display:block; width:100%; height:100%; max-width:none; max-height:none; margin:0; border:0; border-radius:0; object-fit:contain; }
+#handsWarn { position:absolute; left:12px; right:12px; top:12px; margin:0; background:rgba(60,45,0,.88); }
+.strip { flex:none; padding:6px 12px 10px; }
+.strip .info { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 16px; min-height:20px; font-size:13px; }
+#warnings .banner { margin:0 0 6px !important; padding:6px 12px; }
+.tools { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:6px; }
+.tools .tool { flex:0 1 112px; min-width:0; }
+.autoBox { flex-direction:row; align-items:center; gap:10px; min-height:44px; font-size:16px; color:var(--text); }
+#objPanel, .sidepanel { position:absolute; top:0; right:0; bottom:0; width:min(430px, 85%); overflow:auto; padding:12px 14px; background:rgba(7,18,42,.82); border-left:1px solid var(--line); }
+#objs th, #objs td { padding-left:5px; padding-right:5px; }
+#btnObjects { position:relative; }
+#objCount { position:absolute; top:5px; right:12px; min-width:22px; padding:0 6px; border-radius:11px; background:var(--accent); color:#04202a; font-size:13px; line-height:22px; }
+#objCount.review { background:var(--warn); }
+@media (max-width:720px) { main { height:calc(100vh - 77px); } .tools { gap:6px; } .tools .tool { padding-left:2px; padding-right:2px; } }
+button.tool { min-width:96px; min-height:72px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:8px 10px; border-radius:1rem; font-size:13px; line-height:1.2; }
+.setnote { font-size:13px; margin:10px 0 0; }
+table.info td { border-bottom:0; padding:5px 18px 5px 0; vertical-align:top; } table.info td:first-child { color:var(--muted); white-space:nowrap; }
+.field { display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--muted); }
+button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background:var(--card); border:1px solid var(--line); border-radius:1rem; color:var(--text); font-size:20px; font-weight:400; }
+.setbody button.pick[aria-haspopup]::after { content:"\25BE"; margin-left:14px; color:var(--title); }
+.pick small, #confShow small { margin-left:8px; font-size:13px; color:var(--muted); }
+.stepper { display:flex; align-items:center; gap:8px; }
+.stepper button.pick { min-width:64px; color:var(--title); }
+#confShow { min-width:130px; text-align:center; font-size:22px; color:var(--text); }
+#pickBox { position:fixed; z-index:30; display:flex; flex-direction:column; background:var(--card); border:1px solid var(--accent); border-radius:1rem; box-shadow:0 10px 30px rgba(0,0,0,.55); padding:6px; }
+#pickList { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:2px; }
+#pickList button.pick { flex:none; min-height:50px; min-width:0; padding:.3rem 1rem; border:0; background:transparent; font-size:18px; }
+#pickList button.pick[aria-selected=true] { background:var(--accent); color:#04202a; font-weight:700; }
+#pickList button.pick[aria-selected=true] small { color:#04202a; }
+#pickList button.pick:disabled { opacity:.35; }
+#dlgConn.stepWait #srvTop, #dlgConn.stepWait #srvBox, #dlgConn.stepWait #tokenPart, #dlgConn.stepServer #tokenPart { display:none; }   /* first start: 1. the server, 2. the token */
+#dlgConn.stepToken #srvTop, #dlgConn.stepToken #srvRest, #dlgConn.stepToken #srvMsg { display:none; }
+#srvTop { margin:0 0 12px; }
+#srvPick { display:contents; }
+#btnConnClose { margin-left:auto; }
+#srvList { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+#srvList button { min-height:56px; font-size:19px; }
+#keyBox { max-width:300px; margin:10px auto 0; }
+#keyBox input { font-size:24px; text-align:center; min-height:54px; }
+#keyPad { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:8px; }
+#keyPad button { min-height:52px; font-size:23px; font-weight:400; background:var(--bg); color:var(--text); border-color:var(--line); }
+#keyPad button:active { background:var(--accent); color:#04202a; }
+#dlgReport.typing { width:min(760px, 96vw); }   /* the note with the on-screen keyboard */
+#noteKeys { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+#noteKeys div { display:flex; justify-content:center; gap:6px; }
+#noteKeys button { flex:1 1 0; max-width:64px; min-width:0; min-height:50px; padding:0; font-size:21px; font-weight:400; background:var(--bg); color:var(--text); border-color:var(--line); }
+#noteKeys button.wide { max-width:340px; flex-grow:5; }
+#noteKeys button.mid { max-width:120px; flex-grow:2; }
+#noteKeys button:active { background:var(--accent); color:#04202a; }
+@media (max-height:700px) { #dlgReport { padding:.8rem 1.4rem; } #dlgReport h2 { margin-bottom:.5rem; } #dlgReport button.tool { min-height:56px; gap:2px; padding-top:2px; padding-bottom:2px; } #noteKeys { gap:4px; margin-top:6px; } #noteKeys button { min-height:34px; } #dlgReport input, #dlgReport select { min-height:36px; padding-top:.3rem; padding-bottom:.3rem; } #rnoteBox { margin-top:6px !important; } }
+#keyBox .actions { justify-content:center; }
+@media (max-height:700px) {   /* a low window: the server window with the number pad still fits */
+  #dlgConn { padding:.8rem 1.4rem; }
+  #dlgConn button.tool { min-height:60px; gap:2px; padding-top:4px; padding-bottom:4px; }
+  #keyPad { gap:6px; } #keyPad button { min-height:44px; } #keyBox input { min-height:44px; }
+}
+#upEmpty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:18px; }
+.setbody { flex:1; min-height:0; overflow:auto; display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); gap:22px 28px; padding:18px 22px; }
+/* Settings: the settings in the left half (side by side where they fit), "This station" in the right half */
+.setleft { display:flex; flex-wrap:wrap; align-content:flex-start; gap:18px 28px; min-width:0; }
+.setleft section { flex:1 1 100%; min-width:0; border-top:1px solid var(--line); padding-top:10px; }
+.setleft section:first-child { border-top:0; padding-top:0; }
+/* the narrow left column: compact controls, so they stay side by side; each column scrolls by itself on a low window */
+.setleft button.pick { min-width:0; padding:.5rem .9rem; } .setleft #pickModel { min-width:120px; }
+.setleft .stepper { gap:4px; } .setleft .stepper button.pick { min-width:52px; padding:.5rem; } .setleft #confShow { min-width:82px; font-size:20px; } .setleft #confShow small { display:block; margin:0; }
+.setleft section .row { gap:12px; }
+@media (min-width:901px) { .setbody { overflow:hidden; grid-template-rows:minmax(0, 1fr); } .setleft { overflow:auto; min-height:0; } }
+.setright { display:grid; grid-template-rows:minmax(0, 1fr) minmax(0, 1fr); gap:14px; min-width:0; min-height:0; border-left:1px solid var(--line); padding-left:28px; }   /* This station above, licences below: half the height each */
+.setright section { min-height:0; overflow:auto; overflow-wrap:anywhere; }
+.setlic { border-top:1px solid var(--line); padding-top:12px; }
+.setlic ul { list-style:none; margin:0; padding:0 14px 0 0; font-size:15px; }   /* one list, scrolls inside its half */
+.setlic li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0 16px; padding:5px 0; }
+.setlic small { font-size:13px; color:var(--muted); }
+@media (max-width:900px) { .setbody { grid-template-columns:1fr; } .setright { display:block; border-left:0; padding-left:0; border-top:1px solid var(--line); padding-top:10px; } .setlic { margin-top:14px; } }
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="rail" aria-label="Main">
+  <img class="railLogo" src="/test/logo.png" alt="INESC TEC">
+  <button class="railbtn active" id="railOp" aria-current="page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera</span></button>
+  <button class="railbtn" id="railCam"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Upload</span></button>
+  <button class="railbtn" id="railSet"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+</nav>
+<main>
+<div id="viewOp">
+<div id="hazard" class="banner bad" hidden role="alert"></div>
+
+<div class="screen" id="camCard">
+  <div class="stage">
+    <img id="preview" alt="">
+    <div id="handsWarn" class="banner warn" hidden><b>Take your hands away from the camera view</b>The photo is taken when no hands are in the work area.</div>
+    <div id="camStatus">Not connected</div>
+  </div>
+  <div class="strip">
+    <div class="info muted"><span id="camErr"></span><span class="linkState" role="status"></span></div>
+    <div class="tools">
+      <button id="btnCapture" class="tool" title="Capture now"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Capture</span></button>
+      <button id="btnRetry" class="tool secondary" hidden title="Restart live view"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg><span>Restart</span></button>
+      <button type="button" class="tool btnDisplay secondary" title="FPD finished"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span>End FPD</span></button>
+      <label class="autoBox"><input type="checkbox" id="auto" checked> Automatic capture</label>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="result" hidden>
+  <div class="stage">
+    <canvas id="canvas"></canvas>
+    <div id="objPanel" hidden><h2>Objects</h2><div id="objScroll"><table id="objs"></table></div></div>
+  </div>
+  <div class="strip">
+    <div id="warnings"></div>
+    <div class="info muted"><span id="meta"></span><span class="linkState" role="status"></span></div>
+    <div class="tools">
+      <button type="button" id="btnBack" class="tool secondary" title="Discard: nothing is saved"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/><path d="M10 11v5M14 11v5"/></svg><span>Discard</span></button>
+      <button type="button" id="btnNext" class="tool" title="Save this photo and take the next one"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg><span>Next</span></button>
+      <button type="button" id="btnEnd" class="tool secondary" title="Save this photo and finish the display"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span>End FPD</span></button>
+      <button type="button" id="btnProblem" class="tool secondary" title="Report a problem"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17v.01"/></svg><span>Report</span></button>
+      <button type="button" id="btnExport" class="tool secondary" title="Export coordinates (XYZ)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3"/><path d="M7.5 5.5L10 3l2.5 2.5"/><path d="M10 13h11"/><path d="M18.5 10.5L21 13l-2.5 2.5"/><path d="M10 13l-6 7"/><path d="M4 16.5V20h3.5"/></svg><span>Export XYZ</span></button>
+      <button type="button" id="btnObjects" class="tool secondary" title="Show or hide the detected objects" aria-expanded="false"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6v.01M4 12v.01M4 18v.01"/></svg><span>Objects</span><b id="objCount"></b></button>
+    </div>
+      <p id="exportMsg" hidden class="muted" role="status" style="margin:8px 0 0;font-size:14px"></p>
+      <p id="addOut" hidden class="muted" role="status" style="margin:6px 0 0;font-size:14px"></p>
+      <p id="reportOut" hidden class="muted" role="status" style="margin:6px 0 0;font-size:14px"></p>
+  </div>
+</div>
+</div>
+
+<div id="viewCam" hidden>
+<div class="screen">
+  <div class="stage">
+    <img id="upPreview" alt="" hidden>
+    <div id="upEmpty">No photo chosen</div>
+    <div id="intrPanel" class="sidepanel" hidden><h2>Camera intrinsics</h2>
+      <div class="row">
+        <label>fx <input id="fx" type="number" step="any" style="width:130px"></label>
+        <label>fy <input id="fy" type="number" step="any" style="width:130px"></label>
+        <label>cx <input id="cx" type="number" step="any" style="width:130px"></label>
+        <label>cy <input id="cy" type="number" step="any" style="width:130px"></label>
+      </div>
+    </div>
+    <input id="image" type="file" accept="image/*" hidden>
+    <input id="depth" type="file" accept=".png,.ply" hidden>
+  </div>
+  <div class="strip">
+    <div class="info muted"><span id="upInfo"></span><span class="linkState" role="status"></span></div>
+    <div class="tools">
+      <button type="button" id="btnPhoto" class="tool secondary" title="Choose a colour photo"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M6 17l4-4 3 3 2-2 3 3"/></svg><span>Photo</span></button>
+      <button type="button" id="btnDepth" class="tool secondary" title="Optional depth: 16-bit PNG in mm, or RealSense .ply"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg><span>Depth</span></button>
+      <button type="button" id="btnIntr" class="tool secondary" title="Camera intrinsics: only for depth from another camera (empty = RealSense values)" aria-expanded="false"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>Advanced</span></button>
+      <button id="btnUpload" class="tool" title="Detect uploaded photo"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Detect</span></button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="viewSet" hidden>
+<div class="screen">
+  <div class="setbody">
+    <div class="setleft">
+    <section><h2>Live view</h2>
+      <div class="row"><div class="field"><span>Frames per second</span><button type="button" id="pickFps" class="pick" aria-haspopup="listbox" aria-expanded="false"></button><select id="setFps" hidden><option value="16">16 fps</option><option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option></select></div></div>
+    </section>
+    <section><h2>Detection</h2>
+      <div class="row">
+        <div class="field"><span>Model</span><button type="button" id="pickModel" class="pick" aria-haspopup="listbox" aria-expanded="false"></button><select id="setModel" hidden><option value="auto">auto</option><option value="s">s (small)</option><option value="x">x (large)</option></select></div>
+        <div class="field"><span>Confidence (conf)</span><div class="stepper"><button type="button" id="confDown" class="pick" aria-label="Lower confidence">&#9660;</button><output id="confShow"></output><button type="button" id="confUp" class="pick" aria-label="Higher confidence">&#9650;</button></div><input id="setConf" type="hidden"></div>
+      </div>
+    </section>
+    <section><h2>Automatic capture</h2>
+      <div class="row"><label class="autoBox"><input type="checkbox" id="setAuto"> On when the app starts</label></div>
+      <div class="row" style="margin-top:12px">
+        <div class="field"><span>Hand check every</span><button type="button" id="pickHands" class="pick" aria-haspopup="listbox" aria-expanded="false"></button><input id="setHandsEvery" type="hidden"></div>
+        <div class="field"><span>Time without hands before the photo</span><button type="button" id="pickNoHands" class="pick" aria-haspopup="listbox" aria-expanded="false"></button><input id="setNoHands" type="hidden"></div>
+      </div>
+    </section>
+    </div>
+    <div class="setright">
+      <section><h2>This station</h2><div id="stInfo" class="muted">Not connected.</div></section>
+      <section class="setlic" tabindex="0"><h2>Licences</h2><ul><li>FADA (this project)<small>AGPL-3.0</small></li><li>Ultralytics YOLO<small>AGPL-3.0</small></li><li>PyTorch<small>BSD-3-Clause and others</small></li><li>OpenCV<small>Apache-2.0</small></li><li>NumPy<small>BSD</small></li><li>Pillow<small>MIT-CMU</small></li><li>FastAPI<small>MIT</small></li><li>Starlette<small>BSD-3-Clause</small></li><li>Uvicorn<small>BSD-3-Clause</small></li><li>pywebview<small>BSD</small></li><li>HTTPX<small>BSD-3-Clause</small></li><li>PyYAML<small>MIT</small></li><li>python-multipart<small>Apache-2.0</small></li><li>psutil<small>BSD</small></li><li>pyrealsense2<small>Apache-2.0</small></li></ul></section>
+    </div>
+  </div>
+  <div class="strip">
+    <div class="info muted"><span><span id="setSaved" role="status"></span> <span id="exportSaved" role="status" style="overflow-wrap:anywhere"></span> <span id="setConnMsg" role="status"></span></span><span class="linkState" role="status"></span></div>
+    <div class="tools">
+      <button type="button" id="lnkServer" class="tool secondary" title="Choose the central server"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1"/><rect x="4" y="13" width="16" height="7" rx="1"/><path d="M8 7.5v.01M8 16.5v.01"/></svg><span>Server</span></button>
+      <button type="button" id="lnkAsk2" class="tool secondary" title="Ask an administrator for a new token"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l3 3"/></svg><span>Ask token</span></button>
+      <button type="button" id="btnSetTokenFile" class="tool" title="Choose the token file of this station"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><circle cx="10" cy="15" r="2"/><path d="M12 15h4M15 15v2"/></svg><span>Token file</span></button>
+      <button type="button" id="btnFolder" class="tool secondary" title="Choose the folder for the exported coordinates"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6l2 2h10v13H3z"/><path d="M9.5 15.5V10"/><path d="M9.5 15.5H16"/><path d="M9.5 15.5L6.5 18"/></svg><span>XYZ folder</span></button>
+      <button id="btnReset" class="tool secondary" title="Reset to defaults"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg><span>Reset</span></button>
+    </div>
+  </div>
+</div>
+</div>
+</main>
+</div>
+
+<div id="pickBox" hidden>
+  <div id="pickList" role="listbox"></div>
+</div>
+
+<dialog id="dlgReport" aria-labelledby="repHead">
+  <h2 id="repHead">Report a problem</h2>
+  <label>Type <select id="rtype"><option>lamp_not_detected</option><option>wrong_class</option><option>wrong_pose</option><option>other</option></select></label>
+  <label id="rnoteBox" style="margin-top:12px" hidden>Note <input id="rnote" maxlength="500" inputmode="none" autocomplete="off"></label>
+  <div id="noteKeys" hidden><div><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="0">0</button></div><div><button type="button" data-k="q">q</button><button type="button" data-k="w">w</button><button type="button" data-k="e">e</button><button type="button" data-k="r">r</button><button type="button" data-k="t">t</button><button type="button" data-k="y">y</button><button type="button" data-k="u">u</button><button type="button" data-k="i">i</button><button type="button" data-k="o">o</button><button type="button" data-k="p">p</button></div><div><button type="button" data-k="a">a</button><button type="button" data-k="s">s</button><button type="button" data-k="d">d</button><button type="button" data-k="f">f</button><button type="button" data-k="g">g</button><button type="button" data-k="h">h</button><button type="button" data-k="j">j</button><button type="button" data-k="k">k</button><button type="button" data-k="l">l</button></div><div><button type="button" data-k="z">z</button><button type="button" data-k="x">x</button><button type="button" data-k="c">c</button><button type="button" data-k="v">v</button><button type="button" data-k="b">b</button><button type="button" data-k="n">n</button><button type="button" data-k="m">m</button><button type="button" data-k=",">,</button><button type="button" data-k=".">.</button><button type="button" data-k="-">-</button></div><div><button type="button" data-k=" " class="wide">Space</button><button type="button" data-k="del" class="mid" aria-label="Delete">&#9003;</button></div></div>
+  <div class="actions"><button type="button" id="btnReport" class="tool"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z"/></svg><span>Send</span></button><button type="button" id="btnNote" class="tool secondary" title="Add a note"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Add note</span></button><button type="button" id="btnReportClose" class="tool secondary"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Cancel</span></button></div>
+</dialog>
+
+<dialog id="dlgErr" aria-labelledby="errHead" role="alertdialog">
+  <h2 id="errHead">Something went wrong</h2>
+  <p id="errMsg" style="white-space:pre-wrap;margin:0 0 10px"></p>
+  <p id="errSafe" hidden style="color:var(--bad);font-weight:700;margin:0 0 10px">NOT SAFE: the arm does not act.</p>
+  <div class="actions" style="margin-top:12px"><button type="button" id="btnErrClose" class="tool"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
+</dialog>
+
+<dialog id="dlgConn" aria-labelledby="connHead">
+  <form id="frmConn" method="dialog">
+    <h2 id="connHead">Connect this station</h2>
+    <div class="actions" id="srvTop"><div id="srvPick"><button type="button" id="btnSearch" class="tool secondary" title="Search for servers"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Search</span></button><button type="button" id="btnKeys" class="tool secondary" title="Type the server address with the number pad" aria-expanded="false"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 5v.01M12 5v.01M18 5v.01M6 10v.01M12 10v.01M18 10v.01M6 15v.01M12 15v.01M18 15v.01M12 20v.01"/></svg><span>Type IP</span></button><button type="button" id="btnUseUrl" class="tool" hidden title="Use this address"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Connect</span></button></div><button type="button" id="btnConnClose" class="tool secondary" hidden><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
+    <p id="connStatus" class="muted"></p>
+    <div id="srvBox" hidden style="margin:0 0 16px">
+      <p id="srvNow" style="margin:0 0 8px"></p>
+      <div id="srvRest">
+        <div id="srvList"></div>
+        <div id="keyBox" hidden>
+          <input id="srvUrl" type="text" inputmode="none" autocomplete="off" placeholder="192.168.1.20" aria-label="Server address">
+          <div id="keyPad"><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete">&#9003;</button></div>
+        </div>
+      </div>
+      <p id="srvMsg" class="muted" role="status" style="margin:8px 0 0"></p>
+    </div>
+    <div id="tokenPart">
+    <div class="actions"><button type="button" id="btnTokenFile" class="tool" title="Choose the token file of this station"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><circle cx="10" cy="15" r="2"/><path d="M12 15h4M15 15v2"/></svg><span>Token file</span></button><button type="button" id="lnkAsk" class="tool secondary" title="Ask an administrator for a token"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l3 3"/></svg><span>Ask admin</span></button><button type="button" id="btnChange" class="tool secondary" title="Choose another server" hidden><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5v.01M8 16.5v.01"/></svg><span>Change server</span></button></div>
+    <input id="tokenFile" type="file" accept=".fada,.json" hidden>
+    </div>
+    <p id="connMsg" class="muted" role="status" style="margin:8px 0 0"></p>
+  </form>
+</dialog>
+
+<dialog id="dlgUpdate" aria-labelledby="updHead">
+  <h2 id="updHead">Updating models</h2>
+  <p id="updText" role="status" style="margin:0 0 10px"></p>
+  <progress id="updBar" max="100" value="0" aria-label="Progress of the model update"></progress>
+  <p id="updSize" class="muted" style="margin:8px 0 0"></p>
+  <ul id="updList" hidden></ul>
+  <div class="actions"><button type="button" id="btnUpdYes" class="big" hidden>Yes</button><button type="button" id="btnUpdNo" class="big secondary" hidden>No</button><button type="button" id="btnUpdOk" class="big" hidden>OK</button></div>
+</dialog>
+
+<dialog id="dlgReq" aria-labelledby="reqHead">
+  <form id="frmReq" method="dialog" onsubmit="return false">
+    <h2 id="reqHead">Ask for a token</h2>
+    <p id="reqMsg" role="status" style="min-height:24px;margin:10px 0 0"></p>
+    <div class="actions">
+      <button type="button" id="btnReqClose" class="tool secondary"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+let camFailShown = false, lastDecision = null, last = null, img = null, selected = null, camera = null, sentFiles = {}, previewOn = false;
+
+let TOKEN = "";
+// ---- Settings of this station
+const DEFAULTS = { fps: 24, model: "auto", conf: "", auto: true, no_hands: "", hands_every: "", export_dir: "" };
+let S = { ...DEFAULTS };
+const bridge = () => window.pywebview && window.pywebview.api;
+const IN_SHELL = location.search.includes("shell=1");   // the desktop window opens the page with ?shell=1: then the token lives in the window's file, and the bridge is waited for (its methods appear a moment after the page loads)
+const bridgeReady = () => new Promise(ok => { const t0 = Date.now(); (function poll() { if (!IN_SHELL || (bridge() && typeof bridge().get_token === "function") || Date.now() - t0 > 5000) ok(); else setTimeout(poll, 50); })(); });
+async function loadToken() { await bridgeReady(); try { if (IN_SHELL && bridge()) return (await bridge().get_token()) || ""; } catch (e) {} try { return localStorage.getItem("fpd_token") || ""; } catch (e) { return ""; } }
+async function saveToken(t) { try { if (IN_SHELL && bridge()) { await bridge().set_token(t); return; } } catch (e) {} try { localStorage.setItem("fpd_token", t); } catch (e) {} }
+async function loadSettings() {
+  await bridgeReady();
+  let raw = null;
+  try { if (IN_SHELL && bridge()) raw = await bridge().get_settings(); else raw = JSON.parse(localStorage.getItem("fpd_settings") || "null"); } catch (e) {}
+  S = { ...DEFAULTS }; if (raw && typeof raw === "object") for (const k of Object.keys(DEFAULTS)) if (k in raw && !(raw[k] === "" && (k === "no_hands" || k === "hands_every"))) S[k] = raw[k];
+  fillSettings();
+}
+async function saveSettings() {
+  try { if (IN_SHELL && bridge()) await bridge().set_settings(S); else localStorage.setItem("fpd_settings", JSON.stringify(S)); $("setSaved").textContent = "Saved."; setTimeout(() => { $("setSaved").textContent = ""; }, 1500); }
+  catch (e) { $("setSaved").textContent = ""; showError(e, { title: "The settings could not be saved" }); }
+}
+const FPS = [16, 24, 25, 30], nearestFps = v => FPS.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a, 24);
+const num = (v, lo, hi) => { const x = parseFloat(String(v).replace(",", ".")); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : null; };
+function fillSettings() {
+  S.fps = nearestFps(S.fps); $("setFps").value = S.fps; $("setModel").value = S.model; $("setConf").value = S.conf; $("setAuto").checked = !!S.auto; $("auto").checked = !!S.auto;
+  $("setNoHands").value = S.no_hands; $("setHandsEvery").value = S.hands_every; $("btnFolder").title = "Folder for the exported coordinates: " + (S.export_dir || "FADA_exports in your home folder (default)");   // shown on hover
+  refreshPickers();
+}
+function readSettings() {
+  S.fps = nearestFps(parseInt($("setFps").value, 10)); S.model = $("setModel").value; S.conf = num($("setConf").value, 0.01, 1) ?? ""; S.auto = $("setAuto").checked;
+  S.no_hands = num($("setNoHands").value, 0.2, 10) ?? ""; S.hands_every = num($("setHandsEvery").value, 0, 5) ?? "";
+  $("auto").checked = S.auto; applyCfg(); saveSettings();
+}
+["setFps", "setModel", "setConf", "setAuto", "setNoHands", "setHandsEvery"].forEach(id => $(id).addEventListener("change", readSettings));
+$("auto").addEventListener("change", () => { S.auto = $("auto").checked; $("setAuto").checked = S.auto; saveSettings(); });
+$("btnFolder").onclick = async () => {   // chosen in a window of the system, checked (made if needed, a test file must be writable) and saved at once
+  const box = $("exportSaved");
+  if (!(IN_SHELL && bridge() && bridge().pick_folder)) { box.textContent = "A folder can only be chosen in the operator window."; return; }
+  try {
+    const v = await bridge().pick_folder(S.export_dir || "");
+    if (!v) return;
+    const shown = await bridge().check_folder(v);
+    S.export_dir = shown; fillSettings(); await saveSettings(); box.textContent = "Folder saved: " + shown;
+  } catch (e) { box.textContent = ""; showError(e, { title: "This folder cannot be used" }); }
+};
+$("btnReset").onclick = () => { S = { ...DEFAULTS }; fillSettings(); applyCfg(); saveSettings(); $("exportSaved").textContent = ""; };
+function applyCfg() {   // the server's timings, except the ones this station set
+  const every = S.hands_every !== "" ? S.hands_every : (CFG.hand_check_s || 0);   // the hand detector must run at least twice in the time without hands
+  CFG.no_hands_s = Math.max(S.no_hands !== "" ? S.no_hands : STATION.no_hands_s, 2 * every);
+  refreshPickers();
+}
+// ---- Settings controls for touch: a big button opens a list of values
+const HAND_TIMES = [0.05, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3, 4, 5];
+const NO_HAND_TIMES = Array.from({ length: 19 }, (_, i) => 1 + i * 0.5);   // 1 to 10 s
+const CONF_DEFAULT = 0.5;   // detect_conf_default of config.yaml (the health answer does not carry it)
+const handEvery = () => S.hands_every !== "" ? S.hands_every : (CFG.hand_check_s || 0);
+function setField(id, v) { $(id).value = v; $(id).dispatchEvent(new Event("change")); }
+function refreshPickers() {
+  const tag = isDefault => isDefault ? "<small>default</small>" : "";
+  $("pickFps").textContent = S.fps + " fps";
+  $("pickModel").textContent = { auto: "auto", s: "s (small)", x: "x (large)" }[S.model] || S.model;
+  $("confShow").innerHTML = (S.conf === "" ? CONF_DEFAULT : S.conf).toFixed(2) + tag(S.conf === "");
+  $("pickHands").innerHTML = CFG.hand_check_s === undefined && S.hands_every === "" ? "station default" : handEvery() + " s" + tag(S.hands_every === "");
+  $("pickNoHands").innerHTML = CFG.no_hands_s + " s" + tag(S.no_hands === "");
+}
+let pickFrom = null;   // the button whose list is open
+function closePicker() { $("pickBox").hidden = true; if (pickFrom) pickFrom.setAttribute("aria-expanded", "false"); pickFrom = null; }
+function openPicker(button, options, onPick) {   // a list under the button (or above, where there is more room); options: [{ v, label (HTML), on, off }]
+  const again = pickFrom === button; closePicker(); if (again) return;   // a second tap closes it
+  pickFrom = button; button.setAttribute("aria-expanded", "true");
+  const box = $("pickBox"), list = $("pickList"); list.textContent = "";
+  for (const o of options) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "pick"; b.setAttribute("role", "option"); b.innerHTML = o.label; b.disabled = !!o.off; b.setAttribute("aria-selected", String(!!o.on));
+    b.onclick = () => { closePicker(); onPick(o.v); };
+    list.appendChild(b);
+  }
+  const r = button.getBoundingClientRect(), below = innerHeight - r.bottom - 10, above = r.top - 10, up = below < 280 && above > below;
+  box.hidden = false;
+  box.style.width = Math.max(r.width, 170) + "px";
+  box.style.left = Math.max(6, Math.min(r.left, innerWidth - box.offsetWidth - 6)) + "px";
+  box.style.maxHeight = Math.min(440, up ? above : below) + "px";
+  box.style.top = up ? "auto" : r.bottom + 4 + "px"; box.style.bottom = up ? innerHeight - r.top + 4 + "px" : "auto";
+  const on = list.querySelector("[aria-selected=true]"); if (on) list.scrollTop = on.offsetTop - list.offsetTop - 60;
+}
+document.addEventListener("pointerdown", ev => { if (pickFrom && !$("pickBox").contains(ev.target) && !pickFrom.contains(ev.target)) closePicker(); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closePicker(); });
+window.addEventListener("resize", closePicker);
+document.addEventListener("scroll", ev => { if (pickFrom && !$("pickBox").contains(ev.target)) closePicker(); }, true);
+const fromSelect = (button, select) => { $(button).onclick = () => openPicker($(button), [...$(select).options].map(o => ({ v: o.value, label: o.textContent, on: o.value === $(select).value })), v => setField(select, v)); };
+fromSelect("pickFps", "setFps"); fromSelect("pickModel", "setModel");
+function timeOptions(values, current, def, minimum) {   // the station's own value is in the list, marked "default" (choosing it keeps no value of its own)
+  const all = def === undefined || values.includes(def) ? values : [...values, def].sort((a, b) => a - b);
+  return all.map(x => ({ v: x === def ? "" : x, label: x + " s" + (x === def ? "<small>default</small>" : ""), on: x === current, off: x < minimum }));
+}
+$("pickHands").onclick = () => openPicker($("pickHands"), timeOptions(HAND_TIMES, handEvery(), CFG.hand_check_s, 0), v => setField("setHandsEvery", v));
+$("pickNoHands").onclick = () => openPicker($("pickNoHands"), timeOptions(NO_HAND_TIMES, CFG.no_hands_s, Math.max(STATION.no_hands_s, 2 * handEvery()), 2 * handEvery()),
+  v => setField("setNoHands", v));
+function stepConf(d) { const x = Math.round(Math.min(1, Math.max(0.05, (S.conf === "" ? CONF_DEFAULT : S.conf) + d)) * 100) / 100; setField("setConf", x === CONF_DEFAULT ? "" : x); }
+$("confDown").onclick = () => stepConf(-0.05); $("confUp").onclick = () => stepConf(0.05);
+async function forgetToken() { try { if (IN_SHELL && bridge()) await bridge().forget_token(); } catch (e) {} try { localStorage.removeItem("fpd_token"); } catch (e) {} }
+
+function color(name) { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 75% 50%)`; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function headers() { return { "Authorization": "Bearer " + TOKEN }; }
+
+async function call(path, opts) {
+  opts.headers = Object.assign(headers(), opts.headers || {});
+  const r = await fetch(path, opts);
+  let body = null;
+  try { body = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    const d = body && (body.error ? body : body.detail) || {};
+    const err = new Error(d.message || ("HTTP " + r.status)); err.code = d.error || ("HTTP_" + r.status); throw err;
+  }
+  return body;
+}
+
+// Every error opens a window that says what happened
+const ERR_TITLES = { INVALID_INPUT: "Invalid request", UNAUTHORIZED: "Not authorised", MODEL_UNAVAILABLE: "Model not available", LIMITS_NOT_DETECTED: "Work area not found", CAMERA_UNAVAILABLE: "Camera problem", TIMEOUT: "Timed out", INTERNAL_ERROR: "Server error" };
+function showError(e, opts) {
+  opts = opts || {};
+  const msg = (e && e.message) || String(e), head = opts.title || ERR_TITLES[e && e.code] || "Something went wrong";
+  const d = $("dlgErr");
+  if (d.open && $("errMsg").textContent === msg) return;
+  $("errHead").textContent = head; $("errMsg").textContent = msg; $("errSafe").hidden = !opts.safe;
+  if (!d.open) d.showModal();
+  if (previewOn) { stopPreview(); $("handsWarn").hidden = true; $("btnRetry").hidden = false; setStatus("Live view stopped after an error"); }
+}
+$("btnErrClose").onclick = () => $("dlgErr").close();
+let slowCpuShown = false;
+function warnSlowCpu(h) {   // once per page: the station measured a very slow CPU (it still works)
+  if (slowCpuShown || !(h.warnings || []).includes("cpu_too_slow")) return;
+  slowCpuShown = true;
+  showError(new Error("This CPU is too slow: low productivity. The station still works, but each photo takes much longer."), { title: "CPU too slow" });
+}
+
+function renderStatus(h) {
+  const hw = h.hardware || {}, row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
+  const gpu = hw.gpu ? `${esc(hw.gpu)}${hw.vram_gb ? " (" + hw.vram_gb + " GB)" : ""}` : "none usable (no NVIDIA GPU with CUDA)";
+  const infer = hw.inference === "gpu" ? `GPU: ${esc(hw.gpu || "?")}` : hw.inference === "cpu" ? `CPU: ${esc(hw.cpu || "?")} (${hw.cores || "?"} threads)` : "unknown";
+  $("stInfo").innerHTML = `<table class="info">` + row("Inference runs on", `<b>${infer}</b>`) + row("CPU", `${esc(hw.cpu || "unknown")}, ${hw.cores || "?"} threads${hw.avx2 === true ? ", AVX2" : hw.avx2 === false ? ", no AVX2" : ""}`) + row("Memory (RAM)", hw.ram_gb ? hw.ram_gb + " GB" : "unknown") + row("GPU", gpu) +
+    row("Camera", `${esc(h.camera.type)} (${esc(h.camera.reason)})`) + row("Hand check", h.camera.hands_detector ? "on" : "off") +
+    Object.entries(h.models).map(([k, v]) => row("Model " + k, `${v.available ? "available" : "unavailable"}${v.recent_s_per_photo ? ", recent " + v.recent_s_per_photo.toFixed(1) + " s per photo" : v.estimated_s_per_photo ? ", about " + v.estimated_s_per_photo.toFixed(1) + " s per photo" : ""}${v.version ? ", version " + esc(v.version) : ""}`)).join("") + `</table>`;
+  $("connStatus").innerHTML = `<b>Connected.</b> Modes: ${esc(h.modes.join(", "))}. Camera: ${esc(h.camera.type)} (${esc(h.camera.reason)}).`;
+}
+async function refreshHealth() {
+ 
+  const h = await call("/v1/health", {});
+  updateHealthCfg(h); renderStatus(h); setTimeout(showLink, 1000);
+  warnSlowCpu(h);
+  if (h.camera.present) previewLoop(); else { stopPreview(); setStatus("No camera: " + h.camera.reason + ". Use the Upload tab to send a photo."); }
+  return h;
+}
+// ---- The central server of this station: searched on the local network or typed
+function shownAddress(url) { try { const u = new URL(url); return u.port === "8000" ? u.hostname : u.host; } catch (e) { return url; } }   // only the address: the usual port is not shown
+async function showServer() {
+  let c;
+  try { const r = await fetch("/v1/station/central"); if (!r.ok) throw new Error(); c = await r.json(); }
+  catch (e) { $("srvBox").hidden = $("srvPick").hidden = true; return null; }   // not a station (or an older API): nothing to choose
+  $("srvBox").hidden = $("srvPick").hidden = false; $("srvList").textContent = ""; $("srvMsg").textContent = ""; showKeys(false);
+  $("srvNow").textContent = c.url ? "Server: " + shownAddress(c.url) : "No server chosen yet.";
+  $("srvPick").hidden = $("srvRest").hidden = c.source === "config";   // set in config.yaml or .env: changed there
+  return c;
+}
+// First start in two steps: choose the server, then give the token
+function connStep(step) {
+  for (const s of ["Wait", "Server", "Token"]) $("dlgConn").classList.toggle("step" + s, step === s.toLowerCase());
+  $("connHead").textContent = step === "" ? "Server" : step === "server" ? "Connect to a server" : "Connect this station";
+  if (step === "server") searchServers();
+}
+async function searchServers() {
+  const list = $("srvList");
+  $("btnSearch").disabled = true; list.textContent = ""; $("srvMsg").textContent = "Searching the local network...";
+  try {
+    const r = await fetch("/v1/station/discover"); const j = await r.json();
+    if (!r.ok) throw new Error(j.message || "HTTP " + r.status);
+    for (const s of j.servers) {
+      const b = document.createElement("button");   // one tap connects to it
+      b.type = "button"; b.className = "secondary"; b.textContent = shownAddress(s.url);
+      b.onclick = () => useServer(s.url); list.appendChild(b);
+    }
+    if (j.servers.length) showKeys(false);
+    $("srvMsg").textContent = j.servers.length ? "" : "No server found. Use Type IP (through a VPN the search does not work).";
+  } catch (e) { $("srvMsg").textContent = "The search failed: " + e.message; }
+  $("btnSearch").disabled = false;
+}
+async function useServer(url) {
+  $("srvMsg").textContent = "Checking " + url + "...";
+  try {
+    const r = await fetch("/v1/station/central", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || "HTTP " + r.status);
+    $("srvNow").textContent = "Server: " + shownAddress(j.url); $("srvList").textContent = ""; $("srvUrl").value = ""; showKeys(false); $("srvMsg").textContent = TOKEN ? "Server saved." : ""; if (!TOKEN) { $("connMsg").textContent = ""; connStep("token"); } setTimeout(showLink, 1000);
+  } catch (e) { $("srvMsg").textContent = e.message; }
+}
+$("btnSearch").onclick = searchServers;
+function showKeys(on) { $("keyBox").hidden = $("btnUseUrl").hidden = !on; $("btnKeys").setAttribute("aria-expanded", String(on)); }
+$("btnKeys").onclick = () => { const on = $("keyBox").hidden; showKeys(on); if (on) { $("srvList").textContent = ""; $("srvMsg").textContent = ""; } };
+$("keyPad").onclick = ev => {   // the number pad: the port 8000 is added by the station when it is left out
+  const b = ev.target.closest("button"); if (!b) return;
+  const f = $("srvUrl"); f.value = b.dataset.k === "del" ? f.value.slice(0, -1) : (f.value + b.dataset.k).slice(0, 60);
+};
+$("btnUseUrl").onclick = () => useServer($("srvUrl").value.trim());
+$("srvUrl").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); useServer($("srvUrl").value.trim()); } });   // Enter must not send the token form
+$("lnkServer").onclick = ev => { ev.preventDefault(); openConn(""); };
+function openConn(msg) {
+  $("connMsg").textContent = msg || ""; $("btnConnClose").hidden = !TOKEN; $("btnChange").hidden = true;
+  // with a token the window is only the choice of the server
+  $("tokenPart").hidden = !!TOKEN; $("connStatus").hidden = true;
+  connStep(TOKEN ? "" : "wait");
+  showServer().then(c => {
+    $("btnChange").hidden = !c || c.source === "config";
+    if (!TOKEN) connStep(c && !c.url ? "server" : "token");
+    else if (c && !c.url) searchServers();
+  });
+  if (!$("dlgConn").open) $("dlgConn").showModal();
+}
+$("btnChange").onclick = () => { $("connMsg").textContent = ""; $("srvList").textContent = ""; showKeys(false); connStep("server"); };
+$("dlgConn").addEventListener("cancel", ev => { if (!TOKEN) ev.preventDefault(); });
+$("btnConnClose").onclick = () => $("dlgConn").close();
+function showView(v) {
+  $("viewOp").hidden = v !== "op"; $("viewCam").hidden = v !== "cam"; $("viewSet").hidden = v !== "set";
+  for (const [id, name] of [["railOp", "op"], ["railCam", "cam"], ["railSet", "set"]]) { const on = v === name && !(v === "op" && !$("result").hidden); $(id).classList.toggle("active", on); if (on) $(id).setAttribute("aria-current", "page"); else $(id).removeAttribute("aria-current"); }
+  closePicker(); showLink(); if (v !== "op") stopPreview(); else if (TOKEN && camera && camera.present && $("result").hidden) previewLoop();
+}
+$("railOp").onclick = () => { if ($("result").hidden) showView("op"); else if (!finishing) closeResult("op"); };   // Camera = live view
+$("railCam").onclick = () => showView("cam"); $("railSet").onclick = () => showView("set");
+$("frmConn").onsubmit = ev => ev.preventDefault();   // the window stays open until the station is connected
+// a token file
+async function useTokenFile(text, msgEl, done) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { data = null; }
+  if (!data || data.format !== "fada-station-file") { msgEl.textContent = "This is not a FADA token file."; return false; }
+  msgEl.textContent = "Connecting...";
+  try {
+    const r = await fetch("/v1/station/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || "HTTP " + r.status);
+    TOKEN = j.token; await saveToken(j.token);
+    await refreshHealth(); msgEl.textContent = "Connected as " + j.station_id + "."; done();
+    return true;
+  } catch (e) { msgEl.textContent = e.message; return false; }
+}
+let fileTarget = null;   // where the answer of the browser's file field goes (a plain browser only)
+async function chooseTokenFile(msgEl, done) {
+  if (IN_SHELL && bridge() && bridge().pick_token_file) {
+    let f;
+    try { f = await bridge().pick_token_file(); } catch (e) { msgEl.textContent = "The file could not be read."; return; }
+    if (f && await useTokenFile(f.text, msgEl, done) && !(await bridge().delete_token_file())) msgEl.textContent += " Delete the token file by hand.";
+    return;
+  }
+  fileTarget = { msgEl, done }; $("tokenFile").value = ""; $("tokenFile").click();
+}
+$("tokenFile").onchange = async () => { const f = $("tokenFile").files[0]; if (f && fileTarget) await useTokenFile(f.size <= 4000 ? await f.text() : "", fileTarget.msgEl, fileTarget.done); };
+$("btnTokenFile").onclick = () => chooseTokenFile($("connMsg"), () => $("dlgConn").close());
+$("btnSetTokenFile").onclick = () => chooseTokenFile($("setConnMsg"), () => {});
+window.addEventListener("load", async () => {
+  await loadSettings();
+  TOKEN = await loadToken();
+  if (!TOKEN) { openConn(""); return; }
+  try { await refreshHealth(); } catch (e) { openConn(e.code === "UNAUTHORIZED" ? "The saved token is no longer accepted: ask an administrator for a new one." : "Could not reach the API: " + e.message); }
+});
+
+// ---- Operator's camera
+const CFG = { no_hands_s: 1, warn_hands_s: 4, still_diff: 4 };
+const STATION = { no_hands_s: 1 };   // the value of the station (config, or raised on a very slow CPU)
+let handsSince = null, noHandsSince = null, armed = false, prevGray = null, handsAvail = true, capturing = false;
+const setStatus = t => { $("camStatus").textContent = t; };
+
+// ---- Link to the central server (station only) and "Display finished"
+function setLinkText(t) { for (const e of document.querySelectorAll(".linkState")) e.textContent = t; }
+async function showLink() {
+  if (!TOKEN) { setLinkText(""); return; }
+  let r, j;
+  try { r = await fetch("/v1/station/link", { headers: headers() }); j = await r.json(); } catch (e) { return; }
+  if (r.status === 401) {   // revoked by the server: this station no longer accepts the token
+    stopPreview(); setStatus("Not connected"); await forgetToken(); TOKEN = ""; setLinkText(""); openConn("This token is no longer accepted: ask an administrator for a new one."); return;
+  }
+  if (!r.ok) { setLinkText(""); return; }   // not a station: nothing to show
+  setLinkText({ unreachable: "Server cannot be reached.", refused: "The server does not accept this station.", no_server: "No central server chosen." }[j.state] || "");   // connected = nothing to say
+}
+setInterval(showLink, 10000);
+async function displayFinished() {
+  const buttons = document.querySelectorAll(".btnDisplay");
+  buttons.forEach(b => b.disabled = true);   // one click, one display
+  try {
+    await call("/v1/display/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    buttons.forEach(b => { const t = b.lastElementChild; t.textContent = "Recorded"; setTimeout(() => t.textContent = "End FPD", 5000); }); setTimeout(showLink, 1500);
+  } catch (e) { showError(e, { title: "The finished FPD could not be recorded" }); setTimeout(() => buttons.forEach(b => b.disabled = false), 5000); return false; }
+  setTimeout(() => buttons.forEach(b => b.disabled = false), 5000);
+  return true;
+}
+document.querySelectorAll(".btnDisplay").forEach(b => b.onclick = displayFinished);
+
+function updateHealthCfg(h) {
+  camera = h.camera; Object.assign(CFG, camera.auto_capture || {}); STATION.no_hands_s = (camera.auto_capture || {}).no_hands_s ?? 1; applyCfg(); handsAvail = !!camera.hands_detector;
+}
+
+async function gray(blob) {   // 64x48 grey copy, to see whether the image is still
+  const bmp = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = 64; c.height = 48;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0, 64, 48); bmp.close();
+  const d = x.getImageData(0, 0, 64, 48).data, g = new Float32Array(64 * 48);
+  for (let i = 0; i < g.length; i++) g[i] = 0.3 * d[4 * i] + 0.59 * d[4 * i + 1] + 0.11 * d[4 * i + 2];
+  return g;
+}
+
+async function previewLoop() {
+  if (previewOn) return;
+  previewOn = true; handsSince = noHandsSince = null; armed = false; prevGray = null;
+  $("camErr").textContent = ""; $("handsWarn").hidden = true; $("btnRetry").hidden = true;
+  while (previewOn) {
+    const t0 = performance.now();
+    try {
+      const r = await fetch("/v1/camera/frame" + (S.hands_every !== "" ? "?hands_every_s=" + S.hands_every : ""), { headers: headers() });
+      if (!r.ok) { let m = "HTTP " + r.status; try { const j = await r.json(); m = j.message || m; } catch (e) {} throw new Error(m); }
+      const hands = r.headers.get("X-Hands-Present"), blob = await r.blob();
+      if (!previewOn) break;   // a capture started while this frame was on its way
+      const u = URL.createObjectURL(blob), old = $("preview").src;
+      $("preview").src = u; if (old.startsWith("blob:")) URL.revokeObjectURL(old);
+      $("camErr").textContent = ""; camFailShown = false;
+      const g = await gray(blob);
+      let diff = prevGray ? g.reduce((a, v, i) => a + Math.abs(v - prevGray[i]), 0) / g.length : 255; prevGray = g;
+      await onFrame(hands, diff <= CFG.still_diff);
+    } catch (e) { $("camErr").textContent = ""; previewOn = false; $("handsWarn").hidden = true; $("btnRetry").hidden = false; setStatus("Live view stopped: no image from the camera"); { camFailShown = true; showError(e instanceof TypeError ? { message: "The station's API does not answer.\n\nThe live view stopped. Press Restart live view to try again.", code: "TIMEOUT" } : { code: "CAMERA_UNAVAILABLE", message: e.message + "\n\nThe live view stopped. Press Restart live view to try again." }, e instanceof TypeError ? { title: "The API does not answer" } : {}); } await new Promise(r => setTimeout(r, 1000)); }
+    await new Promise(r => setTimeout(r, Math.max(1, 1000 / S.fps - (performance.now() - t0))));   // live view capped at S.fps frames per second (less if the API is slower)
+  }
+}
+function stopPreview() { previewOn = false; }
+$("btnRetry").onclick = () => { $("btnRetry").hidden = true; previewLoop(); };
+
+async function onFrame(hands, still) {
+  if ($("dlgUpdate").open) { handsSince = noHandsSince = null; armed = false; $("handsWarn").hidden = true; return; }   // no photo while the models are being changed
+  const now = performance.now(), auto = $("auto").checked;
+  if (hands === "unknown") { $("handsWarn").hidden = true; setStatus(auto ? "Hand detector not available: automatic capture is off, use Capture now" : "Live view"); return; }
+  if (hands === "true") {
+    noHandsSince = null; armed = true; handsSince = handsSince ?? now;
+    const t = (now - handsSince) / 1000;
+    $("handsWarn").hidden = !(auto && t >= CFG.warn_hands_s);
+    setStatus(auto ? `Hands in view (${t.toFixed(0)} s). Take them away to capture the photo.` : "Hands in view");
+    return;
+  }
+  handsSince = null; $("handsWarn").hidden = true; noHandsSince = noHandsSince ?? now;
+  const t = (now - noHandsSince) / 1000;
+  if (!auto) { setStatus("No hands in view. Automatic capture is off: use Capture now."); return; }
+  if (!armed) { setStatus("Ready. Place the parts, then take your hands away: the photo is taken by itself."); return; }
+  if (t < CFG.no_hands_s) { setStatus(`No hands. Photo in ${(CFG.no_hands_s - t).toFixed(1)} s...`); return; }
+  if (!still) { setStatus("Waiting for the image to be still..."); return; }
+  setStatus("Capturing..."); await capture(true);
+}
+
+async function capture(fromAuto) { await runDetect(true); }
+
+let sampleSent = false, finishing = false;   // one photo is sent once; no second click while it is being sent
+function updateResultButtons() {   // D26: Next and End FPD wait for the operator's answer to a lamp alert
+  const pending = !!(last && last.hazard && last.hazard.present && !lastDecision);
+  $("btnNext").disabled = $("btnEnd").disabled = finishing || pending;
+  $("btnBack").disabled = finishing;
+}
+function closeResult(view) { $("camCard").hidden = false; $("result").hidden = true; $("hazard").hidden = true; showView(view); }
+function leaveResult() { closeResult(!last || last.mode.startsWith("camera") ? "op" : "cam"); }   // back to the live view, or to the upload page for an uploaded photo
+async function finishResult(endDisplay) {   // Next / End FPD: send the photo and the ticked objects for review, then leave
+  if (!last || finishing) return;
+  finishing = true; updateResultButtons();
+  try {
+    if (!sampleSent && !(await sendSample())) return;   // not saved (for example a hand in the photo): stay on the result
+    if (endDisplay && !(await displayFinished())) return;
+    leaveResult(); showLink();
+  } finally { finishing = false; updateResultButtons(); }
+}
+$("btnBack").onclick = leaveResult;
+$("btnNext").onclick = () => finishResult(false);
+$("btnEnd").onclick = () => finishResult(true);
+$("btnCapture").onclick = () => runDetect(true);
+$("btnUpload").onclick = () => runDetect(false);
+// upload page: the buttons open the (hidden) file fields
+let upUrl = "";
+$("btnPhoto").onclick = () => $("image").click();
+$("btnDepth").onclick = () => $("depth").click();
+$("btnIntr").onclick = () => { const on = $("intrPanel").hidden; $("intrPanel").hidden = !on; $("btnIntr").setAttribute("aria-expanded", String(on)); };
+function showChosen() {
+  const f = $("image").files[0], d = $("depth").files[0];
+  if (upUrl) URL.revokeObjectURL(upUrl);
+  upUrl = f ? URL.createObjectURL(f) : "";
+  if (f) $("upPreview").src = upUrl;
+  $("upPreview").hidden = !f; $("upEmpty").hidden = !!f;
+  $("upInfo").textContent = [f && f.name, d && "depth: " + d.name].filter(Boolean).join(" · ");
+}
+$("image").addEventListener("change", showChosen); $("depth").addEventListener("change", showChosen);
+
+async function runDetect(cam) {
+  if (capturing) return;
+  capturing = true;
+  $("hazard").hidden = true; $("reportOut").textContent = ""; $("addOut").textContent = ""; $("rnote").value = ""; $("rtype").selectedIndex = 0; sampleSent = false; lastDecision = null;
+  const f = $("image").files[0];
+  if (!cam && !f) { showError({ code: "INVALID_INPUT", message: "Choose a colour photo first." }); capturing = false; return; }
+  const fd = new FormData();
+  fd.append("model", S.model);
+  if (S.conf !== "") fd.append("conf", S.conf);
+  if (cam) fd.append("source", "camera");
+  else {
+    fd.append("image", f);
+    const d = $("depth").files[0]; if (d) fd.append("depth", d);
+    for (const k of ["fx", "fy", "cx", "cy"]) if ($(k).value) fd.append(k, $(k).value);
+  }
+  const btn = cam ? $("btnCapture") : $("btnUpload"); btn.disabled = true;
+  if (cam) { stopPreview(); $("handsWarn").hidden = true; setStatus("Capturing and analysing..."); }
+  try {
+    const res = await call("/v1/detect", { method: "POST", body: fd });
+    last = res; selected = null;
+    sentFiles = cam ? {} : { image: f, depth: $("depth").files[0] || null };
+    img = cam ? await loadImageUrl("/test/trace/" + res.request_id + "/image") : await loadImage(f);
+    render();
+    if (cam) setStatus("Photo taken.");
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { $("result").hidden = true; showError(e, { safe: true, title: ERR_TITLES[e.code] ? ERR_TITLES[e.code] : "The photo could not be analysed" }); if (cam) { $("btnRetry").hidden = false; setStatus("Live view stopped after an error"); } }   // the live view stays stopped until Restart live view
+  finally { btn.disabled = false; capturing = false; }
+}
+
+async function fetchBlob(path) {
+  const r = await fetch(path, { headers: headers() });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.blob();
+}
+async function loadImageUrl(path) { return loadImage(await fetchBlob(path)); }
+
+async function sendSample() {   // true = saved
+  const out = $("addOut"); out.textContent = "";
+  try {
+    const ids = [...document.querySelectorAll("input.inc:checked")].map(x => +x.dataset.id);
+    const labels = last.objects.filter(o => ids.includes(o.id)).map(o => ({ class: o.class, polygon: o.polygon }));
+    const fd = new FormData();
+    const cam = last.mode.startsWith("camera");
+    fd.append("image", cam ? await fetchBlob("/test/trace/" + last.request_id + "/image") : sentFiles.image, "photo.png");
+    const dep = cam ? (last.mode === "camera_3d" ? await fetchBlob("/test/trace/" + last.request_id + "/depth") : null) : (sentFiles.depth && !sentFiles.depth.name.toLowerCase().endsWith(".ply") ? sentFiles.depth : null);
+    if (dep) fd.append("depth", dep, "depth.png");
+    fd.append("labels", JSON.stringify(labels)); fd.append("request_id", last.request_id);
+    const r = await call("/v1/dataset/add", { method: "POST", body: fd });
+    out.textContent = r.server === "sent" ? "Sent to the server for review." :
+      r.server === "waiting" ? `Saved on this station. It will be sent to the server later (${r.server_message}).` :
+      r.server === "rejected" ? `Saved on this station, but the server refused it: ${r.server_message}` : "Saved for review.";
+    out.textContent += ` ${r.polygons} object${r.polygons === 1 ? "" : "s"}.` + (r.warnings.includes("hands_check_unavailable") ? " Warning: the hand check is not available." : "");
+    sampleSent = true;
+    return true;
+  } catch (e) { out.textContent = ""; showError(e, { title: "The photo could not be sent for review" }); return false; }
+}
+
+function loadImage(file) {   // a File or a Blob
+  return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+}
+
+function render() {
+  $("camCard").hidden = true; showLink();   // the result replaces the live view until the operator leaves it
+  $("result").hidden = false; showView("op");
+  const r = last;
+  $("meta").textContent = `${r.model.name} (${r.model.size}) ${r.model.version} · ${r.mode} · ${r.timing_ms.total} ms`;
+  $("warnings").innerHTML = r.warnings.length ? `<div class="banner warn" style="margin:10px 0 0"><b style="font-size:14px">Warnings</b>${r.warnings.map(esc).join(", ")}</div>` : "";
+  const hz = $("hazard");
+  if (r.hazard && r.hazard.present) {
+    hz.hidden = false;
+    hz.innerHTML = `<b>HAZARD: ${esc(r.hazard.message)}</b>${esc(r.hazard.classes.join(", "))} (${r.hazard.count} detection${r.hazard.count === 1 ? "" : "s"}). The arm stays stopped until the operator answers.
+      <div class="actions">
+        <button data-d="confirmed" class="tool"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Confirmed</span></button>
+        <button data-d="confirmed_not_accessible" class="tool secondary" title="Confirmed, not accessible yet"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Not accessible yet</span></button>
+        <button data-d="false_alarm" class="tool secondary"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>False alarm</span></button>
+      </div><div id="decisionOut" style="margin-top:8px;font-size:13px"></div>`;
+    hz.querySelectorAll("button").forEach(b => b.onclick = () => decide(b.dataset.d));
+  }
+  const rows = r.objects.map(o => `<tr class="obj" data-id="${o.id}"><td><input type="checkbox" class="inc" data-id="${o.id}" ${o.review ? "" : "checked"}></td><td>${o.id}</td><td><span class="chip" style="background:${color(o.class)}"></span>${esc(o.class)}</td><td>${o.confidence.toFixed(2)}</td><td>${o.review ? '<span class="pill">review</span>' : ""}</td></tr>`).join("");
+  $("objs").innerHTML = `<tr><th>add</th><th>id</th><th>class</th><th>conf</th><th></th></tr>` + (rows || `<tr><td colspan="5" class="muted">No objects detected.</td></tr>`);
+  $("objs").querySelectorAll("tr.obj").forEach(tr => tr.onclick = (ev) => { if (ev.target.classList.contains("inc")) return; selected = selected === +tr.dataset.id ? null : +tr.dataset.id; draw(); });
+  const toReview = r.objects.some(o => o.review);
+  $("objCount").textContent = r.objects.length; $("objCount").classList.toggle("review", toReview);   // yellow = some object to check
+  showObjects(toReview);   // open by itself when there is something to check
+  refreshExport();
+  draw();
+}
+
+function draw() {
+  const c = $("canvas"), ctx = c.getContext("2d");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  ctx.drawImage(img, 0, 0);
+  const lw = Math.max(2, c.width / 400), fs = Math.max(12, c.width / 55);
+  ctx.font = `bold ${fs}px system-ui`;
+  for (const o of last.objects) {
+    if (!o.polygon || !o.polygon.length) continue;
+    const col = color(o.class), dim = selected !== null && selected !== o.id;
+    ctx.globalAlpha = dim ? 0.25 : 1;
+    ctx.beginPath(); o.polygon.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    ctx.fillStyle = col; ctx.globalAlpha = dim ? 0.05 : 0.25; ctx.fill();
+    ctx.globalAlpha = dim ? 0.3 : 1; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(o.review ? [lw * 3, lw * 2] : []); ctx.stroke();
+    const [x0, y0] = o.polygon[0], t = `${o.id} ${o.class} ${o.confidence.toFixed(2)}`;
+    const w = ctx.measureText(t).width + 8;
+    ctx.fillStyle = col; ctx.fillRect(x0, Math.max(0, y0 - fs - 4), w, fs + 4);
+    ctx.fillStyle = "#fff"; ctx.fillText(t, x0 + 4, Math.max(fs, y0 - 5));
+  }
+  ctx.globalAlpha = 1; ctx.setLineDash([]);
+  document.querySelectorAll("tr.obj").forEach(tr => tr.classList.toggle("sel", +tr.dataset.id === selected));
+}
+
+// ---- Export coordinates
+const FRAME_TEXT = "Camera frame of the RealSense: x right, y down, z forward, metres. The z axis of each part points towards the camera (its z component is negative). NOT the robot base frame: no hand-eye calibration and no grasp point.";
+function exportable() {   // the ticked objects that have a position
+  if (!last) return { list: [], skipped: 0 };
+  const ids = [...document.querySelectorAll("input.inc:checked")].map(x => +x.dataset.id), sel = last.objects.filter(o => ids.includes(o.id));
+  const list = sel.filter(o => o.pose && Array.isArray(o.pose.centroid_m));
+  return { list, skipped: sel.length - list.length };
+}
+function refreshExport() {
+  updateResultButtons();
+  queueMicrotask(() => $("btnExport").title = $("exportMsg").textContent);   // why it is disabled: shown on hover
+  const b = $("btnExport"), m = $("exportMsg");
+  if (!last) return;
+  const has3d = last.mode.endsWith("3d"), pending = last.hazard && last.hazard.present && !lastDecision;
+  if (!has3d) { b.disabled = true; m.textContent = "This photo has no depth: there are no coordinates to export."; return; }
+  if (pending) { b.disabled = true; m.textContent = "Answer the lamp alert first."; return; }
+  const e = exportable(); b.disabled = !e.list.length;
+  m.textContent = e.list.length ? `${e.list.length} ticked object${e.list.length === 1 ? "" : "s"} will be exported.` + (e.skipped ? ` ${e.skipped} without a position left out.` : "") : "Tick at least one object that has a position.";
+}
+document.addEventListener("change", ev => { if (ev.target && ev.target.classList && ev.target.classList.contains("inc")) refreshExport(); });
+function buildExport() {
+  const e = exportable(), r = last;
+  return { format: "fada-coordinates", version: 1, exported_at: new Date().toISOString(), request_id: r.request_id, timestamp: r.timestamp, station_id: r.station_id, mode: r.mode,
+    model: r.model, frame: { name: "camera", description: FRAME_TEXT }, hazard: { present: !!(r.hazard && r.hazard.present), operator_decision: lastDecision },
+    objects: e.list.map(o => ({ id: o.id, class: o.class, confidence: o.confidence, review: o.review, centroid_m: o.pose.centroid_m, axes: o.pose.axes, size_m: o.pose.size_m, valid_points: o.pose.valid_points, quality: o.pose.quality })),
+    left_out_without_position: e.skipped };
+}
+$("btnExport").onclick = async () => {
+  if (!last || $("btnExport").disabled) return;
+  const doc = buildExport(), name = `coordinates_${last.request_id}.json`, text = JSON.stringify(doc, null, 2) + "\n";
+  try {
+    if (IN_SHELL && bridge()) { const path = await bridge().export_json(S.export_dir || "", name, text); $("exportMsg").textContent = `Saved: ${path}`; $("btnExport").title = $("exportMsg").textContent; $("btnExport").lastElementChild.textContent = "Exported"; setTimeout(() => $("btnExport").lastElementChild.textContent = "Export XYZ", 3000); }
+    else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); $("exportMsg").textContent = `Downloaded: ${name}`; }
+  } catch (e) { $("exportMsg").textContent = ""; showError(e, { title: "The coordinates could not be saved" }); }
+};
+
+async function decide(decision) {
+  const out = $("decisionOut");
+  try {
+    const r = await call("/v1/hazard/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: last.request_id, decision }) });
+    lastDecision = decision; refreshExport();
+    out.textContent = `Answer recorded: ${decision.replaceAll("_", " ")}. It is sent to the server.`; setTimeout(showLink, 1500);
+  } catch (e) { out.textContent = ""; showError(e, { title: "The answer could not be recorded", safe: true }); }
+}
+
+function showObjects(on) { $("objPanel").hidden = !on; $("btnObjects").setAttribute("aria-expanded", String(on)); }
+$("btnObjects").onclick = () => showObjects($("objPanel").hidden);
+function showNote(on) { $("rnoteBox").hidden = $("noteKeys").hidden = !on; $("btnNote").hidden = on; $("dlgReport").classList.toggle("typing", on); }
+$("noteKeys").onpointerdown = ev => ev.preventDefault();   // the cursor stays in the note
+$("noteKeys").onclick = ev => {   // on-screen keyboard (touch screens); a real keyboard works too
+  const b = ev.target.closest("button"); if (!b) return;
+  const f = $("rnote"), k = b.dataset.k;
+  let a = f.selectionStart, z = f.selectionEnd;
+  if (k === "del") { if (a === z && a > 0) a--; f.setRangeText("", a, z, "end"); }
+  else if (f.value.length - (z - a) < f.maxLength) f.setRangeText(k, a, z, "end");
+  f.focus();
+};
+$("btnNote").onclick = () => { showNote(true); $("rnote").focus(); };
+$("rtype").onchange = () => showNote($("rtype").value === "other" || !!$("rnote").value);
+$("btnProblem").onclick = () => { showNote($("rtype").value === "other" || !!$("rnote").value); $("dlgReport").showModal(); };
+$("btnReportClose").onclick = () => $("dlgReport").close();
+$("btnReport").onclick = async () => {
+  if (!last) return;
+  try {
+    const r = await call("/v1/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: last.request_id, type: $("rtype").value, note: $("rnote").value || null }) });
+    $("dlgReport").close(); $("reportOut").textContent = "Problem recorded. It is sent to the server."; setTimeout(showLink, 1500);
+  } catch (e) { $("reportOut").textContent = ""; showError(e, { title: "The report could not be sent" }); }
+};
+
+// ---- "Ask an administrator for a token"
+for (const id of ["lnkAsk", "lnkAsk2"]) $(id).onclick = async ev => {
+  ev.preventDefault();
+  $("reqHead").textContent = "Ask for a token"; $("reqMsg").className = "muted"; $("reqMsg").textContent = "Sending..."; $("reqMsg").hidden = false; $("btnReqClose").lastElementChild.textContent = "Close";
+  $("dlgReq").showModal();
+  let pc = "";   // only the name of this PC, to help the administrator find it (the desktop window knows it; a browser does not)
+  try { if (IN_SHELL && bridge()) pc = (await bridge().get_hostname()) || ""; } catch (e) {}
+  try {
+    const r = await fetch("/v1/station/token-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pc }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error("not delivered");
+    $("reqMsg").className = "";
+    if (j.status === "not_delivered") { $("reqHead").textContent = "Token request"; $("reqMsg").innerHTML = "<b>Contact an administrator</b> to get the token.<br><span class='muted' style='font-size:14px'>The server could not be reached from this station.</span>"; return; }
+    if (j.status === "try_later") { $("reqMsg").textContent = "Too many requests right now: try again in a minute."; return; }
+    $("reqHead").textContent = "Token requested"; $("reqMsg").textContent = ""; $("reqMsg").hidden = true;   // the title says it all
+  } catch (e) {   // this server has no admin site (or cannot be reached): the request could not be sent, the operator goes to an administrator
+    $("reqHead").textContent = "Token requested"; $("reqMsg").className = "";
+    $("reqMsg").innerHTML = "<b>Contact an administrator</b> to get the token.";
+  }
+};
+$("btnReqClose").onclick = () => $("dlgReq").close();
+
+// ---- New models from the central server
+const MODEL_TITLE = { s: "Small model (s)", x: "Large model (x)" };
+let updNotice = null, updActive = false, updAsk = false;
+function renderUpdate(u) {
+  const d = $("dlgUpdate"), back = u.action === "rollback", p = u.progress, n = u.notice;
+  const q = u.question;
+  updActive = !!u.active && !q; updAsk = !!q;
+  if (!u.active && !n && !q) { updNotice = null; if (d.open) d.close(); return; }
+  $("updBar").hidden = !u.active || !!q; $("updSize").hidden = !u.active || !!q; $("updList").hidden = u.active && !q; $("btnUpdOk").hidden = u.active || !!q; $("btnUpdYes").hidden = $("btnUpdNo").hidden = !q;
+  if (q) {
+    updNotice = null;
+    const rb = q.action === "rollback", many = q.orders.length > 1;
+    $("updHead").textContent = rb ? "Roll back requested" : many ? "New models available" : "New model available";
+    $("updText").textContent = rb ? `Go back to the previous model${many ? "s" : ""} now?` : `Install ${many ? "them" : "it"} now?`;
+    $("updList").innerHTML = q.orders.map(o => `<li><b>${esc(MODEL_TITLE[o.size] || o.size)}</b>: version ${esc(o.version)}</li>`).join("");
+    $("btnUpdYes").textContent = `Yes (${q.seconds_left} s)`;   // the count-down: Yes by itself at 0
+  } else if (u.active) {
+    updNotice = null;
+    $("updHead").textContent = back ? "Rolling back models" : "Updating models";
+    if (!p || p.phase === "next") { $("updText").textContent = "Please wait: the next model is coming..."; $("updBar").removeAttribute("value"); $("updSize").textContent = ""; }
+    else {
+      $("updText").textContent = `${MODEL_TITLE[p.size] || p.size}: ${back ? "going back to" : "installing"} version ${p.version} (${p.index} of ${p.total}). Do not switch off the station.`;
+      if (p.phase === "downloading" && p.total_bytes) {
+        const pct = Math.min(100, 100 * p.done_bytes / p.total_bytes);
+        $("updBar").value = pct; $("updSize").textContent = `Downloading: ${(p.done_bytes / 1e6).toFixed(0)} of ${(p.total_bytes / 1e6).toFixed(0)} MB (${pct.toFixed(0)}%)`;
+      } else { $("updBar").removeAttribute("value"); $("updSize").textContent = "Checking and loading the model..."; }
+    }
+  } else {
+    if (updNotice === n.id && d.open) return;
+    updNotice = n.id;
+    const ok = n.results.filter(r => r.ok).length, many = n.results.length > 1;
+    $("updHead").textContent = ok < n.results.length ? (n.action === "rollback" ? "Roll back failed" : "Model update failed")
+      : n.action === "rollback" ? (many ? "Models rolled back" : "Model rolled back") : (many ? "New models received" : "New model received");
+    $("updText").textContent = "";
+    $("updList").innerHTML = n.results.map(r => `<li><b>${esc(MODEL_TITLE[r.size] || r.size)}</b>: ` + (r.ok ? `version ${esc(r.version)}`
+      : `<span style="color:var(--bad)">version ${esc(r.version)} not installed: ${esc(r.detail || "unknown reason")}. The previous model is still in use.</span>`) + "</li>").join("");
+  }
+  if (!d.open) d.showModal();
+}
+async function pollUpdate() {
+  if (TOKEN) {   // a question must not cover a lamp alert waiting for its answer, a report being written or a photo being analysed
+    const hold = $("dlgReport").open || capturing || !!(last && last.hazard && last.hazard.present && !lastDecision && !$("result").hidden);
+    try { const r = await fetch("/v1/station/update" + (hold ? "?hold=true" : ""), { headers: headers() }); if (r.ok) renderUpdate(await r.json()); } catch (e) {}   // not a station: nothing to show
+  }
+  setTimeout(pollUpdate, $("dlgUpdate").open ? 700 : 1500);
+}
+$("dlgUpdate").addEventListener("cancel", e => e.preventDefault());   // Escape does not close it: only OK, at the end
+$("dlgUpdate").addEventListener("close", () => { if (updActive || updAsk || updNotice) $("dlgUpdate").showModal(); });
+async function answerUpdate(yes) {
+  $("btnUpdYes").disabled = $("btnUpdNo").disabled = true;
+  try {
+    const r = await fetch("/v1/station/update/answer", { method: "POST", headers: Object.assign(headers(), { "Content-Type": "application/json" }), body: JSON.stringify({ yes }) });
+    if (r.ok) { updAsk = false; if (!yes) $("dlgUpdate").close(); }
+  } catch (e) {}
+  $("btnUpdYes").disabled = $("btnUpdNo").disabled = false;
+}
+$("btnUpdYes").onclick = () => answerUpdate(true);
+$("btnUpdNo").onclick = () => answerUpdate(false);
+$("btnUpdOk").onclick = async () => {
+  const id = updNotice;
+  try { const r = await fetch("/v1/station/update/seen", { method: "POST", headers: Object.assign(headers(), { "Content-Type": "application/json" }), body: JSON.stringify({ id }) }); if (!r.ok) return; } catch (e) { return; }
+  updNotice = null; $("dlgUpdate").close();
+  try { const h = await call("/v1/health", {}); updateHealthCfg(h); renderStatus(h); } catch (e) {}
+};
+pollUpdate();
+</script>
+</body>
+</html>

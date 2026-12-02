@@ -1,0 +1,14 @@
+{% if not que.entries %}
+<p class="empty">No training scheduled.</p>
+{% else %}
+<ul class="list">
+  {% for q in que.entries %}
+  <li{% if q.note %} title="{{ q.note }}"{% endif %}>
+    <b>{{ q.label }}</b>
+    {% if q.overdue %}<span class="tag bad">overdue</span>{% endif %}
+    <span class="when">{{ q.when_text if q.when_text else 'not scheduled' }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<p class="src">Updated {{ que.updated }}.</p>

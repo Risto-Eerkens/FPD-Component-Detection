@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}FADA - Stations{% endblock %}
+{% block main %}
+<section aria-labelledby="h-st">
+  <div class="cardhead"><h2 id="h-st">Stations</h2>
+    <select id="range-stn" name="range" class="sel" aria-label="Period for the counts">{% for key, (label, unit, n) in ranges.items() %}<option value="{{ key }}"{% if key == rng %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </div>
+  {% include "_stationtable.html" %}
+</section>
+
+<div class="splitrow">
+<section class="formcard compact" id="revoke" aria-labelledby="h-rv">
+  <h2 id="h-rv">Revoke a station</h2>
+  {% if msg_revoke %}<p class="okmsg" role="status">{{ msg_revoke }}</p>{% endif %}
+  {% if err_revoke %}<p class="errmsg" role="alert">{{ err_revoke }}</p>{% endif %}
+  {% if active_names %}
+  <p class="hint">The token of the station stops working at once (its next request is refused). To give the station a new token, create it again with the same name on the Users page.</p>
+  <form method="post" action="/admin/stations/revoke">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="rv-station">Station</label>
+    <select id="rv-station" name="station" class="sel">{% for n in active_names %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select>
+    <label for="rv-current">Your password</label>
+    <input id="rv-current" name="current" type="password" autocomplete="new-password" required>
+    <div class="actions"><button class="primary">Revoke station</button></div>
+  </form>
+  {% else %}
+  <p class="hint">There is no active station to revoke.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="h-mod" id="models">
+  <h2 id="h-mod">Models per station</h2>
+  {% if msg_model %}<p class="okmsg" role="status">{{ msg_model }}</p>{% endif %}
+  {% if err_model %}<p class="errmsg" role="alert">{{ err_model }}</p>{% endif %}
+
+  <div id="mtbl" hx-get="/admin/part/modeltable" hx-trigger="every 15s" hx-swap="innerHTML">
+    {% include "_modeltable.html" %}
+  </div>
+  {% macro dialog(r, kind) %}
+  {% set id = ('send-' if kind == 'send' else 'sched-' if kind == 'schedule' else 'rb-') ~ r.slug %}
+  <div class="modal" id="{{ id }}" role="dialog" aria-labelledby="{{ id }}-t">
+    <a class="modal-bg" href="#models" aria-label="Close"></a>
+    <form method="post" action="/admin/stations/model/{{ 'send' if kind == 'send' else 'schedule' if kind == 'schedule' else 'rollback' }}" class="box">
+      <h3 id="{{ id }}-t">{{ 'Send new model to' if kind == 'send' else 'Schedule send for' if kind == 'schedule' else 'Roll back' }} {{ r.station }}</h3>
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="station" value="{{ r.station }}">
+      {% if kind == 'rollback' %}
+      <p>Go back to {% for p in r.rollback_to %}<b>{{ p.label }}</b>{% if not loop.last %} and {% endif %}{% endfor %} (the server sends {{ 'them' if r.rollback_to|length > 1 else 'it' }} again).</p>
+      {% else %}
+      {% for size, title, list in mh.choices %}
+      <label for="{{ id }}-{{ size }}">{{ title }}</label>
+      <select id="{{ id }}-{{ size }}" name="version_{{ size }}" class="sel">
+        {% for v in list %}<option value="{{ v.version }}">{{ v.name }} {{ v.version }}{% if v.map50 %} - mAP50 {{ v.map50 }}{% endif %}</option>{% endfor %}
+        <option value="">Do not change</option>
+      </select>
+      {% endfor %}
+      {% if kind == 'schedule' and r.rollback_to %}<label class="opt"><input type="checkbox" name="what" value="rollback"> Roll back to the previous models instead</label>{% endif %}
+      <p class="hint">Can't find the model you want? Go to <a href="/admin/models">Models</a>.</p>
+      {% endif %}
+      {% if kind == 'schedule' %}
+      <input type="hidden" name="timing" value="later">
+      <p class="hint">The station gets the order after this day and time, as soon as it says it is ready (time of the server).</p>
+      {% else %}
+      <fieldset class="timing">
+        <legend>When</legend>
+        <label class="opt"><input type="radio" name="timing" value="now" checked> Send now</label>
+        <label class="opt"><input type="radio" name="timing" value="later"> Schedule</label>
+      </fieldset>
+      {% endif %}
+      <div class="whenbox{% if kind == 'schedule' %} always{% endif %}">
+        <label for="{{ id }}-d">Day and time</label>
+        <input id="{{ id }}-d" name="when" type="datetime-local"{% if kind == 'schedule' %} required{% endif %}>
+      </div>
+      <label for="{{ id }}-p">Your password</label>
+      <input id="{{ id }}-p" name="current" type="password" autocomplete="new-password" required>
+      <div class="actions"><button class="primary">{{ 'Schedule' if kind == 'schedule' else 'Confirm' }}</button><a class="link" href="#models">Cancel</a></div>
+    </form>
+  </div>
+  {% endmacro %}
+  {% for r in mh.rows %}{{ dialog(r, 'send') }}{{ dialog(r, 'schedule') }}{% if r.rollback_to %}{{ dialog(r, 'rollback') }}{% endif %}{% endfor %}
+</section>
+</div>
+{% endblock %}
