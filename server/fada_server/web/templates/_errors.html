@@ -1,0 +1,25 @@
+{% if err.total == 0 %}
+<p class="empty">No requests in this period.</p>
+{% else %}
+<div class="donutbox">
+  <div class="donutwrap">
+    <svg viewBox="0 0 160 160" class="donut" role="group" aria-label="Errors reported by operators, share of all requests">
+      <circle cx="80" cy="80" r="60" pathLength="100" class="ring ok" stroke-dasharray="{{ 100 - err.pct }} {{ err.pct }}" stroke-dashoffset="-{{ err.pct }}" transform="rotate(-90 80 80)" tabindex="0" role="img" aria-label="No errors: {{ err.total - err.reported }} requests ({{ err.ok_pct }} %)"/>
+      {% if err.reported %}
+      <circle cx="80" cy="80" r="60" pathLength="100" class="ring bad" stroke-dasharray="{{ err.pct }} {{ 100 - err.pct }}" transform="rotate(-90 80 80)" tabindex="0" role="img" aria-label="Errors: {{ err.reported }} requests ({{ err.pct }} %)"/>
+      {% endif %}
+      <text x="80" y="82" text-anchor="middle" class="big">{{ err.pct }}%</text>
+      <text x="80" y="102" text-anchor="middle" class="small">errors</text>
+    </svg>
+    <div class="tip tip-ok" aria-hidden="true"><b><span class="sw ok"></span> No errors</b><div><b>{{ err.total - err.reported }}</b> requests</div><div><b>{{ err.ok_pct }}</b> %</div></div>
+    {% if err.reported %}
+    <div class="tip tip-bad" aria-hidden="true"><b><span class="sw bad"></span> Errors</b><div><b>{{ err.reported }}</b> requests</div><div><b>{{ err.pct }}</b> %</div></div>
+    {% endif %}
+  </div>
+  <ul class="legend">
+    <li><span class="sw ok"></span> No errors</li>
+    <li><span class="sw bad"></span> Errors</li>
+  </ul>
+</div>
+{% endif %}
+<p class="src">{{ err.title }}. Updated {{ err.updated }}.</p>

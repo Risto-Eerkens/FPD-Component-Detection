@@ -1,0 +1,31 @@
+<div id="cvatsetup"{% if inst.state == "running" %} hx-get="/admin/part/cvatsetup" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+{% if msg %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+{% if err %}<p class="errmsg" role="alert">{{ err }}</p>{% endif %}
+{% if creds %}<div class="okmsg credcard" role="status">
+<p><b>CVAT is ready.</b> The password is shown only once: download the file now.</p>
+<dl class="facts"><dt>Address</dt><dd><a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a></dd><dt>User</dt><dd><code>{{ creds.username }}</code></dd><dt>Password</dt><dd><code>{{ creds.password }}</code></dd></dl>
+{% set filetext = "CVAT credentials (created by the FADA server)\n\nAddress:  " ~ link ~ "\nUser:     " ~ creds.username ~ "\nPassword: " ~ creds.password ~ "\n\nNext step: sign in at the address, open your name (top right) -> Profile -> Security, create a token and paste it in the FADA server: Edit profile -> CVAT token.\nKeep this file private and delete it when the token is saved.\n" %}
+<div class="actions"><a class="primary" role="button" download="cvat_credentials.txt" href="data:text/plain;charset=utf-8,{{ filetext|urlencode }}">Download credentials</a></div>
+<p class="hint">Then sign in to CVAT, create a token (your name, top right &rarr; Profile &rarr; Security) and paste it below.</p></div>{% endif %}
+{% if inst.state == "running" %}
+<p class="hint">Working: step {{ inst.step }} of {{ inst.steps }}{% if inst.title %} &ndash; {{ inst.title }}{% endif %}. The first start can take many minutes (it downloads the images).</p>
+{% if tail %}<pre class="samlog">{% for l in tail %}{{ l }}
+{% endfor %}</pre>{% endif %}
+{% elif state == "running" %}
+<p><b class="on">CVAT is running</b>{% if version %} (version {{ version }}){% endif %}. <a href="{{ link }}" target="_blank" rel="noopener">Open CVAT</a></p>
+{% elif state == "wrong_host" %}
+<p class="errmsg">CVAT answers, but not at this address ({{ api }}): it only answers to the host name it was started with. Set <code>admin.cvat.url</code> (and <code>public_url</code> for other PCs) in config.yaml to that name.</p>
+{% else %}
+<p><b>{% if local == "present" %}CVAT is installed but not running.{% elif local == "checkout" %}The CVAT files are in {{ folder }} but it was never started.{% else %}CVAT is not installed.{% endif %}</b>{% if inst.state == "failed" %} The last attempt failed: {{ inst.error }}{% endif %}</p>
+{% if tail and inst.state in ("failed", "done") %}<pre class="samlog">{% for l in tail %}{{ l }}
+{% endfor %}</pre>{% endif %}
+{% if problem %}<p class="errmsg">{{ problem }}</p>
+{% elif is_root %}
+<form hx-post="/admin/cvat/setup" hx-target="#cvatsetup" hx-swap="outerHTML">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="cvs-cur">Your password</label><input id="cvs-cur" name="current" type="password" autocomplete="new-password" required>
+  <div class="actions"><button class="primary">{{ "Start CVAT" if local == "present" else ("Try again" if inst.state == "failed" else ("Start CVAT" if local == "checkout" else "Install CVAT")) }}</button></div>
+</form>
+{% else %}<p class="hint">Only a root can start or install CVAT.</p>{% endif %}
+{% endif %}
+</div>

@@ -1,0 +1,39 @@
+<div class="logwin jobwin cvwin" role="dialog" aria-modal="true" aria-labelledby="h-cv"{% if c.state in ("running", "scheduled", "waiting") %} hx-get="/admin/part/cv/{{ c.id }}" hx-trigger="every 5s" hx-target="#logbox" hx-swap="innerHTML"{% endif %}>
+  <div class="logbar">
+    <b id="h-cv">Cross-validation {{ c.id }}</b>
+    <span class="muted">{{ "yolo26" ~ c.size ~ "-seg" }} &middot; {{ c.state }} &middot; {{ c.done }} of {{ c.total }} folds done</span>
+    <button type="button" class="logclose" hx-get="/admin/part/trainlog/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="jobbody">
+    <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>Validation</th><th>Photos</th><th>Status</th><th>mAP50 saved</th><th>mAP50 last</th><th>Log</th></tr></thead>
+      <tbody>
+      {% for f in c.folds %}
+        <tr><th scope="row">{{ f.display }}</th><td>{% if f.train %}{{ f.train }} + {{ f.val }}{% else %}-{% endif %}</td>
+          <td{% if f.status in ("failed", "cancelled") %} title="{{ f.detail[:200] }}"{% endif %}>{{ f.status }}</td>
+          <td>{% if f.saved is not none %}{{ "%.3f"|format(f.saved) }} <span class="muted">({{ f.saved_epoch }}/{{ f.epochs }})</span>{% else %}-{% endif %}</td>
+          <td>{% if f.last is not none %}{{ "%.3f"|format(f.last) }}{% else %}-{% endif %}</td>
+          <td><button type="button" class="secondary" hx-get="/admin/part/trainlog/{{ f.job }}" hx-target="#logbox" hx-swap="innerHTML">View</button></td></tr>
+      {% endfor %}
+      {% if c.done %}
+        <tr><th scope="row">Mean{% if c.done < c.expected %} of {{ c.done }}{% endif %}</th><td></td><td></td><td><b>{{ "%.3f"|format(c.mean_saved) }}</b></td><td><b>{{ "%.3f"|format(c.mean_last) }}</b></td><td></td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+    </div>
+    {% if c.done and c.done < c.expected %}<p class="errmsg">Not complete: this mean covers only {{ c.done }} of {{ c.expected }} folds.</p>{% endif %}
+    <p class="hint">Mask mAP50. Saved = the weights kept in best.pt (the epoch is chosen on the validation display, so this value is optimistic); last = the last epoch. The test display is not used. Fold models are not registered as models.</p>
+    <dl class="facts">
+      {% if c.left %}<dt>Time left</dt><dd>about {{ c.left }}</dd>{% endif %}
+      <dt>Started by</dt><dd>{{ c.user }}, {{ c.ts }} UTC</dd>
+      <dt>Parameters</dt><dd>epochs {{ c.params.get("epochs") }}, batch {{ c.params.get("batch") }}, image size {{ c.params.get("imgsz", 640) }}{% if changed %}; changed: {{ changed|join(", ") }}{% endif %}</dd>
+    </dl>
+    {% if c.state in ("failed", "cancelled") %}
+    <div class="actions"><form method="post" action="/admin/training/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="job" value="{{ c.id }}"><button class="primary">Retry</button></form></div>
+    {% endif %}
+    {% if c.state in ("running", "scheduled", "waiting") %}
+    <div class="actions"><form method="post" action="/admin/training/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="job" value="{{ c.id }}"><button class="secondary">Cancel cross-validation</button></form></div>
+    {% endif %}
+  </div>
+</div>

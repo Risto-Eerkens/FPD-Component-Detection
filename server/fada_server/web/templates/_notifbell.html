@@ -1,0 +1,1 @@
+<span id="notifcount" hx-get="/admin/part/notifbadge" hx-trigger="load, every 5s, notif-changed from:body, focus from:window" hx-target="this" hx-swap="outerHTML">{% if n %}<span class="count" aria-hidden="true">{{ n if n < 100 else "99+" }}</span><span class="sr">{{ n }} unread</span>{% endif %}</span>

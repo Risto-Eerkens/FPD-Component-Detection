@@ -1,0 +1,17 @@
+<div class="notifinner" role="dialog" aria-labelledby="h-notif">
+  <div class="notifhead"><b id="h-notif">Notifications</b></div>
+  {% if not items %}<p class="muted" style="margin:.4rem 0 .2rem">Nothing needs your attention.</p>{% else %}
+  <ul class="notifs">
+    {% for i in items %}
+    <li class="{{ 'unread' if i.unread and not i.done }}">
+      {% if i.kind == "token_request" %}<b>A station</b> needs a token <span class="muted">({% if i.pc %}PC {{ i.pc }}, {% endif %}{{ i.ip }}, {{ i.ts }})</span>
+        {% if i.done %}<span class="ord active">done: {{ i.station }}</span>{% elif root %}<a class="notifgo" href="/admin/users?request={{ i.id }}">Generate</a>{% else %}<span class="muted">Ask a root to generate it.</span>{% endif %}
+      {% elif i.kind == "model_refused" %}<b>{{ i.name }}</b> refused the {{ i.pc }} 5 times <span class="muted">({{ i.ts }})</span>
+        <a class="notifgo" href="/admin/stations#models">Stations</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <form hx-post="/admin/notifications/read" hx-target="#notifbox" hx-swap="innerHTML"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="notifread">Mark all as read</button></form>
+  {% endif %}
+</div>

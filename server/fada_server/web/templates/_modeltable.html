@@ -1,0 +1,37 @@
+{% if mh.rows %}
+<div class="tblwrap scroll5">
+<table class="tbl">
+  <thead><tr><th>Station</th><th>Status</th><th>Current model</th><th>Previous model</th><th>Order</th><th class="acts">Actions</th></tr></thead>
+  <tbody>
+  {% for r in mh.rows %}
+    <tr>
+      <th scope="row">{{ r.station }}</th>
+      {% set stc = 'busy' if r.paused else ('on' if r.online else 'down') %}
+      <td{% if r.paused %} title="Busy: an FPD is in progress. The operator is asked about a new model after 'End FPD'"{% endif %}><span class="dot {{ stc }}" aria-hidden="true"></span> <span class="state {{ stc }}">{{ 'busy' if r.paused else ('online' if r.online else 'offline') }}</span></td>
+      <td>{% for m in r.currents %}<div>{{ m.label }}</div>{% else %}-{% endfor %}</td><td>{% for m in r.previous_list %}<div>{{ m.label }}</div>{% else %}-{% endfor %}</td>
+      <td>
+        {% for c in r.commands %}
+        <div><span class="ord {{ c.status }}">{{ c.label }}</span> {{ "send" if c.action == "install" else "roll back to" }} {{ c.version }}{% if c.size %} ({{ c.size }}){% endif %}{% if c.scheduled and c.status == "pending" %} <span class="hint">- scheduled for {{ c.scheduled }}</span>{% endif %}{% if c.detail and (c.status in ("failed", "refused") or c.label == "postponed") %} <span class="hint">- {{ c.detail }}</span>{% endif %}
+        {% if c.cancel %}
+        <form method="post" action="/admin/stations/model/cancel" class="inl"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="command" value="{{ c.id }}"><button class="mini">Cancel</button></form>
+        {% endif %}</div>
+        {% else %}-{% endfor %}
+      </td>
+      <td class="acts">
+        {% if r.schedule_only %}
+        {% if r.can_send %}<a class="mini btn" href="#sched-{{ r.slug }}" title="The station is offline: choose the day and time; it gets the order after that, when it is ready.">Schedule send</a>
+        {% else %}<button type="button" class="mini" disabled title="{{ r.why_send }}">Schedule send</button>{% endif %}
+        {% else %}
+        {% if r.can_send %}<a class="mini btn" href="#send-{{ r.slug }}">Send new model</a>{% else %}<button type="button" class="mini" disabled title="{{ r.why_send }}">Send new model</button>{% endif %}
+        {% if r.can_rollback %}<a class="mini btn" href="#rb-{{ r.slug }}">Roll back</a>{% else %}<button type="button" class="mini" disabled title="{{ r.why_rollback }}">Roll back</button>{% endif %}
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if mh.more %}<p class="src">Showing the first {{ mh.rows|length }} stations ({{ mh.more }} more).</p>{% endif %}
+{% else %}
+<p class="empty">No active station.</p>
+{% endif %}

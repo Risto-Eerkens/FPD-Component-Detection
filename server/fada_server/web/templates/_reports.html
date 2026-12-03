@@ -1,0 +1,28 @@
+<div id="rep" hx-get="/admin/part/reports{% if rep.filter %}?filter={{ rep.filter }}{% endif %}" hx-trigger="every 30s, change from:#range-rep" hx-include="#range-rep" hx-swap="outerHTML">
+{% if rep.total == 0 %}
+<p class="empty">No report in this period.</p>
+{% else %}
+<p class="sumline">{{ rep.total }} report{{ "s" if rep.total != 1 }}{% if rep.filter %} (showing {{ rep.matching }}){% endif %}:
+  {% for ch in rep.chips %}<button type="button" class="chip{% if rep.filter == ch.key %} on{% endif %}" aria-pressed="{{ 'true' if rep.filter == ch.key else 'false' }}"
+    hx-get="/admin/part/reports{% if rep.filter != ch.key %}?filter={{ ch.key }}{% endif %}" hx-include="#range-rep" hx-target="#rep" hx-swap="outerHTML" title="{{ 'Show all' if rep.filter == ch.key else 'Show only: ' ~ ch.label }}">{{ ch.label }} <b>{{ ch.n }}</b></button>{% endfor %}</p>
+<div class="tblwrap scroll5">
+<table class="tbl">
+  <thead><tr><th>Time</th><th>Station</th><th>Type</th><th>Note</th><th>Status</th><th>Photo</th></tr></thead>
+  <tbody>
+  {% for r in rep.rows %}
+    <tr>
+      <td>{{ r.time }}</td><th scope="row">{{ r.station }}</th>
+      <td>{{ r.type }}{% if r.urgent %} <span class="ord failed">urgent</span>{% endif %}</td>
+      <td class="wrap">{{ r.note or "-" }}</td>
+      <td><span class="ord {{ 'active' if r.status != 'open' else 'pending' }}">{{ r.status }}</span></td>
+      <td>{% if r.image %}<span class="thumbwrap" tabindex="0"><a href="{{ '/admin/samples?open=' ~ r.sample if r.sample else '/admin/samples' }}" title="{{ 'Open this photo in Samples to review' if r.sample else 'Open Samples to review' }}">{{ r.short }}</a><span class="thumb"><img loading="lazy" src="/admin/image/{{ r.request }}" alt="Photo of request {{ r.short }}"></span></span>{% else %}<span class="muted">{{ r.short }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if rep.matching > rep.shown %}<p class="src">Showing the latest {{ rep.shown }} of {{ rep.matching }}.</p>{% endif %}
+{% if rep.filter and not rep.rows %}<p class="empty">No report of this kind.</p>{% endif %}
+{% endif %}
+<p class="src">Updated {{ rep.updated }}.</p>
+</div>

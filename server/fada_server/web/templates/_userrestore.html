@@ -1,0 +1,15 @@
+<div class="logwin samplewin narrowwin" role="dialog" aria-modal="true" aria-labelledby="h-restore">
+  <div class="logbar">
+    <b id="h-restore">Restore {{ name }}</b>
+    <button type="button" class="logclose" hx-get="/admin/part/userrestore/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="jobbody">
+    <p>{{ name }} will be able to sign in again with the password the account had.</p>
+    <form method="post" action="/admin/users/act" class="winform">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="act" value="restore:{{ name }}">
+      <label for="s-cur">Your password</label>
+      <input id="s-cur" name="current" type="password" autocomplete="new-password" required>
+      <button class="primary">Restore</button>
+    </form>
+  </div>
+</div>

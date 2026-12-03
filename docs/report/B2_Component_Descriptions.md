@@ -40,23 +40,23 @@ The Review Interface allows a human operator or engineer to inspect the predicti
 
 The Add to Dataset component is responsible for incorporating corrected predictions into the training dataset. After the engineer reviews and corrects the AI results, the corresponding image data and annotations can be added to the dataset. This process creates additional labelled examples based on real operating conditions. The updated dataset is subsequently made available for model retraining, supporting continuous improvement of the detection and segmentation system.
 
-### 9. Weekly Retraining
+### 9. Retraining
 
-The Weekly Retraining component is designed to periodically update the AI model using newly collected and corrected training data. During this process, the existing dataset is supplemented with validated examples obtained through the operator review workflow. The YOLO26 model is then retrained to improve its ability to recognise and segment FPD components. The resulting updated model weights can replace the previous weights in the inference pipeline after evaluation.
+The Retraining component updates the model with newly collected and corrected data. It runs on the central server: an administrator reviews the samples sent by the stations, adds the validated ones to the training data and starts a training or a cross-validation from the administration site, immediately or at a scheduled time. The new weights are sent to the stations only after approval. An automatic weekly run is not implemented.
+
+### 10. Central Server
+
+The Central Server is the shared machine of the system. It serves the administration site (stations and access tokens, sample review with export to CVAT, training, model distribution) and uses its GPU for training. Inference does not run on it: every station detects on its own computer and keeps working without a network.
+
+### 11. Table Detection
+
+Four ArUco markers at the corners of the table define the work area: the image is cropped to it and the outside is hidden before detection. This is optional (a fixed rectangle or the whole image can be used instead) and has not been validated on a real work station.
 
 ## 03 FUTURE WORK
 
-### 10. Hand-Eye Calibration (Future Work)
+### 12. Hand-Eye Calibration
 
-Hand-Eye Calibration is a planned future component that will establish the spatial relationship between the RealSense camera and the robotic system. The calibration process will determine the transformation between the camera coordinate system and the robot coordinate system. This will allow component positions calculated from camera depth information to be translated into coordinates that can be used by the robot. The resulting transformation will support accurate robotic interaction with detected FPD components.
-
-### 11. Table Detection (Future Work)
-
-Table Detection is a proposed future component intended to identify the position and orientation of the working surface. Two possible technologies are considered: ArUco markers and depth-plane detection using the RealSense camera. ArUco markers provide visual reference points, while depth-plane detection uses spatial information to estimate the table surface. The resulting table reference could improve the consistency of component localisation and support future robotic calibration and positioning.
-
-### 12. Central GPU Server (Future Work)
-
-The Central GPU Server is a proposed future extension intended to provide shared computational resources for AI inference. Instead of relying entirely on the processing power of individual computers, images could be sent to a central server equipped with a dedicated GPU. The server would execute the selected segmentation model and return the inference results to the processing pipeline. This architecture could support more consistent computational performance and future expansion of the system.
+Hand-Eye Calibration is a planned component that will establish the spatial relationship between the camera and a robot. The transformation between the two coordinate systems will translate component positions, calculated from the camera depth data, into coordinates that a robot can use.
 
 ## Implementation considerations
 
@@ -69,4 +69,4 @@ The following technical details guide integration of the system components:
 - **Retraining:** Validated examples support the retraining workflow. Deployment of new weights is managed separately from model training.
 - **Output interface:** The API specifies detected components, camera-frame poses, processing times and hazard information.
 
-Components 10–12 describe the planned extensions for robotic integration and shared deployment.
+Component 12 is a planned extension for robotic integration.

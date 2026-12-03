@@ -1,0 +1,6 @@
+htmx.min.js: htmx 2.0.4 (https://htmx.org), licence Zero-Clause BSD (see htmx.LICENSE.txt). Downloaded 2026-11-20 from
+https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js ; SHA-256 e209dda5c8235479f3166defc7750e1dbcd5a5c1808b7792fc2e6733768fb447.
+Kept as a local file because the system works inside the local network only (D12). 0BSD is compatible with the project licence (AGPL-3.0).
+admin.css: written for this project (AGPL-3.0, like the rest of the code).
+
+images/INESCTEC_logotipo_color.png: INESC TEC logo (trademark of INESC TEC), cropped to its visible area from INESCTEC_logotipo_color.png supplied by the project. NOT covered by the project licence (AGPL-3.0); used with the permission of the host institution for this project only. Remove it before any public release unless INESC TEC allows its use.

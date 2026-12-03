@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}FADA - Users{% endblock %}
+{% block main %}
+<div class="cols cols23">
+<section class="formcard" aria-labelledby="h-users">
+  <div class="cardhead"><h2 id="h-users">Users</h2></div>
+  {% if where == "users" %}
+  {% if msg %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+  {% if err %}<p class="errmsg" role="alert">{{ err }}</p>{% endif %}
+  {% endif %}
+  <form method="post" action="/admin/users/act" id="act">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="tblwrap scroll5">
+    <table class="tbl">
+      <thead><tr><th>User</th><th>Role</th><th>2FA</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr><td><b>{{ u.name }}</b>{% if u.name == user %} <span class="muted">(you)</span>{% endif %}</td><td>{{ u.role }}</td><td>{{ "on" if u.totp else "off" }}</td>
+          <td>{% if u.disabled %}<span class="ord failed">revoked</span>{% elif u.temp %}<span class="ord pending">temporary password</span>{% else %}<span class="ord active">active</span>{% endif %}</td>
+          <td>{% if u.disabled %}<button type="button" hx-get="/admin/part/userrestore/{{ u.name }}" hx-target="#logbox" hx-swap="innerHTML">Restore</button>
+              {% elif u.name != user %}<button type="button" hx-get="/admin/part/userrevoke/{{ u.name }}" hx-target="#logbox" hx-swap="innerHTML">Revoke</button> <button type="button" hx-get="/admin/part/userreset/{{ u.name }}" hx-target="#logbox" hx-swap="innerHTML">Reset password</button>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </form>
+  <p class="src">Updated {{ updated }}.</p>
+</section>
+<section class="formcard" aria-labelledby="h-new">
+  <h2 id="h-new">Create an admin or a station</h2>
+  {% if where == "create" and err %}<p class="errmsg" role="alert">{{ err }}</p>{% endif %}
+  {% if where == "create" and msg and not station_file %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+  <form method="post" action="/admin/users/create">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if req %}<input type="hidden" name="nid" value="{{ req.id }}"><p class="muted" style="margin:0 0 10px">Request from {% if req.pc %}PC <b>{{ req.pc }}</b>, {% endif %}{{ req.ip }} ({{ req.ts }}). Give the station a name.</p>{% endif %}
+    <div class="namerole">
+      <div><label for="n-name">Name</label><input id="n-name" name="name" maxlength="32"{% if name_value %} value="{{ name_value }}"{% endif %} required></div>
+      <div><label for="n-role">Role</label><select id="n-role" name="role" class="sel"><option value="admin"{% if role == "admin" %} selected{% endif %}>admin</option><option value="root"{% if role == "root" %} selected{% endif %}>root</option><option value="station"{% if role == "station" %} selected{% endif %}>station</option></select></div>
+    </div>
+    <div id="n-temp-box">
+    <label for="n-temp">Temporary password (at least {{ min_len }} characters)</label>
+    <input id="n-temp" name="temp" type="password" autocomplete="new-password" minlength="{{ min_len }}" required>
+    </div>
+    <label for="n-cur">Your password</label><input id="n-cur" name="current" type="password" autocomplete="new-password" required>
+    {% if station_file %}
+    <div class="tokenbox" role="status">
+      <p class="okmsg">{{ msg }}</p>
+      <button type="button" class="addbtn" id="tok-file" data-name="{{ file_name }}" data-file="{{ station_file }}">Download token file</button>
+      <p class="muted" style="flex:1 0 100%;margin:0">The file works once, for 24 hours.</p>
+    </div>
+    {% endif %}
+    <div class="actions actions-right"><button class="primary" id="n-create">Create</button></div>
+  </form>
+</section>
+</div>
+<div class="logmodal" id="logmodal"><div class="modal-bg" hx-get="/admin/part/userreset/0" hx-target="#logbox" hx-swap="innerHTML"></div><div id="logbox"></div></div>
+<script src="/admin/static/users.js"></script>
+{% endblock %}

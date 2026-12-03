@@ -1,0 +1,24 @@
+{% if rev.total == 0 %}
+<p class="empty">No sample to review yet.</p>
+{% else %}
+<div class="donutbox">
+  <div class="donutwrap">
+    <svg viewBox="0 0 160 160" class="donut" role="group" aria-label="Samples to review">
+      {% if rev.done %}<circle cx="80" cy="80" r="60" pathLength="100" class="ring ok" stroke-dasharray="{{ rev.pct_done }} {{ 100 - rev.pct_done }}" transform="rotate(-90 80 80)" tabindex="0" role="img" aria-label="Done: {{ rev.done }} samples ({{ rev.pct_done }} %)"/>{% endif %}
+      {% if rev.incvat %}<circle cx="80" cy="80" r="60" pathLength="100" class="ring incvat" stroke-dasharray="{{ rev.pct_cvat }} {{ 100 - rev.pct_cvat }}" stroke-dashoffset="-{{ rev.pct_done }}" transform="rotate(-90 80 80)" tabindex="0" role="img" aria-label="In CVAT: {{ rev.incvat }} samples ({{ rev.pct_cvat }} %)"/>{% endif %}
+      {% if rev.todo %}<circle cx="80" cy="80" r="60" pathLength="100" class="ring todo" stroke-dasharray="{{ rev.pct_todo }} {{ 100 - rev.pct_todo }}" stroke-dashoffset="-{{ (rev.pct_done + rev.pct_cvat)|round(1) }}" transform="rotate(-90 80 80)" tabindex="0" role="img" aria-label="To do: {{ rev.todo }} samples ({{ rev.pct_todo }} %)"/>{% endif %}
+      <text x="80" y="82" text-anchor="middle" class="big">{{ rev.pct_done }}%</text>
+      <text x="80" y="102" text-anchor="middle" class="small">done</text>
+    </svg>
+    {% if rev.done %}<div class="tip tip-ok" aria-hidden="true"><b><span class="sw ok"></span> Done</b><div><b>{{ rev.done }}</b> samples</div><div><b>{{ rev.pct_done }}</b> %</div></div>{% endif %}
+    {% if rev.incvat %}<div class="tip tip-incvat" aria-hidden="true"><b><span class="sw incvat"></span> In CVAT</b><div><b>{{ rev.incvat }}</b> samples</div><div><b>{{ rev.pct_cvat }}</b> %</div></div>{% endif %}
+    {% if rev.todo %}<div class="tip tip-todo" aria-hidden="true"><b><span class="sw todo"></span> To do</b><div><b>{{ rev.todo }}</b> samples</div><div><b>{{ rev.pct_todo }}</b> %</div></div>{% endif %}
+  </div>
+  <ul class="legend">
+    <li><span class="sw ok"></span> Done</li>
+    <li><span class="sw incvat"></span> In CVAT</li>
+    <li><span class="sw todo"></span> To do</li>
+  </ul>
+</div>
+{% endif %}
+<p class="src">Updated {{ rev.updated }}.</p>

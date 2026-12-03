@@ -1,0 +1,715 @@
+:root{--bg:#f5f6f8;--card:#fff;--text:#1f2937;--muted:#5b6472;--line:#e3e6ea;--head:#1f2937;--headtext:#fff;--nav:#e9ecf0;--accent:#0072B2;--ok:#009E73;--bad:#D55E00;
+--s0:#0072B2;--s1:#E69F00;--s2:#009E73;--s3:#CC79A7;--s4:#56B4E9;--s5:#D55E00;--s6:#8c8c1f;--s7:#7a7a7a}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2127;--text:#e6e8eb;--muted:#9aa3af;--line:#2d333b;--head:#0d0f12;--nav:#1d2127;--accent:#56B4E9;--s6:#d8d84a}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header.top{background:var(--head);color:var(--headtext);padding:.7rem 1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+header.top .who{color:#c7cdd6;font-size:.85rem}
+header.top form{margin-left:auto}
+header.top button{font:inherit;padding:.3rem .8rem;border-radius:.4rem;border:1px solid #6b7280;background:transparent;color:inherit;cursor:pointer}
+main{padding:1rem 1.5rem;max-width:none;margin:0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+h1{margin:.2rem 0;font-size:1.4rem}
+h2{margin:.1rem 0 .5rem;font-size:1.05rem}
+.sel{font:inherit;padding:.3rem .5rem;border-radius:.4rem;border:1px solid var(--line);background:var(--card);color:var(--text)}
+section{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:.8rem 1rem;margin:1rem 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.two section{margin:0}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.src{color:var(--muted);font-size:.82rem;margin:.4rem 0 0}
+.empty{color:var(--muted);margin:.4rem 0}
+.tag{font-size:.75rem;background:var(--nav);border:1px solid var(--line);border-radius:.3rem;padding:0 .35rem;color:var(--muted)}
+.tag.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin-top:.5rem}
+th,td{border-bottom:1px solid var(--line);padding:.3rem .4rem;text-align:left}
+th{color:var(--muted);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.chart{width:100%;height:auto;display:block}
+.grid{stroke:var(--line);stroke-width:1}
+.ytick,.xtick{fill:var(--muted);font-size:11px}
+.bar.s0{fill:var(--s0)}.bar.s1{fill:var(--s1)}.bar.s2{fill:var(--s2)}.bar.s3{fill:var(--s3)}.bar.s4{fill:var(--s4)}.bar.s5{fill:var(--s5)}.bar.s6{fill:var(--s6)}.bar.s7{fill:var(--s7)}
+.sw{display:inline-block;width:.8rem;height:.8rem;border-radius:.2rem;vertical-align:-1px;margin-right:.2rem}
+.sw.s0{background:var(--s0)}.sw.s1{background:var(--s1)}.sw.s2{background:var(--s2)}.sw.s3{background:var(--s3)}.sw.s4{background:var(--s4)}.sw.s5{background:var(--s5)}.sw.s6{background:var(--s6)}.sw.s7{background:var(--s7)}
+.sw.ok{background:var(--ok)}.sw.bad{background:var(--bad)}
+.donutbox{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.donut{width:150px;height:150px;flex:none}
+.ring{fill:none;stroke-width:22}
+.ring.ok{stroke:var(--ok)}.ring.bad{stroke:var(--bad)}
+.donut .big{font-size:26px;font-weight:700;fill:var(--text)}
+.donut .small{font-size:10px;fill:var(--muted)}
+.legend{list-style:none;margin:0;padding:0;line-height:1.8}
+.log{list-style:none;margin:0;padding:0}
+.log li{border-bottom:1px solid var(--line);padding:.5rem 0}
+.log li:last-child{border-bottom:0}
+.log li.urgent{border-left:4px solid var(--bad);padding-left:.6rem}
+.log .row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.log .when{color:var(--muted);font-size:.85rem}
+.log .note{margin:.2rem 0}
+code{background:var(--nav);padding:0 .25rem;border-radius:.25rem}
+/* side menu: hidden by default, opened with the "Menu" button (a checkbox + label: no JavaScript, the CSP allows none) */
+.menu-toggle{position:absolute;opacity:0;width:1px;height:1px}
+.burger{cursor:pointer;padding:.3rem .8rem;border:1px solid #6b7280;border-radius:.4rem;user-select:none}
+.menu-toggle:focus-visible ~ header .burger{outline:2px solid var(--accent);outline-offset:2px}
+.scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+.menu-toggle:checked ~ .scrim{display:block}
+nav.side{position:fixed;top:0;left:0;bottom:0;width:17rem;max-width:85vw;z-index:20;background:var(--nav);border-right:1px solid var(--line);padding:.8rem;display:flex;flex-direction:column;gap:.4rem;
+  transform:translateX(-100%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s;overflow-y:auto}
+.menu-toggle:checked ~ nav.side{transform:none;visibility:visible;transition-delay:0s}
+nav.side a{padding:.55rem .8rem;border-radius:.5rem;text-decoration:none;color:var(--text);background:var(--card);border:1px solid var(--line)}
+nav.side a.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+nav.side a:hover,nav.side a:focus-visible{outline:2px solid var(--accent)}
+.closer{cursor:pointer;color:var(--muted);padding:.2rem .4rem .6rem;font-size:.9rem}
+@media (prefers-reduced-motion:reduce){nav.side{transition:none}}
+/* hover / keyboard-focus box on every bar: transparent HTML areas over the SVG bars (positions in percent of the chart), no JavaScript */
+.chartbox{position:relative}
+.hit{position:absolute;outline:none}
+.hit:hover,.hit:focus{z-index:25;box-shadow:0 0 0 2px var(--text)}
+.hit .tip{display:none;position:absolute;top:0;left:100%;margin-left:.45rem;min-width:13rem;padding:.5rem .7rem;background:var(--card);color:var(--text);border:1px solid var(--line);
+  border-radius:.5rem;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:.85rem;line-height:1.5;z-index:30;pointer-events:none}
+.hit.flip .tip{left:auto;right:100%;margin-left:0;margin-right:.45rem}
+.hit:hover .tip,.hit:focus .tip{display:block}
+/* top row: productivity chart and the errors panel side by side (one column on narrow screens) */
+.row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1rem;margin:1rem 0;align-items:stretch}
+.row section{margin:0}
+@media (max-width:900px){.row{grid-template-columns:1fr}}
+/* errors panel: the legend sits beside the donut */
+.donutbox{flex-wrap:nowrap}
+.donut{width:130px;height:130px}
+.legend{min-width:0;font-size:.9rem;line-height:1.7}
+/* errors panel: bigger donut, hover / keyboard-focus box on each slice, opens at the right side of the donut (same idea as the bars; :has() needs a recent browser) */
+.donut{width:200px;height:200px}
+.donutwrap{position:relative;flex:none}
+.ring{outline:none;pointer-events:stroke;cursor:default;transition:stroke-width .1s}
+.ring:hover,.ring:focus{stroke-width:27}
+.donutwrap .tip{display:none;position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:.5rem;padding:.5rem .7rem;background:var(--card);color:var(--text);border:1px solid var(--line);
+  border-radius:.5rem;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:.85rem;line-height:1.5;white-space:nowrap;pointer-events:none;z-index:30}
+.donutwrap:has(.ring.ok:hover) .tip-ok,.donutwrap:has(.ring.ok:focus) .tip-ok,.donutwrap:has(.ring.bad:hover) .tip-bad,.donutwrap:has(.ring.bad:focus) .tip-bad{display:block}
+/* row of three cards: stations, models running, top 2 models */
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1rem 0;align-items:stretch}
+.row3 section{margin:0}
+@media (max-width:1000px){.row3{grid-template-columns:1fr}}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.45rem 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.dot{width:.7rem;height:.7rem;border-radius:50%;flex:none;background:var(--muted)}
+.dot.on{background:var(--ok)}
+.state{font-size:.8rem;font-weight:600}.state.on{color:var(--ok)}.state.off{color:var(--muted)}
+.list .when{color:var(--muted);font-size:.8rem;margin-left:auto}
+.list .model{font-size:.9rem}
+.tops{display:flex;gap:1rem;flex-wrap:wrap}
+.topm{flex:1 1 9rem;text-align:center}
+.donut.mini{width:110px;height:110px}
+.donut.mini .ring{stroke-width:20}
+.topname{font-size:.88rem;font-weight:600;margin-top:.2rem}
+.topnum{font-size:.82rem;color:var(--muted)}
+/* top 2 models: hover / focus box on each donut (opens below it; the right one is aligned to the right edge) */
+.topm:has(.ring:hover) .ring,.topm:has(.ring:focus) .ring{stroke-width:26}   /* hovering either slice: both slices grow together */
+.topm .donutwrap{display:inline-block}
+.topm .donutwrap .tip{left:0;top:100%;transform:none;margin:.3rem 0 0;min-width:13rem}
+.topm:last-child .donutwrap .tip{left:auto;right:0}
+.topm:has(.ring:hover) .tip,.topm:has(.ring:focus) .tip{display:block}
+.tipnote{color:var(--muted);font-size:.75rem}
+.topname{margin-top:.3rem}
+.topm .donutwrap .tip{text-align:left}
+/* the three cards of the row: bigger donuts in "Top 2 models running" and the "Updated" lines sit at the bottom of each card, so they line up with the neighbours */
+.row3 section{display:flex;flex-direction:column}
+.row3 section>div{flex:1;display:flex;flex-direction:column}
+.row3 .src{margin-top:auto;padding-top:.5rem}
+.donut.mini{width:140px;height:140px}
+.tops{gap:.8rem;justify-content:center}
+.donut.mini .big{font-size:21px}
+/* top row: the "Updated" lines sit at the bottom of each card (aligned with the neighbour) and the errors donut is bigger to use the space */
+.row section{display:flex;flex-direction:column}
+.row section>div{flex:1;display:flex;flex-direction:column}
+.row .src{margin-top:auto;padding-top:.5rem}
+.row .donutbox{flex:1;align-items:center}
+.row .donut:not(.mini){width:224px;height:224px}
+/* bottom row: samples to review (donut) and the training queue */
+.row4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:1rem;margin:1rem 0;align-items:stretch}
+.row4 section{margin:0;display:flex;flex-direction:column}
+.row4 section>div{flex:1;display:flex;flex-direction:column}
+.row4 .src{margin-top:auto;padding-top:.5rem}
+.row4 .donutbox{flex:1;align-items:center}
+@media (max-width:900px){.row4{grid-template-columns:1fr}}
+.ring.todo{stroke:var(--s1)}
+.sw.todo{background:var(--s1)}
+.donutwrap:has(.ring.todo:hover) .tip-todo,.donutwrap:has(.ring.todo:focus) .tip-todo{display:block}
+.row4 .list .when{margin-left:auto}
+/* the page name sits in the top bar next to the menu button; the period selector stays on the right */
+header.top .sep{color:#6b7280}
+header.top h1.pagename{margin:0;font-size:1.05rem;font-weight:600;color:var(--headtext)}
+.bar{justify-content:flex-end}
+/* one period selector per chart, in the card header */
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.5rem}
+.cardhead h2{margin:0}
+.cardhead .sel{font-size:.85rem;padding:.2rem .4rem}
+.row section>.cardhead{flex:none;flex-direction:row;align-items:center;justify-content:space-between}
+/* wide screens: the content uses the whole width and the donuts grow a little with it */
+.row .donut:not(.mini){width:clamp(224px,16vw,310px);height:clamp(224px,16vw,310px)}
+.donut.mini{width:clamp(140px,9vw,185px);height:clamp(140px,9vw,185px)}
+.row4 .donut:not(.mini){width:clamp(200px,13vw,260px);height:clamp(200px,13vw,260px)}
+.row .donutbox,.row4 .donutbox{justify-content:center;gap:2rem}
+/* top row flatter: smaller errors donut, narrower errors card, so the bar chart gets more width */
+.row{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
+.row .donut:not(.mini){width:clamp(160px,11vw,210px);height:clamp(160px,11vw,210px)}
+.row .donutbox{gap:1.5rem}
+@media (max-width:900px){.row{grid-template-columns:1fr}}
+/* errors donut grows to fill the card (width and height of the card follow the screen) */
+.row .donut:not(.mini){width:clamp(200px,17vw,340px);height:clamp(200px,17vw,340px)}
+/* bottom row like the top one: narrower donut card, more room for the training list; donut a little smaller */
+.row4{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.row4 .donut:not(.mini){width:clamp(170px,12vw,250px);height:clamp(170px,12vw,250px)}
+@media (max-width:900px){.row4{grid-template-columns:1fr}}
+/* wide screens: the open menu sits UNDER the top bar (burger, FADA and page name stay visible) and pushes the page to the right instead of covering it.
+   Narrow screens keep the overlay with the dark backdrop. */
+@media (min-width:901px){
+  header.top{height:3.6rem;flex-wrap:nowrap;padding-top:0;padding-bottom:0}
+  nav.side{top:3.6rem;max-width:none}
+  .menu-toggle:checked ~ .scrim{display:none}
+  main{transition:margin-left .2s ease}
+  .menu-toggle:checked ~ main{margin-left:17rem}
+}
+@media (min-width:901px) and (prefers-reduced-motion:reduce){main{transition:none}}
+/* errors card: legend text never wraps; the donut is a bit smaller and the card a bit wider, so it also fits when the menu is open */
+.row{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.row .donut:not(.mini){width:clamp(180px,14vw,290px);height:clamp(180px,14vw,290px)}
+.row .donutbox .legend,.row .donutbox .legend *{white-space:nowrap}
+@media (max-width:900px){.row{grid-template-columns:1fr}}
+/* the top bar stays on screen while the page scrolls (menu open or closed); above the menu backdrop on narrow screens */
+header.top{position:sticky;top:0;z-index:30}
+/* errors donut sized from the width of ITS card (container query units): fills the card, leaves room for the legend, also when the menu is open */
+.row .donutbox{container-type:inline-size;width:100%}
+.row .donut:not(.mini){width:clamp(170px,calc(100cqw - 200px),360px);height:clamp(170px,calc(100cqw - 200px),360px)}
+/* DESIGN from the slide "Detection API features" (Angelo, 2026-11-20): dark navy page, lighter navy cards with big rounded corners, cyan card titles, muted blue-grey
+   secondary text, teal bar on the left edge. Always dark (same look in light and dark system mode). Colours sampled from the slide image. */
+:root{--bg:#09182f;--card:#0f2543;--text:#ffffff;--muted:#adc6d7;--line:#1c3a5e;--head:#09182f;--headtext:#ffffff;--nav:#0f2543;--accent:#00a7be;--title:#6acfe4;color-scheme:dark}
+body{font-family:"Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif;border-left:.6rem solid var(--accent)}
+section{border:0;border-radius:1.6rem;padding:1.1rem 1.4rem}
+section h2,.cardhead h2{color:var(--title);font-size:1.2rem;font-weight:700}
+header.top{border-bottom:1px solid var(--line)}
+header.top h1.pagename{font-size:1.2rem;font-weight:700;padding-bottom:.15rem;border-bottom:3px solid var(--accent)}
+header.top b:first-of-type{color:var(--title);letter-spacing:.05em}
+header.top .who{color:var(--muted)}
+.burger,header.top button{border-color:var(--accent);color:var(--title)}
+nav.side{border-right:0}
+nav.side a{border-radius:1rem;border-color:var(--line)}
+nav.side a.on{color:#04202a}
+select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:.6rem}
+.hit .tip,.donutwrap .tip{border-radius:.8rem;background:var(--bg)}
+/* chart colours for the dark navy design: led by the theme cyan, the rest well separated hues (not all blue: stacked stations must stay tellable apart) */
+:root{--s0:#00a7be;--s1:#f2b84b;--s2:#6acfe4;--s3:#e58fba;--s4:#4cc38a;--s5:#a99cf2;--s6:#3f7fe0;--s7:#8fa3b8}
+/* ALIGNMENT: all three rows share the same 6 columns and the same gap, so the card edges line up from row to row
+   (top row 4+2, middle row 2+2+2, bottom row 2+4: the right edge of the big chart sits under the edge of the 2nd middle card, the left edge of the training list under the 1st). */
+@media (min-width:1001px){
+  .row,.row3,.row4{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:1rem}
+  .row>:nth-child(1){grid-column:span 4}.row>:nth-child(2){grid-column:span 2}
+  .row3>*{grid-column:span 2}
+  .row4>:nth-child(1){grid-column:span 2}.row4>:nth-child(2){grid-column:span 4}
+}
+/* INESC TEC logo, left of the Log out button (the form keeps margin-left:auto, so the logo is pushed to the right with it) */
+header.top .logo{margin-left:auto;height:1.7rem;width:auto}
+header.top .logo + form{margin-left:0}
+/* USER MENU in the top bar: avatar + name; click opens a dropdown (edit profile, change password, log out). Checkbox + label like the side menu: no JavaScript.
+   A transparent backdrop under the dropdown closes it with a click anywhere else. */
+.user-toggle{position:absolute;opacity:0;width:1px;height:1px}
+.user-toggle:focus-visible ~ header .userbtn{outline:2px solid var(--accent);outline-offset:2px}
+.usermenu{position:relative}
+header.top .logo{margin-left:auto}
+.userbtn{display:flex;align-items:center;gap:.5rem;cursor:pointer;padding:.2rem .6rem .2rem .25rem;border:1px solid var(--accent);border-radius:2rem;color:var(--title);user-select:none}
+.userbtn .uname{max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dropdown{display:none;position:absolute;right:0;top:calc(100% + .5rem);min-width:14rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:.5rem;box-shadow:0 .5rem 1.5rem rgba(0,0,0,.45);z-index:40}
+.user-toggle:checked ~ header .dropdown{display:block}
+.userscrim{display:none;position:fixed;inset:0;z-index:25}
+.user-toggle:checked ~ .userscrim{display:block}
+.dropdown .who{margin:.2rem .6rem .5rem;color:var(--muted);font-size:.85rem;border-bottom:1px solid var(--line);padding-bottom:.5rem}
+.dropdown a{display:block;padding:.5rem .6rem;border-radius:.6rem;color:var(--text);text-decoration:none}
+.dropdown a:hover,.dropdown a:focus-visible{background:var(--bg);outline:none}
+.dropdown form,header.top .dropdown form{margin:.4rem 0 0;border-top:1px solid var(--line);padding-top:.4rem}
+.dropdown button,header.top .dropdown button{width:100%;text-align:left;border:0;border-radius:.6rem;padding:.5rem .6rem;color:var(--text);background:transparent}
+.dropdown button:hover,.dropdown button:focus-visible{background:var(--bg);outline:none}
+/* avatars: coloured disc + light figure */
+.av .fg{fill:rgba(255,255,255,.92)}
+.av.a1 .bg{fill:#00a7be}.av.a2 .bg{fill:#e0a030}.av.a3 .bg{fill:#4cc38a}.av.a4 .bg{fill:#d86a9e}.av.a5 .bg{fill:#7f72e0}.av.a6 .bg{fill:#3f7fe0}
+/* profile and password pages */
+.formcard{max-width:34rem}
+.formcard form{display:flex;flex-direction:column;gap:.4rem}
+.formcard label{color:var(--muted);font-size:.9rem;margin-top:.5rem}
+.formcard input:not([type=radio]){font:inherit;padding:.55rem .7rem;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.formcard input:focus-visible{outline:2px solid var(--accent)}
+.formcard .hint{margin:0;color:var(--muted);font-size:.82rem}
+.formcard .primary{margin-top:1rem;align-self:flex-start;font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:0;background:var(--accent);color:#04202a;font-weight:700;cursor:pointer}
+.okmsg{color:var(--ok);margin:.3rem 0}.errmsg{color:#ff9d6b;margin:.3rem 0}
+.avatars{border:0;padding:0;margin:.6rem 0 0;display:flex;gap:.8rem;flex-wrap:wrap}
+.avatars legend{color:var(--muted);font-size:.9rem;margin-bottom:.4rem;padding:0}
+.avopt{margin:0;cursor:pointer;display:block;border-radius:50%;padding:3px;border:2px solid transparent}
+.avopt input{position:absolute;opacity:0}
+.avopt:has(input:checked){border-color:var(--title)}
+.avopt:has(input:focus-visible){outline:2px solid var(--accent)}
+body{min-height:100vh}   /* the teal edge bar also runs down short pages (profile, password) */
+/* profile / password: the card spans the whole page like the dashboard cards; the fields keep a readable width inside */
+.formcard{max-width:none;min-height:calc(100vh - 8rem)}
+.formcard form{max-width:36rem}
+.avopt{display:block;width:fit-content;line-height:0;padding:5px;border:3px solid transparent;border-radius:50%}
+.avopt svg{display:block}
+.avopt:has(input:checked){border-color:var(--title)}
+/* account page: two cards side by side (profile | password), one column on narrow screens; the six avatars stay on one row */
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0;align-items:start}
+.cols .formcard{margin:0;min-height:0;max-width:none}
+@media (max-width:1000px){.cols{grid-template-columns:1fr}}
+.avatars{flex-wrap:nowrap;gap:.2rem}
+/* account page: up to three cards in a row (profile | password | 2FA) */
+.cols{grid-template-columns:repeat(auto-fit,minmax(min(24rem,100%),1fr))}
+.formcard .qr{display:block;border-radius:.6rem;margin:.4rem 0;background:#fff}
+.formcard .secret{word-break:break-all;color:var(--title)}
+.formcard .on{color:var(--ok)}.formcard .off{color:var(--muted)}
+.formcard button.link{background:none;border:0;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;padding:0;align-self:flex-start}
+/* account page: the three cards have the same height and their blue buttons sit on the same line at the bottom */
+.cols{align-items:stretch}
+.cols .formcard{display:flex;flex-direction:column}
+.cols .formcard form{flex:1}
+.formcard .actions{margin-top:auto;padding-top:1rem}
+.formcard .actions .primary{margin-top:0}
+/* 2FA off (nothing to set up yet): the card is small, only as tall as its content, and the button sits right under the password field */
+.cols .formcard.compact{align-self:start}
+.formcard.compact .actions{margin-top:0}
+/* "Turn on 2FA" and "Cancel" side by side (Cancel submits the separate cancel form) */
+.formcard .actions{display:flex;align-items:center;gap:1.2rem}
+.formcard .actions button.link{align-self:center}
+/* Stations page: table with the lamp-alert columns grouped, paging buttons, revoke card */
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
+.tbl th,.tbl td{padding:.55rem .7rem;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl thead th{color:var(--muted);font-weight:600;font-size:.82rem}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl .grp{text-align:center;border-bottom:1px solid var(--line);color:var(--title)}
+.tbl tbody th{font-weight:700;color:var(--text)}
+.tbl tr.revoked{opacity:.55}
+.tbl .dot{display:inline-block;vertical-align:middle;margin-right:.3rem}
+.pager{display:flex;align-items:center;justify-content:center;gap:1rem;margin:.8rem 0 0;color:var(--muted);font-size:.88rem}
+.pager button{font:inherit;padding:.35rem .9rem;border-radius:.6rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer}
+.pager button:disabled{opacity:.4;cursor:default}
+#revoke{max-width:30rem}
+#revoke select{font:inherit;padding:.5rem .6rem;border-radius:.7rem}
+/* Stations page, second row: the revoke box (as tall as its content, ends at its button) beside the models table */
+.formcard.compact{min-height:0}
+.splitrow{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:1rem;margin:1rem 0;align-items:start}
+.splitrow section{margin:0}
+#revoke{max-width:none}
+@media (max-width:1000px){.splitrow{grid-template-columns:1fr}}
+.tbl .acts{text-align:right}
+.tbl button.mini{font:inherit;font-size:.82rem;padding:.3rem .8rem;border-radius:.6rem;border:1px solid var(--accent);background:transparent;color:var(--title);margin-left:.4rem}
+.tbl button.mini:disabled{opacity:.4;cursor:not-allowed}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* text only for screen readers */
+/* Stations card: the title line sits right above the table (header cells aligned to the bottom, less space between) */
+#h-st{margin-bottom:0}
+section[aria-labelledby="h-st"] .cardhead{margin-bottom:0}
+.tbl thead th{vertical-align:bottom;padding-top:.3rem}
+/* Stations card: the first header row of the table only holds "Hazard alerts", so the table is pulled UP by that row: the title line ("Stations" + period) shares it
+   and the column names sit right under the title. The title line stays above the table (z-index) so the period selector keeps working. */
+section[aria-labelledby="h-st"] .cardhead{position:relative;z-index:2}
+section[aria-labelledby="h-st"] .tblwrap{margin-top:-2.1rem}
+/* models table: order status, the shared "model to send + password" bar above it */
+.sendbar{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.2rem 0 .6rem}
+.sendbar label{color:var(--muted);font-size:.9rem}
+.sendbar select,.sendbar input{font:inherit;padding:.4rem .6rem;border-radius:.6rem;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.tbl form.inl{display:inline;margin-left:.4rem}
+.ord{font-size:.78rem;font-weight:700;padding:.05rem .5rem;border-radius:1rem;border:1px solid var(--line)}
+.ord.pending,.ord.sent,.ord.downloading{color:var(--s1);border-color:var(--s1)}.ord.active{color:var(--ok);border-color:var(--ok)}.ord.failed,.ord.refused{color:var(--bad);border-color:var(--bad)}.ord.cancelled{color:var(--muted)}
+.tbl td .hint{white-space:normal;color:var(--muted);font-size:.8rem}
+.sendbar input[type=datetime-local]{color-scheme:dark}
+.tbl td.acts .hint{white-space:normal;max-width:20rem;margin-left:auto;margin-top:.2rem;text-align:right}
+/* models table: station status, online green / offline red */
+.tbl .dot{display:inline-block;vertical-align:middle;margin-right:.3rem}
+.dot.down{background:#ff6b6b}
+.state.down{color:#ff6b6b}
+.dot.busy{background:var(--s1)}.state.busy{color:var(--s1)}
+.sendbar{margin:.8rem 0 0}
+/* Schedule send: a dialog opened with a link (CSS :target, no JavaScript); one per station, outside the refreshed table */
+.modal{display:none;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;padding:1rem}
+.modal:target{display:flex}
+.modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.modal .box{position:relative;background:var(--card);border:1px solid var(--line);border-radius:1.4rem;padding:1.3rem 1.5rem;width:min(26rem,100%);display:flex;flex-direction:column;gap:.4rem;box-shadow:0 1rem 3rem rgba(0,0,0,.6)}
+.modal h3{margin:0 0 .2rem;color:var(--title)}
+.modal label{color:var(--muted);font-size:.9rem;margin-top:.4rem}
+.modal select,.modal input{font:inherit;padding:.5rem .7rem;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text);color-scheme:dark}
+.modal .actions{display:flex;gap:1.2rem;align-items:center;padding-top:1rem}
+.modal .actions .primary{font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:0;background:var(--accent);color:#04202a;font-weight:700;cursor:pointer}
+.modal .actions .link{color:var(--muted)}
+a.mini.btn{display:inline-block;font:inherit;font-size:.82rem;padding:.3rem .8rem;border-radius:.6rem;border:1px solid var(--accent);color:var(--title);text-decoration:none;margin-left:.4rem}
+.modal fieldset.timing{border:0;padding:0;margin:.4rem 0 0;display:flex;gap:1.2rem;flex-wrap:wrap}
+.modal fieldset.timing legend{color:var(--muted);font-size:.9rem;padding:0;margin-bottom:.3rem}
+.modal label.opt{display:flex;align-items:center;gap:.4rem;color:var(--text);margin:0}
+.modal .hint{margin:.2rem 0;color:var(--muted);font-size:.82rem}
+/* the day/time field only shows when "Schedule" is chosen (CSS :has, no JavaScript); in the schedule-only dialog it is always there */
+.modal .whenbox{display:none;flex-direction:column;gap:.4rem}
+.modal .whenbox.always,.modal form:has(input[name=timing][value=later]:checked) .whenbox{display:flex}
+/* tables show about 5 stations; the rest scrolls INSIDE the table (header stays on top) */
+.tblwrap.scroll5{overflow-y:auto;max-height:18rem}
+.tblwrap.scroll5.top{max-height:17rem}
+.tbl thead{position:sticky;top:0;z-index:1}
+.tbl thead th{background:var(--card)}
+.tblwrap.scroll5{scrollbar-width:thin;scrollbar-color:#2a4d78 transparent;color-scheme:dark}
+/* Stations page, second row: the revoke box and the models box have the same height; the revoke button sits at the bottom */
+.splitrow{align-items:stretch}
+.cols .formcard.compact,.splitrow .formcard.compact{align-self:stretch}
+#revoke{display:flex;flex-direction:column}
+#revoke form{flex:1}
+#revoke .actions{margin-top:auto;padding-top:1rem}
+/* NARROW SCREENS: (1) the side menu starts UNDER the top bar (it hid the first entry); the bar keeps one fixed row, the user name and logo shrink;
+   (2) every grid is one column that may shrink (minmax(0,1fr)), so a wide table scrolls inside its card instead of widening the whole page. */
+header.top{height:3.6rem;flex-wrap:nowrap;padding-top:0;padding-bottom:0}
+nav.side{top:3.6rem}
+@media (max-width:1000px){
+  .row,.row3,.row4,.splitrow,.cols{grid-template-columns:minmax(0,1fr)}
+  main{min-width:0}
+}
+@media (max-width:700px){
+  header.top{gap:.6rem}
+  header.top .logo{height:1.3rem}
+  .userbtn .uname{display:none}
+}
+@media (max-width:480px){header.top .logo{display:none}}
+/* Hazard & reports page: counts line, answer chips, hover thumbnail (fixed at the bottom right: it cannot be clipped by the scrolling table) */
+.sumline{margin:.2rem 0 .6rem;color:var(--muted)}
+.chip{display:inline-block;margin-left:.5rem;padding:.1rem .6rem;border-radius:1rem;border:1px solid var(--line);font-size:.85rem;color:var(--text)}
+.chip b{color:var(--title)}
+.tbl td.wrap{white-space:normal;max-width:26rem}
+.tbl .muted{color:var(--muted)}
+.ans{font-size:.8rem;font-weight:700}
+.ans.confirmed{color:var(--ok)}.ans.confirmed_not_accessible{color:var(--s1)}.ans.false_alarm{color:var(--s4)}.ans.none{color:#ff6b6b}
+.thumbwrap{cursor:default;border-bottom:1px dotted var(--muted);outline:none}
+.thumbwrap .thumb{display:none;position:fixed;right:1.5rem;bottom:1.5rem;z-index:70;padding:.4rem;background:var(--card);border:1px solid var(--line);border-radius:1rem;box-shadow:0 .5rem 2rem rgba(0,0,0,.6)}
+.thumbwrap .thumb img{display:block;max-width:15rem;max-height:11rem;border-radius:.6rem}
+.thumbwrap:hover .thumb,.thumbwrap:focus .thumb{display:block}
+/* the counts are filters (buttons): click to show only that kind, click again to show all */
+button.chip{font:inherit;font-size:.85rem;background:transparent;cursor:pointer;margin-left:.5rem}
+button.chip:hover,button.chip:focus-visible{border-color:var(--accent);outline:none}
+button.chip.on{background:var(--accent);border-color:var(--accent);color:#04202a}
+button.chip.on b{color:#04202a}
+/* hover thumbnail: LEFT of the photo cell, next to its row. position:fixed + CSS anchor positioning (the scrolling table cannot clip it); older browsers keep the corner of the screen */
+@supports (anchor-name: --x) {
+  .thumbwrap{anchor-scope:--thumb;anchor-name:--thumb}
+  .thumbwrap .thumb{position-anchor:--thumb;right:anchor(left);bottom:auto;top:anchor(top);margin-right:.6rem;position-try-fallbacks:--up}
+  @position-try --up{top:auto;bottom:anchor(bottom)}
+}
+/* browser autofill (yellow) on the dark design */
+input:-webkit-autofill,input:autofill{-webkit-box-shadow:0 0 0 1000px #09182f inset;-webkit-text-fill-color:#fff;caret-color:#fff;border-color:#1c3a5e}
+
+/* Samples to review */
+a.chip{text-decoration:none;display:inline-block}
+.tbl input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:var(--accent);cursor:pointer}
+.expbar{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.expbar label{color:var(--muted)}
+.expbar input[name=name]{font:inherit;flex:1 1 14rem;min-width:10rem;padding:.5rem .7rem;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.expbar .primary,.expone .primary{font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:0;background:var(--accent);color:#04202a;font-weight:700;cursor:pointer}
+.expbar .secondary{font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer}
+.samplegrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+.bigimg{width:100%;height:auto;border-radius:1rem;border:1px solid var(--line);background:#000}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:0 0 1rem}
+.facts dt{color:var(--muted)}.facts dd{margin:0;overflow-wrap:anywhere}
+.legend{list-style:none;margin:.3rem 0 1rem;padding:0;display:flex;flex-direction:column;gap:.3rem}
+.legend .sw{display:inline-block;width:.9rem;height:.9rem;border-radius:.25rem;margin-right:.5rem;vertical-align:-.1rem}
+.expone{display:flex;flex-direction:column;gap:.5rem}
+.expone input[name=name]{font:inherit;padding:.5rem .7rem;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+@media (max-width:800px){.samplegrid{grid-template-columns:minmax(0,1fr)}}
+.cardhead a.link{color:var(--title)}
+/* both button bars of the samples page: same button widths, aligned to the right edge */
+.expbar{justify-content:flex-end}
+.expbar .primary{min-width:15rem;text-align:center}
+.expbar .secondary{min-width:11rem;text-align:center}
+.expbar label,.expbar input[name=name]{margin-right:0}
+.expbar input[name=name]{flex:1 1 14rem}
+/* account page: four cards = two rows of two (one column on narrow screens) */
+.cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+a.cvlink{text-decoration:none}a.cvlink:hover .ord{filter:brightness(1.25)}
+.tbl input[type=checkbox]:disabled{opacity:.35;cursor:not-allowed}
+.cardhead h2 a.titlelink,h2 a.titlelink{color:inherit;text-decoration:none}
+h2 a.titlelink:hover,h2 a.titlelink:focus-visible{text-decoration:underline;text-underline-offset:.25rem}
+
+/* Training and Models pages */
+.regform .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem 1.2rem}
+.regform label{display:block;color:var(--muted);margin:.5rem 0 .2rem}
+.regform input:not([type=file]):not([type=checkbox]),.regform select{width:100%;box-sizing:border-box;font:inherit;padding:.5rem .7rem;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text);color-scheme:dark}
+.regform input[type=file]{width:100%;color:var(--muted)}
+.formcard#register{max-width:none}
+.dot.online{background:var(--ok,#4cc38a)}.dot.offline{background:#8fa3b8}
+@media (max-width:800px){.regform .grid2{grid-template-columns:minmax(0,1fr)}}
+.formcard#register{min-height:0;display:block}
+.formcard#register form.regform{max-width:none;width:100%}
+.regform .grid2{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1100px){.regform .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:800px){.regform .grid2{grid-template-columns:minmax(0,1fr)}}
+
+/* Training page (plan) */
+.planform{display:contents}
+.pbox{width:7rem;font:inherit;padding:.35rem .5rem;border-radius:.6rem;border:1px solid var(--line);background:var(--bg);color:var(--text);color-scheme:dark}
+.pbox.bad{border-color:#ff6b6b}
+.tblwrap.tall{max-height:28rem}
+fieldset.timing{border:0;padding:0;margin:.6rem 0;display:flex;gap:1.4rem;flex-wrap:wrap}
+fieldset.timing legend{color:var(--muted);padding:0;margin-bottom:.3rem}
+.planform .actions{margin-top:1rem}
+.planform select.sel option:disabled{color:#6b7f95}
+.planform .actions .primary{font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:0;background:var(--accent);color:#04202a;font-weight:700;cursor:pointer}
+.planform a.secondary,.planform button.secondary{font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer;text-decoration:none;display:inline-block}
+.planform .actions{display:flex;gap:.8rem;align-items:center}
+.planform button:disabled{opacity:.45;cursor:not-allowed}
+.running{margin-bottom:1rem}
+pre.logtail{background:var(--bg);border:1px solid var(--line);border-radius:.8rem;padding:.7rem .9rem;max-height:12rem;overflow:auto;font-size:.8rem;color:var(--muted);white-space:pre-wrap;word-break:break-all}
+#jobs .actions{margin-top:.6rem}
+#jobs button.secondary{font:inherit;padding:.45rem 1.1rem;border-radius:.7rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer}
+#jobs button.link{background:none;border:0;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+/* Training page: data and new photos on top; below, the parameters (2/3 of the width) and, stacked in the other 1/3, "This server" over the trainings */
+.pgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;gap:1rem;align-items:stretch}
+.pgrid>section,.pgrid form>section{margin:0}
+.pgrid .newp{grid-column:1 / 6;grid-row:1}.pgrid .data{grid-column:6 / 13;grid-row:1}
+.pgrid .pars{grid-column:1 / 9;grid-row:2 / 4}.pgrid #jobs{grid-column:9 / 13;grid-row:2}.pgrid .srv{grid-column:9 / 13;grid-row:3}
+@media (max-width:1300px){.pgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.pgrid .newp,.pgrid .data,.pgrid .pars,.pgrid .srv,.pgrid #jobs{grid-column:1 !important;grid-row:auto !important}}   /* one column: the cards keep the order data, photos, parameters, trainings, server */
+
+.pgrid .subhead{margin:1rem 0 .3rem;color:var(--title);font-size:1rem}
+.tblwrap.short{max-height:10rem}
+.newp .actions{margin-top:.8rem;display:flex;gap:.8rem}
+.newp button.primary{font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:0;background:var(--accent);color:#04202a;font-weight:700;cursor:pointer}
+.newp button.secondary{font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer}
+.tblwrap.pscroll{max-height:25.8rem}   /* the parameter table shows up to Mosaic (7 rows: epochs, image size, batch, seed, rotation, copy-paste, mosaic); the rest scrolls */
+
+/* Training page: the buttons of the first two cards sit at the bottom right; the trainings card stays short */
+.pgrid .newp,.pgrid .data{display:flex;flex-direction:column}
+.pgrid .newp .actions,.pgrid .data .actions{margin-top:auto;padding-top:.8rem;display:flex;justify-content:flex-end;gap:.8rem}
+.pgrid .data button.primary{font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:0;background:var(--accent);color:#04202a;font-weight:700;cursor:pointer}
+#jobs .scroll5{max-height:8rem}
+.pgrid .data .sumrow{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:.5rem}
+.pgrid .data .sumrow .sumline{margin:0}
+/* This server: the buttons sit at the bottom of the card; the GPU selector (only when the machine has more than one GPU) */
+.pgrid .srv{display:flex;flex-direction:column}
+.pgrid .srv .actions{margin-top:auto;padding-top:1rem}
+.srv .gpulabel{color:var(--muted);font-size:.9rem;margin-bottom:.2rem;display:block}
+.srv select.sel{max-width:100%;margin-bottom:.6rem}
+.planform .secondary.disabled{opacity:.45;cursor:not-allowed;border:1px solid var(--accent);border-radius:.7rem;padding:.5rem 1.2rem;color:var(--title);display:inline-block}
+/* This server, compact: the GPU selector, one line, the models in a row, and the estimate next to the buttons */
+.srv .cardhead{margin-bottom:.4rem}
+.srv select.sel{margin-bottom:.35rem}
+.srv .srvline{margin:.2rem 0}
+.srv .modelrow{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1.2rem;margin:.35rem 0}
+.srv .modelrow label{display:inline-flex;align-items:center;gap:.4rem}
+.srv #srvbody{display:flex;flex-direction:column;flex:1}
+.srv .srvfoot{margin-top:auto;padding-top:.6rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1rem}
+.srv .srvfoot .srvest p{margin:0}
+.srv .srvfoot .actions{margin-top:0;padding-top:0}
+.srv .hint{margin:.4rem 0 0}
+
+/* Log window of a training: a terminal on top of the page, filled by HTMX (shown only while it has content) */
+.logmodal{display:none;position:fixed;inset:0;z-index:70;align-items:center;justify-content:center;padding:1rem}
+.logmodal:has(.logwin){display:flex}
+.logmodal .modal-bg{position:absolute;inset:0;background:rgba(0,0,0,.65)}
+#logbox{position:relative;width:min(80rem,100%)}
+.logwin{background:#05101f;border:1px solid var(--line);border-radius:1rem;box-shadow:0 1rem 3rem rgba(0,0,0,.7);display:flex;flex-direction:column;max-height:82vh}
+.logbar{display:flex;align-items:center;gap:1rem;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
+.logbar .logclose{margin-left:auto;font:inherit;background:none;border:1px solid var(--accent);color:var(--title);border-radius:.6rem;padding:.25rem .9rem;cursor:pointer}
+.shell{display:flex;flex-direction:column-reverse;overflow:auto;padding:.7rem 1rem;min-height:10rem;max-height:70vh}
+.shelltext{white-space:pre;font:.8rem/1.35 ui-monospace,"DejaVu Sans Mono",Menlo,Consolas,monospace;color:#cfe8d6}
+a.loglink{color:var(--title)}
+.shell{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#2a4d78 transparent}
+.jobbody{padding:.8rem 1rem 1rem;overflow:auto}
+.jobbody .jobtime{font-size:1.1rem;color:var(--title);margin:.2rem 0 .8rem}
+.jobbody .actions{display:flex;gap:.8rem;align-items:center;margin-top:.8rem}
+.jobbody .actions form{margin:0}
+.jobbody button.secondary{font:inherit;padding:.45rem 1.1rem;border-radius:.7rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer}
+.jobwin{width:min(34rem,100%);margin:0 auto}
+.jobwin.cvwin{width:min(52rem,100%)}.cvwin .tblwrap{margin-bottom:.6rem}.cvwin .actions{margin-top:.8rem}
+.logbar .logclose + .logclose{margin-left:.4rem}
+.tbl .stcell{white-space:normal}.tbl .stbadge{display:inline-block;min-width:5.6rem;text-align:center;margin-right:.8rem}
+
+/* the trainings table fills the card down to its bottom edge (the rows share the height; it scrolls inside when there are many) */
+#jobs{display:flex;flex-direction:column}
+#jobs .tblwrap{flex:1;max-height:none;min-height:0;overflow:auto}
+#jobs .tbl{height:100%}
+#jobs .tbl thead tr{height:2.4rem}
+.tbl .stline{display:flex;align-items:center;gap:.8rem}
+.tbl .stline .muted{flex:1;min-width:0}
+.tbl .stline .stbadge{flex:none;margin-right:0}
+.tbl .stline .retryform{margin:0;flex:none}.tbl .stline .retrybtn{padding:.1rem .7rem;font-size:.82rem}
+
+/* the bottom row keeps the height of the parameters card: the trainings card gives room to "This server" and its table scrolls inside */
+.pgrid #jobs{min-height:15rem;overflow:hidden;contain:size}   /* contain:size = its content does not make the row taller: the table scrolls inside */
+@media (max-width:1300px){.pgrid #jobs{max-height:24rem;contain:none}}
+
+@media (max-width:1300px){.pgrid .data{order:1}.pgrid .newp{order:2}.pgrid .pars{order:3}.pgrid #jobs{order:5}.pgrid .srv{order:4}.pgrid form{display:contents}}
+
+/* Samples page: the two export buttons stay together, side by side, and move below the task name when the card is narrow */
+.expbar .expbtns{display:flex;flex-wrap:nowrap;gap:.8rem;margin-left:auto}
+.expbar .expbtns button{white-space:nowrap}
+.expbar input[name=name]{flex:1 1 16rem}
+@media (max-width:900px){.expbar .expbtns{margin-left:0}}   /* the buttons keep their size and move below the task name */
+@media (max-width:520px){.expbar .expbtns button{min-width:0;padding:.5rem .8rem}}   /* only on a phone they shrink, to stay side by side */
+/* Training page: the two tables on top show 3 rows and a peek of the 4th (the rest scrolls) so the whole page fits on one screen */
+.pgrid .data .tblwrap,.pgrid .newp .tblwrap{max-height:12.5rem}
+.pgrid .newp .tblwrap.short{max-height:7rem}
+
+/* Window of a run on the Models page */
+.runwin{width:min(40rem,100%)}
+.runwin .subh{margin:1.1rem 0 .4rem;color:var(--title);font-size:1rem}
+.runwin .tblwrap{max-height:12rem;overflow:auto}
+.runwin .hint{margin:.2rem 0 .5rem}
+.delform{display:flex;gap:.6rem;align-items:center;margin:0}
+.delform input{font:inherit;padding:.3rem .6rem;border-radius:.6rem;border:1px solid var(--line);background:var(--bg);color:var(--text);width:11rem}
+.delform button.secondary{font:inherit;padding:.3rem .9rem;border-radius:.6rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer}
+.runwin{width:min(60rem,100%)}
+.rungrid{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;align-items:start}
+.rungrid .tblwrap{max-height:15rem}
+@media (max-width:800px){.rungrid{grid-template-columns:1fr}}
+.runwin .expbar{display:flex;flex-direction:row;align-items:center;gap:.7rem;justify-content:flex-end}
+.runwin .expbar label{margin:0}
+.runwin .expbar input{flex:0 0 10rem;width:10rem;padding:.35rem .6rem;border-radius:.6rem}
+.runwin .expbar button{width:auto}
+.runwin .subh.first,.rungrid > div:first-child .facts{margin-top:0}
+.runwin .rungrid > div:last-child .subh.first{margin-top:0}
+.runwin .expbar{flex-wrap:nowrap}
+.runwin .expbar input{flex:0 1 9rem;min-width:0;width:9rem}
+.runwin .expbar button.primary{flex:0 0 auto;width:auto !important;white-space:nowrap}
+.runwin .expbar button.primary{padding-left:.7rem;padding-right:.7rem}
+.runwin .expbar input{flex:0 1 11rem;width:11rem}
+/* the right column (parameters, classes) takes the height of the left one and scrolls inside */
+.runwin .expbar input{flex:1 1 auto;width:auto}
+.runwin .rungrid{align-items:stretch}
+.runwin .rungrid > div:last-child{contain:size;display:flex;flex-direction:column;gap:.5rem;min-height:0}
+.runwin .rpart{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.runwin .rpart .tblwrap{flex:1;max-height:none;min-height:0;overflow:auto}
+.runwin .rpart .subh{margin:0 0 .3rem}
+@media (max-width:800px){.runwin .rungrid > div:last-child{contain:none}.runwin .rpart .tblwrap{max-height:12rem}}
+/* Models page: "Models in use" beside "Training runs" */
+.modrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;margin:1rem 0;align-items:stretch}
+.modrow section{margin:0}
+@media (max-width:1100px){.modrow{grid-template-columns:minmax(0,1fr)}}
+.modrow section{display:flex;flex-direction:column}
+.modrow section .src{margin-top:auto;padding-top:.6rem}
+/* Old models (2/3) beside the box to add a training log (1/3) */
+.oldrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem;margin:1rem 0;align-items:stretch}
+.oldrow section{margin:0}
+@media (max-width:1100px){.oldrow{grid-template-columns:minmax(0,1fr)}}
+/* the four fields of the log box in two columns: Log | Name, Validation set | Weights */
+.regform.logform .grid2{grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem .8rem}
+@media (max-width:600px){.regform.logform .grid2{grid-template-columns:minmax(0,1fr)}}
+/* the log box takes the height of the Old models card and never makes it taller (it scrolls inside if it must) */
+.oldrow > section:first-child{min-height:18rem}
+.oldrow > section.formcard{contain:size;overflow:auto;min-height:0}
+@media (max-width:1100px){.oldrow > section.formcard{contain:none}}
+.oldrow .logact{margin:0;padding:0;display:flex;justify-content:flex-end}
+.oldrow .logform .grid2{margin-bottom:.3rem}
+.oldrow .logform .actions .primary{margin-top:.2rem}
+.oldrow > section.formcard{padding-top:1rem;padding-bottom:.8rem}
+.oldrow > section.formcard h2{margin:0 0 .2rem}
+.oldrow > section.formcard .hint{margin:0 0 .2rem}
+.oldrow .logform label{margin:.3rem 0 .1rem}
+.perfwin{width:min(36rem,100%)}
+.perfwin .tblwrap{max-height:14rem;overflow:auto}
+.perfwin .subh{margin:1rem 0 .4rem;color:var(--title);font-size:1rem}
+.logbar a.logclose{margin-left:auto;text-decoration:none;font:inherit;border:1px solid var(--accent);color:var(--title);border-radius:.6rem;padding:.25rem .9rem;white-space:nowrap}
+.logbar a.logclose + .logclose{margin-left:.4rem}
+.perfwin{width:min(52rem,100%)}
+.perfgrid{display:grid;grid-template-columns:minmax(12rem,15rem) minmax(0,1fr);gap:1.4rem;align-items:start}
+.perfhead{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.4rem}
+.perfhead .subh{margin:0}
+.perfwin .seebtn{text-decoration:none;font:inherit;font-size:.9rem;border:1px solid var(--accent);color:var(--title);border-radius:.6rem;padding:.25rem .9rem;white-space:nowrap}
+.perfwin .tblwrap{max-height:19rem}
+@media (max-width:800px){.perfgrid{grid-template-columns:minmax(0,1fr)}}
+/* the table of cases ends where the numbers end (at "Other problems") and scrolls inside */
+.perfgrid{align-items:stretch}
+.perfgrid > div:last-child{contain:size;display:flex;flex-direction:column;min-height:0}
+.perfwin .perfgrid .tblwrap{flex:1;max-height:none;min-height:0;overflow:auto}
+@media (max-width:800px){.perfgrid > div:last-child{contain:none}.perfwin .perfgrid .tblwrap{max-height:14rem}}
+/* Model ranking: 5 versions visible at most, the rest scrolls (the header stays) */
+.tblwrap.scroll5.rank5{max-height:14.8rem}
+.rank5 thead th{position:sticky;top:0;background:var(--card);z-index:1}
+.oldrow .sendbtn{margin-left:auto;text-decoration:none;font:inherit;font-size:.9rem;border:1px solid var(--accent);color:var(--title);border-radius:.6rem;padding:.25rem .9rem;white-space:nowrap}
+.oldrow section:first-child .cardhead{display:flex;align-items:center;gap:1rem}
+/* "Updated ..." always at the bottom of its card */
+.oldrow > section:first-child{display:flex;flex-direction:column}
+.oldrow > section:first-child .src{margin-top:auto;padding-top:.6rem}
+/* Models available: 4 models visible at most, the rest scrolls (the header stays) */
+.tblwrap.scroll5.rank4{max-height:12.4rem}
+.rank4 thead th{position:sticky;top:0;background:var(--card);z-index:1}
+/* Admin log */
+.logfilters{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:flex-end}
+.tblwrap.logtall{max-height:calc(100vh - 11rem);min-height:18rem}
+.logtall thead th{position:sticky;top:0;background:var(--card);z-index:1}
+.riskdot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;background:#e0832f;margin-right:.5rem}
+/* the window of a sample (Samples to review) */
+.samplewin{width:min(78rem,100%)}
+.samplewin .bigimg{max-height:68vh;object-fit:contain}
+.samplewin .samplegrid{grid-template-columns:minmax(0,2fr) minmax(16rem,1fr)}
+@media (max-width:900px){.samplewin .samplegrid{grid-template-columns:minmax(0,1fr)}}
+/* the window of an alert photo (Hazard & reports) */
+.photowin{width:min(78rem,100%)}
+.photowin .bigimg{max-height:68vh;object-fit:contain}
+.photowin .samplegrid{grid-template-columns:minmax(0,2fr) minmax(16rem,1fr)}
+@media (max-width:900px){.photowin .samplegrid{grid-template-columns:minmax(0,1fr)}}
+.retform{margin:.6rem 0 0}
+.retform .linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--title);text-decoration:underline;cursor:pointer}
+#jobs .jobsnote{margin:.6rem 0 0}
+/* "Approve anyway": the reason on a full-width row; below it the password beside the button */
+.runwin .expbar button.secondary{flex:0 0 auto;width:auto;white-space:nowrap;font:inherit;padding:.5rem .7rem;border-radius:.7rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer}
+.runwin .retrain{margin:.8rem 0 0}
+.runwin .anyway{display:flex;flex-direction:column;gap:.5rem;margin-top:.8rem}
+.runwin .anyway input[name=reason]{width:100%;box-sizing:border-box;font:inherit;padding:.4rem .7rem;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text);color-scheme:dark}
+.runwin .anyway .expbar{margin-top:0}
+.runwin .anyway .expbar input[type=password]{flex:1 1 auto;width:auto}
+
+/* Users page: the table takes 2/3 and "Create an admin" 1/3; the login name and the role side by side */
+.cols.cols23{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.namerole{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:end}
+.namerole label{display:block;margin-bottom:.4rem}
+.namerole input{width:100%;box-sizing:border-box}
+.namerole select{width:auto;min-width:7rem}
+.namerole input,.namerole select{height:2.5rem;box-sizing:border-box;margin-top:0}
+@media (max-width:1000px){.cols.cols23{grid-template-columns:minmax(0,1fr)}}
+.actions.actions-right{justify-content:flex-end}
+/* Users page: the table fills the height of the "Create an admin" card (contain:size: it takes the neighbour's height); room for 5 users at least, then it scrolls */
+.cols23>.formcard:first-child form{max-width:none;width:100%;display:flex;flex-direction:column;min-height:0}
+.cols23>.formcard:first-child .tblwrap{width:100%;flex:1;min-height:15rem;max-height:none;contain:size;overflow-y:auto}
+@media (max-width:1000px){.cols23>.formcard:first-child .tblwrap{contain:none;max-height:18rem}}
+/* windows of the Users page (Revoke, Restore, Reset password): the fields one under the other, like the cards */
+.winform{display:flex;flex-direction:column;gap:.35rem;max-width:26rem}
+.winform label{color:var(--muted);font-size:.9rem;margin-top:.7rem}
+.winform input{font:inherit;padding:.55rem .7rem;border-radius:.7rem;border:1px solid var(--line);background:var(--bg);color:var(--text);height:2.5rem;box-sizing:border-box;width:100%}
+.winform input:focus-visible{outline:2px solid var(--accent)}
+.winform .primary{margin-top:1.2rem;align-self:flex-start;font:inherit;padding:.5rem 1.2rem;border-radius:.7rem;border:0;background:var(--accent);color:#04202a;font-weight:700;cursor:pointer}
+.logwin.narrowwin{max-width:28rem;margin-inline:auto}
+.winform{max-width:none}
+.winform .primary{align-self:flex-end}
+.cols23 .cardhead{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.token{word-break:break-all;margin:.2rem 0 .8rem}.token code{color:var(--title);background:var(--bg);padding:.4rem .6rem;border-radius:.5rem;display:block}
+.tokenbox{margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.tokenbox .okmsg{flex:1 0 100%;margin:0}
+.tokenbox code{flex:1;min-width:0;word-break:break-all;color:var(--title);background:var(--bg);padding:.6rem .8rem;border-radius:.6rem;user-select:all}
+.tokenbox .addbtn{flex:none;font:inherit;padding:.4rem 1rem;border-radius:.7rem;border:1px solid var(--accent);background:transparent;color:var(--title);cursor:pointer}
+#n-temp-box{display:flex;flex-direction:column;gap:.35rem}
+#n-temp-box input{width:100%;box-sizing:border-box}
+#n-temp-box[hidden]{display:none}
+/* Users page: the "Create" card has a fixed height (it does not grow when the token appears) and its button sits at the bottom */
+.cols23>.formcard:last-child{min-height:27rem}
+.cols23>.formcard:last-child form{display:flex;flex-direction:column}
+.cols23>.formcard:last-child .actions{margin-top:auto}
+.tokenbox code{font-size:.8rem;padding:.55rem .6rem}
+/* dashboard lists of stations: all of them, 5 rows visible, then a scroll */
+.list.scrolllist{max-height:11.7rem;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a4d78 transparent;color-scheme:dark}
+.samfixed{margin:.2rem 0}
+.samlog{margin:.4rem 0 .8rem;padding:.6rem .8rem;background:var(--bg);border-radius:.6rem;font-size:.78rem;color:var(--muted);white-space:pre-wrap;word-break:break-all;max-height:9rem;overflow:auto}
+.ring.incvat{stroke:var(--accent)}
+.sw.incvat{background:var(--accent)}
+.donutwrap:has(.ring.incvat:hover) .tip-incvat,.donutwrap:has(.ring.incvat:focus) .tip-incvat{display:block}
+/* notifications: the bell in the top bar and its window */
+.bell{position:relative;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:.8rem;padding:.35rem .55rem;cursor:pointer;display:inline-flex;align-items:center}
+.bell:hover{color:var(--title);border-color:var(--accent)}
+.bell .count{position:absolute;top:-6px;right:-6px;min-width:1.2rem;height:1.2rem;border-radius:.6rem;background:var(--bad);color:#1a0d00;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 .25rem}
+.notifmenu{position:relative;display:inline-block}
+.notifpanel{position:absolute;right:0;top:calc(100% + 10px);width:min(26rem,92vw);z-index:80}
+.notifpanel:empty{display:none}
+.notifinner{position:relative;background:var(--card);border:1px solid var(--line);border-radius:1.1rem;padding:.9rem 1rem;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.notifinner::before{content:"";position:absolute;top:-7px;right:20px;width:12px;height:12px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.notifhead{color:var(--title);margin-bottom:.4rem}
+.notifread{margin-top:.2rem;background:transparent;border:1px solid var(--accent);color:var(--title);border-radius:.7rem;padding:.35rem .9rem;cursor:pointer;font:inherit}
+.notifs{list-style:none;margin:0 0 .8rem;padding:0}
+.notifs li{padding:.7rem .5rem;border-bottom:1px solid var(--line)}
+.notifs li.unread{border-left:4px solid var(--accent);padding-left:.8rem;background:rgba(0,167,190,.08)}
+.notifgo{margin-left:.6rem;color:#04202a;background:var(--accent);padding:.25rem .8rem;border-radius:.6rem;text-decoration:none;font-weight:700}

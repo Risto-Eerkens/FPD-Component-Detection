@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}FADA - Models{% endblock %}
+{% block main %}
+{% if msg_appr %}<p class="okmsg" role="status">{{ msg_appr }}</p>{% endif %}
+{% if err_appr %}<p class="errmsg" role="alert">{{ err_appr }}</p>{% endif %}
+{% if msg_reg %}<p class="okmsg" role="status">{{ msg_reg }}</p>{% endif %}
+{% if err_reg %}<p class="errmsg" role="alert">{{ err_reg }}</p>{% endif %}
+<div class="modrow">
+<section aria-labelledby="h-mod">
+  <div class="cardhead"><h2 id="h-mod">Models in use</h2></div>
+  {% if not models %}
+  <p class="empty">No station runs a model of the store now.</p>
+  {% else %}
+  <div class="tblwrap scroll5">
+  <table class="tbl">
+    <thead><tr><th>Version</th><th>Model</th><th>mAP50</th><th>Running on</th><th></th></tr></thead>
+    <tbody>
+    {% for m in models %}
+      <tr>
+        <th scope="row">{{ m.version }}</th><td>{{ m.name }}</td>
+        <td>{{ "%.3f"|format(m.map50) if m.map50 is not none else "-" }}</td>
+        <td>{{ m.stations|join(", ") }}</td>
+        <td>{% if m.run %}<a href="#" class="loglink" hx-get="/admin/part/run/{{ m.run }}" hx-target="#logbox" hx-swap="innerHTML">Details</a>{% else %}<span class="muted">-</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  <p class="src">Updated {{ updated }}.</p>
+</section>
+
+<section aria-labelledby="h-runs">
+  <div class="cardhead"><h2 id="h-runs">Training runs</h2></div>
+  {% if not runs %}
+  <p class="empty">No training registered yet.</p>
+  {% else %}
+  <div class="tblwrap scroll5">
+  <table class="tbl">
+    <thead><tr><th>Run</th><th>Model</th><th>mAP50</th><th>Status</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr>
+        <th scope="row">{{ r.id }}{% if r.tag %} {{ r.tag }}{% endif %}</th>
+        <td>{{ sizes[r.size] }}</td>
+        <td>{{ "%.3f"|format(r.metrics.map50) if r.metrics.map50 is not none else "-" }}</td>
+        <td>{% if r.version %}<span class="ord active">approved {{ r.version }}</span>{% if r.deleted %} <span class="muted">weights deleted</span>{% endif %}{% if r.approval_reason %} <span class="muted" title="Approved without the gates: {{ r.approval_reason }}">no gates</span>{% endif %}{% else %}<span class="ord pending">not approved</span>{% endif %}</td>
+        <td><a href="#" class="loglink" hx-get="/admin/part/run/{{ r.id }}" hx-target="#logbox" hx-swap="innerHTML">Performance</a>
+          &middot; <a href="#" class="loglink" hx-get="/admin/part/runlog/{{ r.id }}" hx-target="#logbox" hx-swap="innerHTML">Log</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  <p class="src">Updated {{ updated }}.</p>
+</section>
+
+</div>
+
+<section aria-labelledby="h-rank">
+  <div class="cardhead"><h2 id="h-rank">Model ranking</h2></div>
+  {% if not rank.top %}
+  <p class="empty">No model has {{ rank.need }} photos with an operator answer yet{% if rank.waiting %} ({{ rank.waiting }} waiting){% endif %}.</p>
+  {% else %}
+  <div class="tblwrap scroll5 rank5">
+  <table class="tbl">
+    <thead><tr><th>#</th><th>Model</th><th>Version</th><th>Photos</th><th>With a report</th><th>Hit rate</th><th>mAP50</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rank.top %}
+      <tr><th scope="row">{{ loop.index }}</th><td>{{ r.label }}</td><td>{{ r.version }}</td><td>{{ r.n }}</td><td>{{ r.bad }}</td><td>{{ r.acc }} %</td>
+        <td>{{ "%.3f"|format(r.map50) if r.map50 is not none else "-" }}</td>
+        <td><a href="#" class="loglink" hx-get="/admin/part/perf/{{ r.version }}" hx-target="#logbox" hx-swap="innerHTML">Details</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  <p class="src">Updated {{ updated }}.</p>
+</section>
+
+{% if cvs %}
+<section aria-labelledby="h-cvs">
+  <div class="cardhead"><h2 id="h-cvs">Cross-validations</h2></div>
+  <div class="tblwrap scroll5">
+  <table class="tbl">
+    <thead><tr><th>Started</th><th>Model</th><th>Folds done</th><th>mAP50 saved</th><th>mAP50 last</th><th>Status</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for c in cvs %}
+      <tr>
+        <th scope="row">{{ c.ts }}</th><td>{{ sizes[c.size] }}</td><td>{{ c.done }} of {{ c.expected }}</td>
+        <td>{{ "%.3f"|format(c.mean_saved) if c.state == "finished" else "-" }}</td><td>{{ "%.3f"|format(c.mean_last) if c.state == "finished" else "-" }}</td><td>{{ c.state }}</td>
+        <td><a href="#" class="loglink" hx-get="/admin/part/cv/{{ c.id }}" hx-target="#logbox" hx-swap="innerHTML">Folds</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="src">Mean mask mAP50 over the folds, shown when every fold finished. Updated {{ updated }}.</p>
+</section>
+{% endif %}
+
+<div class="oldrow">
+<section aria-labelledby="h-old">
+  <div class="cardhead"><h2 id="h-old">Models available</h2><a class="sendbtn" href="/admin/stations#models" title="Choose the station and the model on the Stations page">Send new models</a></div>
+  {% if not avail %}
+  <p class="empty">No model in the store. Approve a training run, or add a model with tools/add_model.py.</p>
+  {% else %}
+  <div class="tblwrap scroll5 rank4">
+  <table class="tbl">
+    <thead><tr><th>Version</th><th>Model</th><th>mAP50</th><th>Last used</th><th>Size</th><th>Delete</th></tr></thead>
+    <tbody>
+    {% for m in avail %}
+      <tr>
+        <th scope="row">{{ m.version }}</th><td>{{ m.name }}</td><td>{{ "%.3f"|format(m.map50) if m.map50 is not none else "-" }}</td><td>{{ m.used_text }}</td><td>{{ (m.bytes / 1048576)|round(1) }} MB</td>
+        <td>{% if m.why_keep %}<span class="muted">{{ m.why_keep }}</span>{% else %}
+          <form method="post" action="/admin/models/delete" class="delform"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ m.version }}"><input type="hidden" name="size" value="{{ m.size_class }}">
+            <label class="sr" for="dl-{{ m.version }}-{{ m.size_class }}">Your password</label><input id="dl-{{ m.version }}-{{ m.size_class }}" name="current" type="password" autocomplete="new-password" placeholder="Your password" required>
+            <button class="secondary">Delete weights</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  <p class="src">Updated {{ updated }}.</p>
+</section>
+<section class="formcard" aria-labelledby="h-log">
+  <h2 id="h-log">Add a training log</h2>
+  <p class="hint">For a training made elsewhere: everything else is read from the log.</p>
+  {% if msg_log %}<p class="okmsg" role="status">{{ msg_log }}</p>{% endif %}
+  {% if err_log %}<p class="errmsg" role="alert">{{ err_log }}</p>{% endif %}
+  <form method="post" action="/admin/models/log" enctype="multipart/form-data" id="logform" class="regform logform">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grid2">
+      <div><label for="lg-file">Log</label><input id="lg-file" name="log" type="file" accept=".txt,.log" required></div>
+      <div><label for="lg-tag">Name</label><input id="lg-tag" name="tag" maxlength="60" value="{{ form_log.tag }}" placeholder="for example control" required></div>
+      <div><label for="lg-val">Validation set</label><input id="lg-val" name="val_set" maxlength="60" value="{{ form_log.val_set or val_default }}" placeholder="optional"></div>
+      <div><label for="lg-w">Weights</label><input id="lg-w" name="weights" type="file" accept=".pt" title="best.pt, optional"></div>
+    </div>
+    <div class="actions logact"><button class="primary">Add training</button></div>
+  </form>
+</section>
+</div>
+
+<div class="logmodal" id="logmodal"><div class="modal-bg" hx-get="/admin/part/run/0" hx-target="#logbox" hx-swap="innerHTML"></div><div id="logbox"></div></div>
+{% endblock %}

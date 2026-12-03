@@ -1,10 +1,6 @@
 # System Architecture Diagram
 
-**Canva design:** [FPD Recycling – System Architecture](https://www.canva.com/d/2bCQI6ObylPIsVU)
-
-**Editable Canva link:** [Open the design in Canva](https://www.canva.com/d/YOPbnFoaD1xf8Wy)
-
-The one-page architecture diagram presents the detection pipeline, human review loop and planned system integrations. The editable diagram is maintained in Canva. The flowcharts below provide a GitHub-readable overview of the main processing stages.
+The flowcharts below present the detection pipeline, the human review loop and the planned system integrations.
 
 ## Main workflow
 
@@ -23,17 +19,21 @@ flowchart LR
 flowchart LR
     A["Output"] --> B["Review interface<br/>Engineer corrections"]
     B --> C["Add to dataset"]
-    C --> D["Weekly retraining"]
+    C --> D["Retraining on the central server"]
     D --> E["New weights"]
     E --> F["Inference model"]
 ```
 
-## Planned future integrations
+## Central server
+
+Administration site, sample review, training on its GPU and model distribution. Inference runs on each station.
+
+## Work area
+
+Optional: ArUco table markers or a fixed rectangle (not validated on a real work station).
+
+## Planned future integration
 
 - **Hand-eye calibration:** Align robot and camera coordinate systems.
-- **Table detection:** ArUco markers or a RealSense depth plane.
-- **Central GPU server:** Shared inference compute.
 
 **Legend:** The diagram separates the core processing pipeline from later integration stages.
-
-> The Canva diagram and the GitHub flowcharts document the same system architecture.

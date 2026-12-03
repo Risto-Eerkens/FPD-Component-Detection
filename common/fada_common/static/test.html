@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FADA - Operator test page</title>
+<style>
+/* same look as the admin pages (admin.css): colours, font, rounded cards, top bar with the INESC TEC logo */
+[hidden] { display:none !important; }
+:root { --bg:#09182f; --card:#0f2543; --text:#ffffff; --muted:#adc6d7; --line:#1c3a5e; --accent:#00a7be; --title:#6acfe4; --bad:#ff9d6b; --badbg:rgba(213,94,0,.16); --warn:#ffcc66; --warnbg:rgba(255,204,102,.12); --ok:#2fd1a0; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 "Helvetica Neue",Helvetica,Arial,"Liberation Sans",sans-serif; border-left:.6rem solid var(--accent); }
+header.top { position:sticky; top:0; z-index:30; background:var(--bg); border-bottom:1px solid var(--line); height:3.6rem; padding:0 1rem; display:flex; gap:1rem; align-items:center; }
+header.top b { font-size:1rem; }
+header.top .sep { color:#6b7280; }
+header.top h1 { margin:0; font-size:1.2rem; font-weight:700; padding-bottom:.15rem; border-bottom:3px solid var(--accent); }
+header.top .logo { margin-left:auto; height:1.7rem; width:auto; }
+@media (max-width:480px) { header.top .logo { display:none; } }
+main { max-width:1100px; margin:0 auto; padding:16px; }
+h2 { font-size:1.2rem; font-weight:700; color:var(--title); margin:0 0 12px; }
+.sub { color:var(--muted); margin:0 0 16px; }
+.card { background:var(--card); border:0; border-radius:1.6rem; padding:1.1rem 1.4rem; margin-bottom:14px; }
+.row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+input, select, textarea, button { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:.7rem; padding:.5rem .7rem; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline:2px solid var(--accent); }
+button { cursor:pointer; background:var(--accent); color:#04202a; border-color:var(--accent); font-weight:700; padding:.5rem 1.2rem; }
+button.secondary { background:transparent; color:var(--title); border-color:var(--accent); font-weight:400; }
+button:disabled { opacity:.5; cursor:default; }
+.banner { border-radius:1rem; padding:12px 14px; margin-bottom:14px; border:1px solid; }
+.bad { background:var(--badbg); color:var(--bad); border-color:var(--bad); }
+.warn { background:var(--warnbg); color:var(--warn); border-color:var(--warn); }
+.banner b { display:block; font-size:16px; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:14px; }
+@media (max-width:820px) { .grid { grid-template-columns:1fr; } }
+canvas { max-width:100%; height:auto; border:1px solid var(--line); border-radius:.7rem; display:block; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); }
+tr.sel { background:color-mix(in srgb, var(--accent) 22%, transparent); }
+tr.obj { cursor:pointer; }
+.chip { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
+.muted { color:var(--muted); }
+.pill { font-size:12px; padding:1px 7px; border-radius:10px; border:1px solid var(--warn); color:var(--warn); }
+pre { overflow:auto; max-height:320px; font-size:12px; background:var(--bg); padding:10px; border-radius:.7rem; }
+code { color:var(--title); }
+summary { cursor:pointer; color:var(--title); }
+.status { font-size:13px; }
+.status .on { color:var(--ok); } .status .off { color:var(--bad); }
+</style>
+</head>
+<body>
+<header class="top"><b>FADA</b><span class="sep" aria-hidden="true">/</span><h1>Operator test page</h1><img class="logo" src="/test/logo.png" alt="INESC TEC" height="28"></header>
+<main>
+<p class="sub">Development tool, not the operator client. It only calls the API (<code>/v1/...</code>). Any error means NOT SAFE: the arm does not act.</p>
+
+<div class="card">
+  <h2>1. Connection</h2>
+  <div class="row">
+    <label>Station token <input id="token" type="password" size="44" placeholder="paste the token"></label>
+    <button id="btnHealth" class="secondary">Check health</button>
+    <span id="health" class="status muted">not checked</span>
+  </div>
+</div>
+
+<div class="card" id="camCard">
+  <h2>2. Camera</h2>
+  <div style="position:relative">
+    <img id="preview" alt="live view" style="width:100%;max-height:70vh;object-fit:contain;border-radius:6px;background:#000;min-height:200px;display:block">
+    <div id="camStatus" style="position:absolute;left:10px;bottom:10px;right:10px;padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font-size:15px">press Check health (or paste the token) to start the live view</div>
+  </div>
+  <div id="handsWarn" class="banner warn" style="margin:10px 0 0" hidden><b>Take your hands away from the camera view</b>The photo is taken when no hands are in the work area.</div>
+  <div class="row" style="margin-top:12px">
+    <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="auto" checked> Automatic capture (photo when the hands have left)</label>
+    <label>Model <select id="model"><option>auto</option><option>s</option><option>x</option></select></label>
+    <label>conf (empty = server default) <input id="conf" type="number" step="0.05" min="0.01" max="1" style="width:90px"></label>
+    <button id="btnCapture">Capture now</button>
+  </div>
+  <p id="camErr" class="muted" style="margin:8px 0 0;font-size:13px"></p>
+  <p class="muted" style="margin:6px 0 0;font-size:13px">The live view is only video: nothing is analysed or stored until the photo is taken. The hand gate is a privacy layer, not a safety function (D24).</p>
+  <details style="margin-top:12px"><summary>Upload a photo instead (tests, no camera needed)</summary>
+    <div class="row" style="margin-top:10px">
+      <label>Colour photo <input id="image" type="file" accept="image/*"></label>
+      <label>Depth (optional: 16-bit PNG in mm, or RealSense .ply) <input id="depth" type="file" accept=".png,.ply"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>fx <input id="fx" type="number" step="any" style="width:80px"></label>
+      <label>fy <input id="fy" type="number" step="any" style="width:80px"></label>
+      <label>cx <input id="cx" type="number" step="any" style="width:80px"></label>
+      <label>cy <input id="cy" type="number" step="any" style="width:80px"></label>
+      <button id="btnUpload" class="secondary">Detect uploaded photo</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">fx, fy, cx, cy are optional for 640x480 and 1280x720 images with a PNG depth (server defaults, warning <code>default_intrinsics</code>) and unused for .ply. Model and conf are the ones above.</p>
+  </details>
+</div>
+
+<div id="error" class="banner bad" hidden></div>
+<div id="hazard" class="banner bad" hidden></div>
+
+<div id="result" hidden>
+  <div class="grid">
+    <div class="card"><h2>Image</h2><div id="backRow" class="row" style="margin-bottom:10px" hidden><button id="btnBack" class="secondary">Back to live view (discard)</button></div><canvas id="canvas"></canvas><p class="muted" style="font-size:12px;margin:8px 0 0">Dashed outline = flagged for review (confidence below the review threshold). Click a row to highlight.</p></div>
+    <div>
+      <div class="card"><h2>Answer</h2><div id="meta"></div><div id="warnings"></div></div>
+      <div class="card"><h2>Report a problem</h2>
+        <div class="row">
+          <label>Type <select id="rtype"><option>lamp_not_detected</option><option>wrong_class</option><option>wrong_pose</option><option>other</option></select></label>
+          <label>Note <input id="rnote" maxlength="500" size="22"></label>
+          <button id="btnReport" class="secondary">Send</button>
+        </div>
+        <div id="reportOut" class="muted" style="margin-top:8px;font-size:13px"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card"><h2>Confirm and send for review (Add to dataset, D9)</h2>
+    <p class="muted" style="margin:0 0 8px;font-size:13px">Saves the ORIGINAL photo, the ticked objects as YOLO labels and a metadata row as <b>pending</b> for the engineer. Tick the objects you checked and found correct (untick wrong ones; objects missing from the list cannot be added here). A station sends it after POST /v1/display/complete; the central server gives the display number.</p>
+    <div class="row">
+      <button id="btnAdd" class="secondary">Confirm and send for review</button>
+    </div>
+    <pre id="addOut" class="muted" style="margin:8px 0 0;font-size:12px;white-space:pre-wrap"></pre>
+  </div>
+  <div class="card"><h2>Objects</h2><div style="overflow:auto"><table id="objs"></table></div></div>
+  <div class="card"><details><summary>Raw JSON</summary><pre id="raw"></pre></details></div>
+</div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let last = null, img = null, selected = null, camera = null, sentFiles = {}, previewOn = false;
+
+try { $("token").value = localStorage.getItem("fpd_token") || ""; } catch (e) {}
+$("token").addEventListener("change", () => { try { localStorage.setItem("fpd_token", $("token").value); } catch (e) {} $("btnHealth").click(); });
+window.addEventListener("load", () => { if ($("token").value.trim()) $("btnHealth").click(); });
+
+function color(name) { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 75% 50%)`; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function headers() { return { "Authorization": "Bearer " + $("token").value.trim() }; }
+
+async function call(path, opts) {
+  opts.headers = Object.assign(headers(), opts.headers || {});
+  const r = await fetch(path, opts);
+  let body = null;
+  try { body = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    const d = body && (body.error ? body : body.detail) || {};
+    const err = new Error(d.message || ("HTTP " + r.status)); err.code = d.error || ("HTTP_" + r.status); throw err;
+  }
+  return body;
+}
+
+function showError(e) {
+  const box = $("error"); box.hidden = false;
+  box.innerHTML = `<b>${esc(e.code || "ERROR")}</b>${esc(e.message)}<br><b style="font-size:14px">NOT SAFE: the arm does not act.</b>`;
+}
+
+$("btnHealth").onclick = async () => {
+  $("error").hidden = true;
+  try {
+    const h = await call("/v1/health", {});
+    const m = Object.entries(h.models).map(([k, v]) => `${k}: <span class="${v.available ? "on" : "off"}">${v.available ? "available" : "unavailable"}</span>${v.estimated_s_per_photo ? ` (start-up ~${v.estimated_s_per_photo.toFixed(2)} s${v.recent_s_per_photo ? `, recent ~${v.recent_s_per_photo.toFixed(2)} s` : ""})` : ""}`).join(" | ");
+    updateHealthCfg(h);
+    if (h.camera.present) previewLoop(); else { stopPreview(); setStatus("No camera: " + h.camera.reason + ". Use 'Upload a photo instead' below."); }
+    $("health").innerHTML = `<span class="on">${esc(h.status)}</span> | modes: ${h.modes.join(", ")} | camera: <span class="${h.camera.present ? "on" : "off"}">${h.camera.present ? "present" : "none"}</span> (${esc(h.camera.type)}: ${esc(h.camera.reason)}) | ${m}${h.warnings.length ? " | warnings: " + esc(h.warnings.join(", ")) : ""}`;
+  } catch (e) { $("health").textContent = "failed"; showError(e); }
+};
+
+// ---- Operator's camera
+const CFG = { no_hands_s: 1, warn_hands_s: 4, still_diff: 4 };
+let handsSince = null, noHandsSince = null, armed = false, prevGray = null, handsAvail = true, capturing = false;
+const setStatus = t => { $("camStatus").textContent = t; };
+
+function updateHealthCfg(h) {
+  camera = h.camera; Object.assign(CFG, camera.auto_capture || {}); handsAvail = !!camera.hands_detector;
+}
+
+async function gray(blob) {   // 64x48 grey copy, to see whether the image is still
+  const bmp = await createImageBitmap(blob), c = document.createElement("canvas"); c.width = 64; c.height = 48;
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(bmp, 0, 0, 64, 48); bmp.close();
+  const d = x.getImageData(0, 0, 64, 48).data, g = new Float32Array(64 * 48);
+  for (let i = 0; i < g.length; i++) g[i] = 0.3 * d[4 * i] + 0.59 * d[4 * i + 1] + 0.11 * d[4 * i + 2];
+  return g;
+}
+
+async function previewLoop() {
+  if (previewOn) return;
+  previewOn = true; handsSince = noHandsSince = null; armed = false; prevGray = null;
+  $("camErr").textContent = ""; $("handsWarn").hidden = true;
+  while (previewOn) {
+    const t0 = performance.now();
+    try {
+      const r = await fetch("/v1/camera/frame", { headers: headers() });
+      if (!r.ok) { let m = "HTTP " + r.status; try { const j = await r.json(); m = j.error + ": " + j.message; } catch (e) {} throw new Error(m); }
+      const hands = r.headers.get("X-Hands-Present"), blob = await r.blob();
+      if (!previewOn) break;   // a capture started while this frame was on its way
+      const u = URL.createObjectURL(blob), old = $("preview").src;
+      $("preview").src = u; if (old.startsWith("blob:")) URL.revokeObjectURL(old);
+      $("camErr").textContent = "";
+      const g = await gray(blob);
+      let diff = prevGray ? g.reduce((a, v, i) => a + Math.abs(v - prevGray[i]), 0) / g.length : 255; prevGray = g;
+      await onFrame(hands, diff <= CFG.still_diff);
+    } catch (e) { $("camErr").textContent = e.message + " (retrying)"; setStatus("No image from the camera"); await new Promise(r => setTimeout(r, 1000)); }
+    await new Promise(r => setTimeout(r, Math.max(1, 1000 / 24 - (performance.now() - t0))));   // live view capped at 24 frames per second (less if the API is slower)
+  }
+}
+function stopPreview() { previewOn = false; }
+
+async function onFrame(hands, still) {
+  const now = performance.now(), auto = $("auto").checked;
+  if (hands === "unknown") { $("handsWarn").hidden = true; setStatus(auto ? "Hand detector not available: automatic capture is off, use Capture now" : "Live view"); return; }
+  if (hands === "true") {
+    noHandsSince = null; armed = true; handsSince = handsSince ?? now;
+    const t = (now - handsSince) / 1000;
+    $("handsWarn").hidden = !(auto && t >= CFG.warn_hands_s);
+    setStatus(auto ? `Hands in view (${t.toFixed(0)} s). Take them away to capture the photo.` : "Hands in view");
+    return;
+  }
+  handsSince = null; $("handsWarn").hidden = true; noHandsSince = noHandsSince ?? now;
+  const t = (now - noHandsSince) / 1000;
+  if (!auto) { setStatus("No hands in view. Automatic capture is off: use Capture now."); return; }
+  if (!armed) { setStatus("Ready. Place the parts, then take your hands away: the photo is taken by itself."); return; }
+  if (t < CFG.no_hands_s) { setStatus(`No hands. Photo in ${(CFG.no_hands_s - t).toFixed(1)} s...`); return; }
+  if (!still) { setStatus("Waiting for the image to be still..."); return; }
+  setStatus("Capturing..."); await capture(true);
+}
+
+async function capture(fromAuto) { await runDetect(true); }
+
+$("btnBack").onclick = () => { $("result").hidden = true; $("hazard").hidden = true; $("error").hidden = true; previewLoop(); };
+$("btnCapture").onclick = () => runDetect(true);
+$("btnUpload").onclick = () => runDetect(false);
+
+async function runDetect(cam) {
+  if (capturing) return;
+  capturing = true;
+  $("error").hidden = true; $("hazard").hidden = true; $("reportOut").textContent = ""; $("addOut").textContent = "";
+  const f = $("image").files[0];
+  if (!cam && !f) { showError({ code: "INVALID_INPUT", message: "choose a colour photo first (Upload a photo instead)" }); capturing = false; return; }
+  const fd = new FormData();
+  fd.append("model", $("model").value);
+  if ($("conf").value) fd.append("conf", $("conf").value);
+  if (cam) fd.append("source", "camera");
+  else {
+    fd.append("image", f);
+    const d = $("depth").files[0]; if (d) fd.append("depth", d);
+    for (const k of ["fx", "fy", "cx", "cy"]) if ($(k).value) fd.append(k, $(k).value);
+  }
+  const btn = cam ? $("btnCapture") : $("btnUpload"); btn.disabled = true;
+  if (cam) { stopPreview(); $("handsWarn").hidden = true; setStatus("Capturing and analysing..."); }
+  try {
+    const res = await call("/v1/detect", { method: "POST", body: fd });
+    last = res; selected = null;
+    sentFiles = cam ? {} : { image: f, depth: $("depth").files[0] || null };
+    img = cam ? await loadImageUrl("/test/trace/" + res.request_id + "/image") : await loadImage(f);
+    render();
+    if (cam) setStatus("Photo taken. Check the parts below, then confirm or go back to the live view.");
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { $("result").hidden = true; showError(e); if (cam) previewLoop(); }
+  finally { btn.disabled = false; capturing = false; }
+}
+
+async function fetchBlob(path) {
+  const r = await fetch(path, { headers: headers() });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.blob();
+}
+async function loadImageUrl(path) { return loadImage(await fetchBlob(path)); }
+
+$("btnAdd").onclick = async () => {
+  const out = $("addOut"); out.textContent = "";
+  if (!last) return;
+  try {
+    const ids = [...document.querySelectorAll("input.inc:checked")].map(x => +x.dataset.id);
+    const labels = last.objects.filter(o => ids.includes(o.id)).map(o => ({ class: o.class, polygon: o.polygon }));
+    const fd = new FormData();
+    const cam = last.mode.startsWith("camera");
+    fd.append("image", cam ? await fetchBlob("/test/trace/" + last.request_id + "/image") : sentFiles.image, "photo.png");
+    const dep = cam ? (last.mode === "camera_3d" ? await fetchBlob("/test/trace/" + last.request_id + "/depth") : null) : (sentFiles.depth && !sentFiles.depth.name.toLowerCase().endsWith(".ply") ? sentFiles.depth : null);
+    if (dep) fd.append("depth", dep, "depth.png");
+    fd.append("labels", JSON.stringify(labels)); fd.append("request_id", last.request_id);
+    const r = await call("/v1/dataset/add", { method: "POST", body: fd });
+    out.textContent = `Saved: ${JSON.stringify(r, null, 1)}`;
+  } catch (e) { out.textContent = `${e.code || "ERROR"}: ${e.message}`; }
+};
+
+function loadImage(file) {   // a File or a Blob
+  return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+}
+
+function render() {
+  $("result").hidden = false; $("backRow").hidden = !last.mode.startsWith("camera");
+  const r = last;
+  $("meta").innerHTML = `<table><tr><td>request_id</td><td>${esc(r.request_id)}</td></tr><tr><td>mode</td><td>${esc(r.mode)}</td></tr>
+    <tr><td>model</td><td>${esc(r.model.name)} (${esc(r.model.size)}) ${esc(r.model.version)}</td></tr>
+    <tr><td>timing</td><td>inference ${r.timing_ms.inference} ms${r.timing_ms.pose != null ? ", pose " + r.timing_ms.pose + " ms" : ""}, total ${r.timing_ms.total} ms</td></tr>
+    <tr><td>objects</td><td>${r.objects.length} (${r.objects.filter(o => o.review).length} to review)</td></tr></table>`;
+  $("warnings").innerHTML = r.warnings.length ? `<div class="banner warn" style="margin:10px 0 0"><b style="font-size:14px">Warnings</b>${r.warnings.map(esc).join(", ")}</div>` : "";
+  const hz = $("hazard");
+  if (r.hazard && r.hazard.present) {
+    hz.hidden = false;
+    hz.innerHTML = `<b>HAZARD: ${esc(r.hazard.message)}</b>${esc(r.hazard.classes.join(", "))} (${r.hazard.count} detection${r.hazard.count === 1 ? "" : "s"}). The arm stays stopped until the operator answers.
+      <div class="actions">
+        <button data-d="confirmed">Confirmed</button>
+        <button data-d="confirmed_not_accessible" class="secondary">Confirmed, not accessible yet</button>
+        <button data-d="false_alarm" class="secondary">False alarm</button>
+      </div><div id="decisionOut" style="margin-top:8px;font-size:13px"></div>`;
+    hz.querySelectorAll("button").forEach(b => b.onclick = () => decide(b.dataset.d));
+  }
+  const rows = r.objects.map(o => {
+    const p = o.pose;
+    const pose = p ? (p.centroid_m ? `centroid ${p.centroid_m.map(v => v.toFixed(3)).join(", ")} m<br>size ${(p.size_m || []).map(v => v.toFixed(3)).join(" x ")} m<br>` : "") + `${p.valid_points} points, <b>${esc(p.quality)}</b>` : '<span class="muted">-</span>';
+    return `<tr class="obj" data-id="${o.id}"><td><input type="checkbox" class="inc" data-id="${o.id}" ${o.review ? "" : "checked"}></td><td>${o.id}</td><td><span class="chip" style="background:${color(o.class)}"></span>${esc(o.class)}</td><td>${o.confidence.toFixed(2)}</td><td>${o.review ? '<span class="pill">review</span>' : ""}</td><td>${pose}</td></tr>`;
+  }).join("");
+  $("objs").innerHTML = `<tr><th>add</th><th>id</th><th>class</th><th>conf</th><th></th><th>pose</th></tr>` + rows;
+  $("objs").querySelectorAll("tr.obj").forEach(tr => tr.onclick = (ev) => { if (ev.target.classList.contains("inc")) return; selected = selected === +tr.dataset.id ? null : +tr.dataset.id; draw(); });
+  $("raw").textContent = JSON.stringify(r, null, 2);
+  draw();
+}
+
+function draw() {
+  const c = $("canvas"), ctx = c.getContext("2d");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  ctx.drawImage(img, 0, 0);
+  const lw = Math.max(2, c.width / 400), fs = Math.max(12, c.width / 55);
+  ctx.font = `bold ${fs}px system-ui`;
+  for (const o of last.objects) {
+    if (!o.polygon || !o.polygon.length) continue;
+    const col = color(o.class), dim = selected !== null && selected !== o.id;
+    ctx.globalAlpha = dim ? 0.25 : 1;
+    ctx.beginPath(); o.polygon.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    ctx.fillStyle = col; ctx.globalAlpha = dim ? 0.05 : 0.25; ctx.fill();
+    ctx.globalAlpha = dim ? 0.3 : 1; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(o.review ? [lw * 3, lw * 2] : []); ctx.stroke();
+    const [x0, y0] = o.polygon[0], t = `${o.id} ${o.class} ${o.confidence.toFixed(2)}`;
+    const w = ctx.measureText(t).width + 8;
+    ctx.fillStyle = col; ctx.fillRect(x0, Math.max(0, y0 - fs - 4), w, fs + 4);
+    ctx.fillStyle = "#fff"; ctx.fillText(t, x0 + 4, Math.max(fs, y0 - 5));
+  }
+  ctx.globalAlpha = 1; ctx.setLineDash([]);
+  document.querySelectorAll("tr.obj").forEach(tr => tr.classList.toggle("sel", +tr.dataset.id === selected));
+}
+
+async function decide(decision) {
+  const out = $("decisionOut");
+  try {
+    const r = await call("/v1/hazard/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: last.request_id, decision }) });
+    out.textContent = `Recorded (decision ${r.decision_id}): ${decision}. The API holds no state: the client or controller decides what happens next.`;
+  } catch (e) { out.textContent = `${e.code}: ${e.message}`; }
+}
+
+$("btnReport").onclick = async () => {
+  if (!last) return;
+  try {
+    const r = await call("/v1/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: last.request_id, type: $("rtype").value, note: $("rnote").value || null }) });
+    $("reportOut").textContent = `Recorded (report ${r.report_id})${r.engineer_notified ? ", engineer to be notified" : ""}.`;
+  } catch (e) { $("reportOut").textContent = `${e.code}: ${e.message}`; }
+};
+</script>
+</body>
+</html>

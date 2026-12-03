@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · FADA{% endblock %}
+{% block main %}
+{% macro period(id) %}<select id="{{ id }}" name="range" class="sel" aria-label="Period">{% for key, (label, unit, n) in ranges.items() %}<option value="{{ key }}"{% if key == rng %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endmacro %}
+<div class="row">
+<section aria-labelledby="h-prod">
+  <div class="cardhead"><h2 id="h-prod"><a class="titlelink" href="/admin/stations" title="Open the Stations page">Displays disassembled per station</a></h2>{{ period("range-prod") }}</div>
+  <div id="prod" hx-get="/admin/part/productivity" hx-trigger="every 30s, change from:#range-prod" hx-include="#range-prod" hx-swap="innerHTML">
+    {% include "_productivity.html" %}
+  </div>
+</section>
+
+<section aria-labelledby="h-err">
+  <div class="cardhead"><h2 id="h-err"><a class="titlelink" href="/admin/hazards" title="Open the Hazard &amp; reports page">Errors reported</a></h2>{{ period("range-err") }}</div>
+  <div id="err" hx-get="/admin/part/errors" hx-trigger="every 30s, change from:#range-err" hx-include="#range-err" hx-swap="innerHTML">
+    {% include "_errors.html" %}
+  </div>
+</section>
+</div>
+
+<div class="row3">
+<section aria-labelledby="h-stn">
+  <h2 id="h-stn"><a class="titlelink" href="/admin/stations" title="Open the Stations page">Stations</a></h2>
+  <div id="stn" hx-get="/admin/part/stations" hx-trigger="every 30s" hx-swap="innerHTML">
+    {% include "_stations.html" %}
+  </div>
+</section>
+
+<section aria-labelledby="h-mdl">
+  <h2 id="h-mdl"><a class="titlelink" href="/admin/models" title="Open the Models page">Models running</a></h2>
+  <div id="mdl" hx-get="/admin/part/models" hx-trigger="every 30s" hx-swap="innerHTML">
+    {% include "_models.html" %}
+  </div>
+</section>
+
+<section aria-labelledby="h-top">
+  <h2 id="h-top"><a class="titlelink" href="/admin/models" title="Open the Models page">Top models running</a></h2>
+  <div id="top" hx-get="/admin/part/topmodels" hx-trigger="every 60s" hx-swap="innerHTML">
+    {% include "_topmodels.html" %}
+  </div>
+</section>
+</div>
+
+<div class="row4">
+<section aria-labelledby="h-rev">
+  <h2 id="h-rev"><a class="titlelink" href="/admin/samples" title="Open the Samples to review page">Samples to review</a></h2>
+  <div id="rev" hx-get="/admin/part/review" hx-trigger="every 30s" hx-swap="innerHTML">
+    {% include "_review.html" %}
+  </div>
+</section>
+
+<section aria-labelledby="h-que">
+  <h2 id="h-que"><a class="titlelink" href="/admin/training" title="Open the Training page">Models pending training</a></h2>
+  <div id="que" hx-get="/admin/part/queue" hx-trigger="every 60s" hx-swap="innerHTML">
+    {% include "_queue.html" %}
+  </div>
+</section>
+</div>
+{% endblock %}

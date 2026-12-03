@@ -1,0 +1,10 @@
+<div class="logwin" role="dialog" aria-modal="true" aria-labelledby="h-rlog">
+  <div class="logbar">
+    <b id="h-rlog">Log of run {{ r.id }}{% if r.tag %} - {{ r.tag }}{% endif %}</b>
+    <button type="button" class="logclose" hx-get="/admin/part/run/{{ r.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Back to the performance">Back</button>
+    <button type="button" class="logclose" hx-get="/admin/part/run/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="shell" tabindex="0" aria-label="Training log"><div class="shelltext">{% for l in lines %}{{ l }}
+{% else %}{% if has_log %}(the log file is gone or empty){% else %}This run was registered by hand: it has no log.{% endif %}
+{% endfor %}</div></div>
+</div>

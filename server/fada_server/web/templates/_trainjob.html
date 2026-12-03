@@ -1,0 +1,28 @@
+<div class="logwin jobwin" role="dialog" aria-modal="true" aria-labelledby="h-job"{% if j.status in ("running", "scheduled", "queued") %} hx-get="/admin/part/trainjob/{{ j.id }}" hx-trigger="every 5s" hx-target="#logbox" hx-swap="innerHTML"{% endif %}>
+  <div class="logbar">
+    <b id="h-job">Training {{ j.id }}</b>
+    <span class="muted">{{ "yolo26" ~ j.size ~ "-seg" }} &middot; {{ j.status }}{% if j.status == "running" and j.progress %}: epoch {{ j.progress.epoch }} of {{ j.progress.total }}{% endif %}</span>
+    <button type="button" class="logclose" hx-get="/admin/part/trainlog/0" hx-target="#logbox" hx-swap="innerHTML" title="Close">Close</button>
+  </div>
+  <div class="jobbody">
+    {% if phrase %}<p class="jobtime">{{ phrase }}</p>{% endif %}
+    <dl class="facts">
+      <dt>Train</dt><dd>{{ roles.train|join(", ") or "-" }}</dd>
+      <dt>Validation</dt><dd>{{ roles.validation|join(", ") or "-" }}</dd>
+      <dt>Test</dt><dd>{{ roles.test|join(", ") or "-" }}</dd>
+      {% if added %}<dt>New photos</dt><dd>{{ added }} from the review</dd>{% endif %}
+      <dt>GPU</dt><dd>{{ gpu or "-" }}</dd>
+      <dt>Parameters</dt><dd>epochs {{ epochs }}, batch {{ batch }}{% if imgsz != 640 %}, image size {{ imgsz }}{% endif %}</dd>
+      {% if j.status == "failed" or j.status == "finished" %}<dt>Result</dt><dd>{{ j.detail[:200] }}</dd>{% endif %}
+    </dl>
+    <div class="actions">
+      <button type="button" class="secondary" hx-get="/admin/part/trainlog/{{ j.id }}" hx-target="#logbox" hx-swap="innerHTML">View log</button>
+      {% if j.status in ("failed", "cancelled") %}
+      <form method="post" action="/admin/training/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="job" value="{{ j.id }}"><button class="primary">Retry</button></form>
+      {% endif %}
+      {% if j.status in ("running", "scheduled", "queued") %}
+      <form method="post" action="/admin/training/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="job" value="{{ j.id }}"><button class="secondary">Cancel training</button></form>
+      {% endif %}
+    </div>
+  </div>
+</div>

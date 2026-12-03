@@ -1,0 +1,2203 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "FPD detection API",
+  "description": "Detections for flat panel display parts. It never commands the robot. Any error means NOT SAFE: the arm does not act.",
+  "version": "v1"
+ },
+ "paths": {
+  "/v1/station/ready": {
+   "post": {
+    "tags": [
+     "station"
+    ],
+    "summary": "Station Ready",
+    "description": "The station says every 30 s that it is alive and whether it is free (no FPD in progress). Also counts as activity (online status of the admin pages).\nThe answer carries the pending model order: a new model when `ready` is true, a roll back at any time. Not needed for detection: a station that never calls this simply never gets a model order.",
+    "operationId": "station_ready_v1_station_ready_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReadyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReadyOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "INVALID_INPUT",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INVALID_INPUT",
+         "message": "model.version is longer than 60 characters"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: unexpected fault"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{\"ready\": true, \"model\": {\"name\": \"yolo26s-seg\", \"version\": \"v3-D1w\"}, \"free_mb\": 20480}' http://localhost:8000/v1/station/ready"
+     }
+    ]
+   }
+  },
+  "/v1/station/command/{command_id}/model": {
+   "get": {
+    "tags": [
+     "station"
+    ],
+    "summary": "Station Model",
+    "description": "Download the model of an order that was handed to this station (status sent or downloading).",
+    "operationId": "station_model_v1_station_command__command_id__model_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "command_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Command Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "the model file (.pt)",
+      "content": {
+       "application/json": {
+        "schema": {}
+       },
+       "application/octet-stream": {}
+      }
+     },
+     "400": {
+      "description": "INVALID_INPUT",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "INVALID_INPUT",
+         "message": "the order is cancelled: no download expected"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "UNAUTHORIZED (the request_id belongs to another station)",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "this order belongs to another station"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    },
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -o model.pt http://localhost:8000/v1/station/command/4/model"
+     }
+    ]
+   }
+  },
+  "/v1/station/command/{command_id}/result": {
+   "post": {
+    "tags": [
+     "station"
+    ],
+    "summary": "Station Result",
+    "description": "The station reports a step of the order: postponed (the operator said No), downloading, active (new model in use) or failed (old model kept, with the reason).",
+    "operationId": "station_result_v1_station_command__command_id__result_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "command_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Command Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResultIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResultOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "INVALID_INPUT",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "INVALID_INPUT",
+         "message": "the order is active: no result expected"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "UNAUTHORIZED (the request_id belongs to another station)",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "this order belongs to another station"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: unexpected fault"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    },
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{\"status\": \"active\"}' http://localhost:8000/v1/station/command/4/result"
+     }
+    ]
+   }
+  },
+  "/v1/health": {
+   "get": {
+    "tags": [
+     "status"
+    ],
+    "summary": "Health",
+    "operationId": "health_v1_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: unexpected fault"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' http://localhost:8000/v1/health"
+     }
+    ]
+   }
+  },
+  "/v1/camera/frame": {
+   "get": {
+    "tags": [
+     "camera"
+    ],
+    "summary": "Camera Frame",
+    "description": "One frame of the camera for the operator's live view (colour only, no detection, nothing is stored). The client asks again and again (a few times\nper second). The header X-Hands-Present (true, false or unknown) says whether a hand is in the work area (D24, privacy layer, not a safety function); the client counts the time. The photo that is analysed is taken by POST /v1/detect with source=camera.",
+    "operationId": "camera_frame_v1_camera_frame_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "hands_every_s",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 5,
+       "minimum": 0,
+       "description": "optional: run the hand detector at most every this many seconds for this request (0 = every frame); default hands.live_interval_s of config.yaml",
+       "title": "Hands Every S"
+      },
+      "description": "optional: run the hand detector at most every this many seconds for this request (0 = every frame); default hands.live_interval_s of config.yaml"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "one JPEG of the live view",
+      "content": {
+       "image/jpeg": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      },
+      "headers": {
+       "X-Hands-Present": {
+        "description": "true / false: a hand is / is not in the work area; unknown: no hand detector (D24, privacy layer, not a safety function)",
+        "schema": {
+         "type": "string",
+         "enum": [
+          "true",
+          "false",
+          "unknown"
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "CAMERA_UNAVAILABLE",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "CAMERA_UNAVAILABLE",
+         "message": "no camera connected"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: unexpected fault"
+        },
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        }
+       }
+      }
+     }
+    },
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -D - -o frame.jpg http://localhost:8000/v1/camera/frame"
+     }
+    ]
+   }
+  },
+  "/v1/detect": {
+   "post": {
+    "tags": [
+     "detection"
+    ],
+    "summary": "Detect",
+    "operationId": "detect_v1_detect_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_detect_v1_detect_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DetectResponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "INVALID_INPUT",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INVALID_INPUT",
+         "message": "model must be auto, s or x"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "MODEL_UNAVAILABLE",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "MODEL_UNAVAILABLE",
+         "message": "model x is not available: estimated 6.9 s per photo, above the 5.5 s limit"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "LIMITS_NOT_DETECTED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "LIMITS_NOT_DETECTED",
+         "message": "the 4 table markers were not all found in the live image"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "CAMERA_UNAVAILABLE",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "CAMERA_UNAVAILABLE",
+         "message": "no camera connected"
+        }
+       }
+      }
+     },
+     "504": {
+      "description": "TIMEOUT",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "TIMEOUT",
+         "message": "the request took longer than 10 s"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: the record could not be written"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -F image=@photo.jpg -F model=auto -F conf=0.5 http://localhost:8000/v1/detect"
+     },
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -F image=@color.png -F depth=@depth.png -F fx=615.6 -F fy=615.6 -F cx=320 -F cy=265 http://localhost:8000/v1/detect"
+     },
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -F source=camera -F model=auto http://localhost:8000/v1/detect"
+     }
+    ]
+   }
+  },
+  "/v1/hazard/confirm": {
+   "post": {
+    "tags": [
+     "hazard"
+    ],
+    "summary": "Hazard Confirm",
+    "description": "Records the operator's answer to a hazard alert (D26). The API holds no state: the client or the robot controller decides what to do.",
+    "operationId": "hazard_confirm_v1_hazard_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HazardConfirmIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HazardConfirmOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "INVALID_INPUT",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INVALID_INPUT",
+         "message": "decision must be one of confirmed, confirmed_not_accessible, false_alarm"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "UNAUTHORIZED (the request_id belongs to another station)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "this request belongs to another station"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: unexpected fault"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{\"request_id\": \"a1b2c3d4e5f6\", \"decision\": \"confirmed\"}' http://localhost:8000/v1/hazard/confirm"
+     }
+    ]
+   }
+  },
+  "/v1/report": {
+   "post": {
+    "tags": [
+     "hazard"
+    ],
+    "summary": "Report",
+    "description": "'Report a problem' (D22): the image and the response go to the review queue, outside the short retention period.",
+    "operationId": "report_v1_report_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReportIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReportOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "INVALID_INPUT",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INVALID_INPUT",
+         "message": "type must be one of lamp_not_detected, wrong_class, wrong_pose, other"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "UNAUTHORIZED (the request_id belongs to another station)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "this request belongs to another station"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: unexpected fault"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{\"request_id\": \"a1b2c3d4e5f6\", \"type\": \"wrong_class\", \"note\": \"cable marked as connector\"}' http://localhost:8000/v1/report"
+     }
+    ]
+   }
+  },
+  "/v1/display/complete": {
+   "post": {
+    "tags": [
+     "display"
+    ],
+    "summary": "Display Complete",
+    "description": "The operator finished disassembling ONE display. Stored as a station event (time + station, display label) for the productivity chart of the admin dashboard.\nThe photos saved with /v1/dataset/add since the last call become one group: only then are they sent, and the central server gives the group its display number.\nNo image and no operator identity (D11: station level indicators, no ranking of workers).",
+    "operationId": "display_complete_v1_display_complete_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DisplayCompleteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DisplayCompleteOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "INVALID_INPUT",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INVALID_INPUT",
+         "message": "display_id is longer than 40 characters"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: unexpected fault"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{}' http://localhost:8000/v1/display/complete"
+     }
+    ]
+   }
+  },
+  "/v1/dataset/add": {
+   "post": {
+    "tags": [
+     "dataset"
+    ],
+    "summary": "Dataset Add",
+    "description": "'Add to dataset' (D9): saves photo + YOLO labels + a metadata.csv row as PENDING for the engineer's review. It does not train anything.\nThe photo has no display number yet: POST /v1/display/complete closes the display, then the central server gives it one.",
+    "operationId": "dataset_add_v1_dataset_add_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_dataset_add_v1_dataset_add_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DatasetAddOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "INVALID_INPUT",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INVALID_INPUT",
+         "message": "request_id is required: the /v1/detect request this sample comes from"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "UNAUTHORIZED",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "missing token (Authorization: Bearer <token>)"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "UNAUTHORIZED (the request_id belongs to another station)",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "UNAUTHORIZED",
+         "message": "this request belongs to another station"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "INTERNAL_ERROR",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorBody"
+        },
+        "example": {
+         "error": "INTERNAL_ERROR",
+         "message": "RuntimeError: unexpected fault"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "x-codeSamples": [
+     {
+      "lang": "Shell",
+      "label": "curl",
+      "source": "curl -H 'Authorization: Bearer $TOKEN' -F image=@photo.jpg -F 'labels=[{\"class\": \"main_board\", \"polygon\": [[412, 230], [480, 232], [478, 300], [410, 298]]}]' -F request_id=a1b2c3d4e5f6 http://localhost:8000/v1/dataset/add"
+     }
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Body_dataset_add_v1_dataset_add_post": {
+    "properties": {
+     "image": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Image",
+      "description": "the ORIGINAL photo (jpeg or png), stored unchanged"
+     },
+     "labels": {
+      "type": "string",
+      "title": "Labels",
+      "description": "JSON list [{\"class\": \"main_board\", \"polygon\": [[x, y], ...]}] in pixels of the photo, as corrected by the operator; [] saves a photo without objects",
+      "default": "[]"
+     },
+     "request_id": {
+      "type": "string",
+      "title": "Request Id",
+      "description": "REQUIRED: the /v1/detect request this sample comes from (must be this station's); model, version and hazard decision are taken from it"
+     },
+     "depth": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Depth",
+      "description": "optional 16-bit PNG in mm, same size as the photo (no PLY)"
+     }
+    },
+    "type": "object",
+    "title": "Body_dataset_add_v1_dataset_add_post"
+   },
+   "Body_detect_v1_detect_post": {
+    "properties": {
+     "image": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Image",
+      "description": "colour photo (jpeg or png)"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model",
+      "description": "auto, s or x",
+      "default": "auto"
+     },
+     "conf": {
+      "type": "number",
+      "title": "Conf",
+      "description": "general threshold, default 0.5; lamps use the fixed hazard threshold"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "description": "upload (default), or camera: the API captures a colour + depth pair itself (no image or depth in the request)",
+      "default": "upload"
+     },
+     "depth": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "Depth",
+      "description": "optional (3D mode): a 16-bit PNG in millimetres (0 = no measurement) aligned to the colour image and of the same size, OR a RealSense Viewer .ply (converted here, warning ply_converted)"
+     },
+     "fx": {
+      "type": "number",
+      "title": "Fx",
+      "description": "focal length x in pixels (with depth; optional for 640x480 and 1280x720: defaults of our captures, warning default_intrinsics)"
+     },
+     "fy": {
+      "type": "number",
+      "title": "Fy",
+      "description": "focal length y in pixels (required with depth)"
+     },
+     "cx": {
+      "type": "number",
+      "title": "Cx",
+      "description": "optical centre x in pixels (required with depth)"
+     },
+     "cy": {
+      "type": "number",
+      "title": "Cy",
+      "description": "optical centre y in pixels (required with depth)"
+     }
+    },
+    "type": "object",
+    "title": "Body_detect_v1_detect_post"
+   },
+   "Command": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "action": {
+      "type": "string",
+      "enum": [
+       "install",
+       "rollback"
+      ],
+      "title": "Action",
+      "description": "install = a new version; rollback = an older version (the station keeps ONE model, so it is downloaded again)"
+     },
+     "model": {
+      "$ref": "#/components/schemas/CommandModel"
+     },
+     "signature": {
+      "type": "string",
+      "title": "Signature",
+      "description": "HMAC-SHA256 hex of 'id|action|name|version|sha256|station_id' with the key SHA-256(station token); the station refuses an order without a valid signature"
+     },
+     "download": {
+      "type": "string",
+      "title": "Download",
+      "description": "path of the file (GET, same token)"
+     },
+     "queued": {
+      "type": "integer",
+      "title": "Queued",
+      "description": "how many more orders are waiting for this station after this one",
+      "default": 0
+     },
+     "pending": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Pending",
+      "description": "this order and the waiting ones (id, action, size, version): what the operator is asked to approve"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "action",
+     "model",
+     "signature",
+     "download"
+    ],
+    "title": "Command"
+   },
+   "CommandModel": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size",
+      "description": "s or x"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256",
+      "description": "SHA-256 of the file: the station checks it before loading"
+     },
+     "bytes": {
+      "type": "integer",
+      "title": "Bytes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "version",
+     "sha256",
+     "bytes"
+    ],
+    "title": "CommandModel"
+   },
+   "DatasetAddOut": {
+    "properties": {
+     "saved": {
+      "type": "boolean",
+      "title": "Saved"
+     },
+     "sample_id": {
+      "type": "string",
+      "title": "Sample Id"
+     },
+     "polygons": {
+      "type": "integer",
+      "title": "Polygons"
+     },
+     "pending_samples": {
+      "type": "integer",
+      "title": "Pending Samples",
+      "description": "samples waiting for the engineer's review (all of them for now)"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings",
+      "description": "no_labels: the photo was saved without polygons (a negative sample)"
+     },
+     "server": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Server",
+      "description": "station only: waiting (the photo is sent after /v1/display/complete)"
+     },
+     "server_message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Server Message",
+      "description": "why it is waiting"
+     }
+    },
+    "type": "object",
+    "required": [
+     "saved",
+     "sample_id",
+     "polygons",
+     "pending_samples",
+     "warnings"
+    ],
+    "title": "DatasetAddOut",
+    "example": {
+     "pending_samples": 12,
+     "polygons": 4,
+     "sample_id": "20261118_101530_posto-01_a1b2c3",
+     "saved": true,
+     "warnings": []
+    }
+   },
+   "DetectResponse": {
+    "properties": {
+     "request_id": {
+      "type": "string",
+      "title": "Request Id"
+     },
+     "timestamp": {
+      "type": "string",
+      "title": "Timestamp"
+     },
+     "station_id": {
+      "type": "string",
+      "title": "Station Id"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "model": {
+      "$ref": "#/components/schemas/ModelInfo-Output"
+     },
+     "timing_ms": {
+      "$ref": "#/components/schemas/Timing"
+     },
+     "hazard": {
+      "$ref": "#/components/schemas/Hazard"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "objects": {
+      "items": {
+       "$ref": "#/components/schemas/DetectedObject"
+      },
+      "type": "array",
+      "title": "Objects"
+     }
+    },
+    "type": "object",
+    "required": [
+     "request_id",
+     "timestamp",
+     "station_id",
+     "mode",
+     "model",
+     "timing_ms",
+     "hazard",
+     "warnings",
+     "objects"
+    ],
+    "title": "DetectResponse",
+    "example": {
+     "hazard": {
+      "classes": [
+       "backlight_strip"
+      ],
+      "count": 1,
+      "message": "Mercury lamp detected: follow safe-handling procedure",
+      "present": true
+     },
+     "mode": "upload_3d",
+     "model": {
+      "name": "yolo26x-seg",
+      "size": "x",
+      "version": "2026-11-18"
+     },
+     "objects": [
+      {
+       "class": "main_board",
+       "confidence": 0.87,
+       "id": 1,
+       "polygon": [
+        [
+         412,
+         230
+        ],
+        [
+         480,
+         232
+        ],
+        [
+         478,
+         300
+        ],
+        [
+         410,
+         298
+        ]
+       ],
+       "pose": {
+        "axes": [
+         [
+          0.99,
+          0.01,
+          0.0
+         ],
+         [
+          0.01,
+          -0.99,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          -1.0
+         ]
+        ],
+        "centroid_m": [
+         0.021,
+         -0.043,
+         0.512
+        ],
+        "quality": "ok",
+        "size_m": [
+         0.18,
+         0.11,
+         0.004
+        ],
+        "valid_points": 8421
+       },
+       "review": false
+      }
+     ],
+     "request_id": "a1b2c3d4e5f6",
+     "station_id": "posto-01",
+     "timestamp": "2026-11-15T10:15:30Z",
+     "timing_ms": {
+      "inference": 640.0,
+      "pose": 90.0,
+      "total": 760.0
+     },
+     "warnings": [
+      "default_intrinsics"
+     ]
+    }
+   },
+   "DetectedObject": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "class": {
+      "type": "string",
+      "title": "Class"
+     },
+     "confidence": {
+      "type": "number",
+      "title": "Confidence"
+     },
+     "review": {
+      "type": "boolean",
+      "title": "Review",
+      "description": "confidence below the review threshold (config.yaml)"
+     },
+     "polygon": {
+      "items": {
+       "items": {
+        "type": "integer"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Polygon",
+      "description": "[[x, y], ...] in pixels of the image sent"
+     },
+     "pose": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Pose"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "3D mode only"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "class",
+     "confidence",
+     "review",
+     "polygon"
+    ],
+    "title": "DetectedObject"
+   },
+   "DisplayCompleteIn": {
+    "properties": {
+     "display_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Display Id",
+      "description": "optional label of the display; only for the engineer, not used for counting and not the dataset display number"
+     }
+    },
+    "type": "object",
+    "title": "DisplayCompleteIn",
+    "example": {
+     "display_id": "bench 3, display 2"
+    }
+   },
+   "DisplayCompleteOut": {
+    "properties": {
+     "recorded": {
+      "type": "boolean",
+      "title": "Recorded"
+     },
+     "event_id": {
+      "type": "integer",
+      "title": "Event Id"
+     },
+     "timestamp": {
+      "type": "string",
+      "title": "Timestamp",
+      "description": "UTC time of the event (ISO 8601)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "recorded",
+     "event_id",
+     "timestamp"
+    ],
+    "title": "DisplayCompleteOut",
+    "example": {
+     "event_id": 12,
+     "recorded": true,
+     "timestamp": "2026-11-20T16:30:05Z"
+    }
+   },
+   "ErrorBody": {
+    "properties": {
+     "error": {
+      "type": "string",
+      "title": "Error"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "error",
+     "message"
+    ],
+    "title": "ErrorBody",
+    "example": {
+     "error": "INVALID_INPUT",
+     "message": "model must be auto, s or x"
+    }
+   },
+   "Hazard": {
+    "properties": {
+     "present": {
+      "type": "boolean",
+      "title": "Present"
+     },
+     "classes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Classes"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "present",
+     "classes",
+     "count",
+     "message"
+    ],
+    "title": "Hazard"
+   },
+   "HazardConfirmIn": {
+    "properties": {
+     "request_id": {
+      "type": "string",
+      "title": "Request Id",
+      "description": "request_id of the /v1/detect answer that raised the alert"
+     },
+     "decision": {
+      "type": "string",
+      "title": "Decision",
+      "description": "confirmed | confirmed_not_accessible | false_alarm"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "request_id",
+     "decision"
+    ],
+    "title": "HazardConfirmIn",
+    "example": {
+     "decision": "confirmed_not_accessible",
+     "note": "lamp still under the plastic cover",
+     "request_id": "a1b2c3d4e5f6"
+    }
+   },
+   "HazardConfirmOut": {
+    "properties": {
+     "recorded": {
+      "type": "boolean",
+      "title": "Recorded"
+     },
+     "decision_id": {
+      "type": "integer",
+      "title": "Decision Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "recorded",
+     "decision_id"
+    ],
+    "title": "HazardConfirmOut",
+    "example": {
+     "decision_id": 7,
+     "recorded": true
+    }
+   },
+   "Health": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "api_version": {
+      "type": "string",
+      "title": "Api Version"
+     },
+     "modes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Modes",
+      "description": "input modes available now: upload_2d, upload_3d, and camera_2d / camera_3d when a camera is present (the same names as the `mode` of POST /v1/detect)"
+     },
+     "camera": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Camera"
+     },
+     "hardware": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Hardware"
+     },
+     "models": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/ModelHealth"
+      },
+      "type": "object",
+      "title": "Models"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "api_version",
+     "modes",
+     "camera",
+     "hardware",
+     "models",
+     "warnings"
+    ],
+    "title": "Health",
+    "example": {
+     "api_version": "v1",
+     "camera": {
+      "auto_capture": {
+       "no_hands_s": 1.0,
+       "still_diff": 4.0,
+       "warn_hands_s": 4.0
+      },
+      "hands_detector": true,
+      "present": true,
+      "type": "realsense"
+     },
+     "hardware": {
+      "avx2": true,
+      "cores": 12,
+      "cpu": "AMD Ryzen 5 5600H",
+      "inference": "cpu",
+      "ram_gb": 15.0
+     },
+     "models": {
+      "s": {
+       "available": true,
+       "estimated_s_per_photo": 0.15,
+       "recent_s_per_photo": 0.12,
+       "version": "v3-D1w"
+      },
+      "x": {
+       "available": true,
+       "estimated_s_per_photo": 0.89,
+       "version": "v3-D4v3"
+      }
+     },
+     "modes": [
+      "upload_2d",
+      "upload_3d",
+      "camera_2d",
+      "camera_3d"
+     ],
+     "status": "ok",
+     "warnings": []
+    }
+   },
+   "ModelHealth": {
+    "properties": {
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "estimated_s_per_photo": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimated S Per Photo",
+      "description": "measured once at start-up (warm, x speed_safety)"
+     },
+     "recent_s_per_photo": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recent S Per Photo",
+      "description": "median of the last real inference times (x speed_safety), null until 2 recent requests; the speed check uses it when present"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "available",
+     "version",
+     "estimated_s_per_photo",
+     "reason"
+    ],
+    "title": "ModelHealth"
+   },
+   "ModelInfo-Input": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "title": "Name",
+      "description": "model name, e.g. yolo26s-seg"
+     },
+     "version": {
+      "type": "string",
+      "maxLength": 60,
+      "title": "Version",
+      "description": "model version the station runs"
+     },
+     "sha256": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sha256",
+      "description": "SHA-256 of the model file the station runs (lets the server see that it already has a version)"
+     },
+     "size": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "s",
+         "x"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size",
+      "description": "s or x: the order of this size is handed over first"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "version"
+    ],
+    "title": "ModelInfo"
+   },
+   "ModelInfo-Output": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "size": {
+      "type": "string",
+      "title": "Size",
+      "description": "s or x"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "version",
+     "size"
+    ],
+    "title": "ModelInfo"
+   },
+   "Pose": {
+    "properties": {
+     "centroid_m": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Centroid M",
+      "description": "x right, y down, z forward, metres, camera frame"
+     },
+     "axes": {
+      "anyOf": [
+       {
+        "items": {
+         "items": {
+          "type": "number"
+         },
+         "type": "array"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Axes",
+      "description": "rows: x (major axis), y, z (towards the camera)"
+     },
+     "size_m": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "number"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size M",
+      "description": "extent along x, y, z"
+     },
+     "valid_points": {
+      "type": "integer",
+      "title": "Valid Points"
+     },
+     "quality": {
+      "type": "string",
+      "title": "Quality",
+      "description": "ok | unstable_axes | low_points | no_depth"
+     }
+    },
+    "type": "object",
+    "required": [
+     "valid_points",
+     "quality"
+    ],
+    "title": "Pose"
+   },
+   "ReadyIn": {
+    "properties": {
+     "ready": {
+      "type": "boolean",
+      "title": "Ready",
+      "description": "true = the station is free (no FPD in progress, decided by the station): a new model is only handed over when true"
+     },
+     "model": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ModelInfo-Input"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the model the station runs now"
+     },
+     "models": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/ModelInfo-Input"
+        },
+        "propertyNames": {
+         "enum": [
+          "s",
+          "x"
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Models",
+      "description": "every model the station holds, by size"
+     },
+     "postponed": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array",
+        "maxItems": 100
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Postponed",
+      "description": "orders the operator said No to: not handed over now (the station asks again after its next finished FPD)"
+     },
+     "free_mb": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Free Mb",
+      "description": "free disk space of the station in MB (the server refuses an order that does not fit)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ready"
+    ],
+    "title": "ReadyIn",
+    "example": {
+     "free_mb": 20480,
+     "model": {
+      "name": "yolo26s-seg",
+      "sha256": "9f2c5e0b1d7a4c63a8f0e2b94d1c7a5e3b6f8d0a2c4e6f81a3b5c7d9e0f2a4b6",
+      "version": "v3-D1w"
+     },
+     "ready": true
+    }
+   },
+   "ReadyOut": {
+    "properties": {
+     "recorded": {
+      "type": "boolean",
+      "title": "Recorded"
+     },
+     "poll_seconds": {
+      "type": "integer",
+      "title": "Poll Seconds",
+      "description": "how often the station should call this route"
+     },
+     "command": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Command"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the pending order, or null"
+     }
+    },
+    "type": "object",
+    "required": [
+     "recorded",
+     "poll_seconds"
+    ],
+    "title": "ReadyOut",
+    "example": {
+     "command": {
+      "action": "install",
+      "download": "/v1/station/command/4/model",
+      "id": 4,
+      "model": {
+       "bytes": 21470000,
+       "name": "yolo26s-seg",
+       "sha256": "1b2c3d4e5f60718293a4b5c6d7e8f9012a3b4c5d6e7f8091a2b3c4d5e6f70819",
+       "size": "s",
+       "version": "v4-final"
+      },
+      "pending": [
+       {
+        "action": "install",
+        "id": 4,
+        "size": "s",
+        "version": "v4-final"
+       }
+      ],
+      "queued": 0,
+      "signature": "5d41402abc4b2a76b9719d911017c592a4c0f6e1d3b2a99887766554433221100"
+     },
+     "poll_seconds": 30,
+     "recorded": true
+    }
+   },
+   "ReportIn": {
+    "properties": {
+     "request_id": {
+      "type": "string",
+      "title": "Request Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type",
+      "description": "lamp_not_detected | wrong_class | wrong_pose | other"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "request_id",
+     "type"
+    ],
+    "title": "ReportIn",
+    "example": {
+     "note": "a lamp is visible at the left edge",
+     "request_id": "a1b2c3d4e5f6",
+     "type": "lamp_not_detected"
+    }
+   },
+   "ReportOut": {
+    "properties": {
+     "recorded": {
+      "type": "boolean",
+      "title": "Recorded"
+     },
+     "report_id": {
+      "type": "integer",
+      "title": "Report Id"
+     },
+     "engineer_notified": {
+      "type": "boolean",
+      "title": "Engineer Notified",
+      "description": "true for lamp_not_detected: the engineer must be notified at once (admin interface, later phase)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "recorded",
+     "report_id",
+     "engineer_notified"
+    ],
+    "title": "ReportOut",
+    "example": {
+     "engineer_notified": true,
+     "recorded": true,
+     "report_id": 3
+    }
+   },
+   "ResultIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "postponed",
+       "downloading",
+       "active",
+       "failed"
+      ],
+      "title": "Status",
+      "description": "postponed: the operator said No; downloading: started; active: the new model passed the test image and is in use; failed: the station keeps its old model"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail",
+      "description": "reason of a failure"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "ResultIn",
+    "example": {
+     "detail": "the SHA-256 of the downloaded file does not match the order",
+     "status": "failed"
+    }
+   },
+   "ResultOut": {
+    "properties": {
+     "recorded": {
+      "type": "boolean",
+      "title": "Recorded"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "recorded",
+     "status"
+    ],
+    "title": "ResultOut",
+    "example": {
+     "recorded": true,
+     "status": "failed"
+    }
+   },
+   "Timing": {
+    "properties": {
+     "inference": {
+      "type": "number",
+      "title": "Inference",
+      "description": "model time, ms"
+     },
+     "pose": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pose",
+      "description": "pose computation, ms (3D only)"
+     },
+     "total": {
+      "type": "number",
+      "title": "Total",
+      "description": "whole request, ms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "inference",
+     "total"
+    ],
+    "title": "Timing"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "description": "Station token (see make_token.py)",
+    "scheme": "bearer"
+   }
+  }
+ }
+}

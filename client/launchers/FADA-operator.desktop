@@ -1,0 +1,10 @@
+# Replace /path/to/FPD-Component-Detection with the folder of the repository.
+[Desktop Entry]
+Type=Application
+Name=FADA Operator
+Comment=Open the FADA operator window
+Exec=/path/to/FPD-Component-Detection/client/launchers/start_operator.sh
+Path=/path/to/FPD-Component-Detection
+Icon=applications-engineering
+Terminal=false
+Categories=Utility;

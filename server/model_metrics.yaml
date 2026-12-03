@@ -1,0 +1,7 @@
+# Validation numbers of the model versions the stations run, shown on the admin dashboard (panel "Top models").
+# map50 = mask mAP50 on a display the model did NOT train on (validation). It is NOT measured on station data (that needs labels corrected by an engineer).
+# week = ISO week number shown in the model name on the dashboard ("YOLO26s - W47"); here the week of the weights file (2026-11-16). Later: the weekly training writes it.
+# Add one line for every model version served (name and version exactly as in config.yaml / the API answers).
+models:
+  - {name: yolo26s-seg, version: v3-D1w, week: 47, map50: 0.474, source: "held-out display D1 (V3 clean CV, best epoch)"}
+  - {name: yolo26x-seg, version: v3-D4v3, week: 47, map50: 0.78, source: "held-out display D4 (V3, best epoch); D4 is an easier display than D1, so the two numbers are NOT comparable"}

@@ -1,0 +1,26 @@
+# Single source of truth for the classes. Stable ids: APPEND ONLY, never renumber, reorder or delete.
+# A new class needs an engineer's approval, re-annotated old images and a retraining (nc changes).
+# Safety rules (hazard classes) are set by NAME in config.yaml, never by id.
+version: 1
+classes:
+  - {id: 0, name: monitor_assembly}
+  - {id: 1, name: stand}
+  - {id: 2, name: front_bezel}
+  - {id: 3, name: rear_cover}
+  - {id: 4, name: metal_shield}
+  - {id: 5, name: main_board}
+  - {id: 6, name: power_board}
+  - {id: 7, name: button_board}
+  - {id: 8, name: cable}
+  - {id: 9, name: lcd_metal_frame}
+  - {id: 10, name: lcd_glass}
+  - {id: 11, name: optical_films}
+  - {id: 12, name: light_guide_plate}
+  - {id: 13, name: reflector_sheet}
+  - {id: 14, name: backlight_strip}
+  - {id: 15, name: panel_chassis}
+  - {id: 16, name: led_strip}
+  - {id: 17, name: inner_frame}
+  - {id: 18, name: driver_board}
+  - {id: 19, name: adhesive_tape}
+  - {id: 20, name: connector}

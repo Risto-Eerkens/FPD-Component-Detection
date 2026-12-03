@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}FADA - Training{% endblock %}
+{% block main %}
+<div class="pgrid">
+{% include "_trainjobs.html" %}
+<form method="post" action="/admin/training/plan" id="plan-form" class="planform" novalidate hx-validate="false" hx-post="/admin/training/estimate" hx-trigger="change, input delay:500ms from:.pbox" hx-target="#srvbody" hx-swap="innerHTML">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="plan" value="1"><input type="hidden" name="prev_kind" value="{{ est.kind }}">
+
+<section class="data" aria-labelledby="h-data">
+  <div class="cardhead"><h2 id="h-data">Data for the next training</h2></div>
+  {% if where == "data" %}
+  {% if msg %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+  {% if err %}<p class="errmsg" role="alert">{{ err }}</p>{% endif %}
+  {% endif %}
+  {% if pl.base_why %}<p class="errmsg">{{ pl.base_why }}</p>{% endif %}
+  <div class="modelrow" role="radiogroup" aria-label="Training type"><span class="muted">Training type</span>
+    <label><input type="radio" name="kind" value="single"{% if est.kind != "cv" %} checked{% endif %} hx-post="/admin/training/mode" hx-include="#plan-form" hx-select=".pgrid" hx-target=".pgrid" hx-swap="outerHTML"> Single training</label>
+    <label><input type="radio" name="kind" value="cv"{% if est.kind == "cv" %} checked{% endif %} hx-post="/admin/training/mode" hx-include="#plan-form" hx-select=".pgrid" hx-target=".pgrid" hx-swap="outerHTML"> Cross-validation</label>
+  </div>
+  {% if est.kind == "cv" %}<p class="hint">Fold: the display is left out in one training and trains in the others. Always train: it trains in every one. Test and Not used stay out.</p>{% endif %}
+  <div class="tblwrap scroll5">
+  <table class="tbl">
+    <thead><tr><th>Display</th><th>Photos</th><th>New</th><th>Hazard</th><th>Role</th></tr></thead>
+    <tbody>
+    {% for r in pl.rows %}
+      <tr>
+        <th scope="row">{{ r.display }}</th><td>{{ r.base }}</td><td>{{ r.pool_in }}{% if r.pool != r.pool_in %} of {{ r.pool }}{% endif %}</td><td>{{ r.lamps }}</td>
+        <td><select name="role_{{ r.display }}" class="sel" aria-label="Role of {{ r.display }}">{% for k, label in roles.items() %}<option value="{{ k }}"{% if r.role == k %} selected{% endif %}{% if r.why[k] %} disabled title="{{ r.why[k] }}"{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="sumrow">{% if est.kind == "cv" %}<p class="sumline">{{ est.folds|length }} folds{% if est.folds %} ({{ est.folds|join(", ") }}){% endif %} &middot; Always train: {{ pl.count.train.photos }} photos &middot; Test: {{ pl.count.test.photos }}</p>{% else %}<p class="sumline">Train: {{ pl.count.train.photos }} photos ({{ pl.count.train.lamps }} lamps) &middot; Validation: {{ pl.count.validation.photos }} ({{ pl.count.validation.lamps }} lamps) &middot; Test: {{ pl.count.test.photos }}</p><button class="primary" formaction="/admin/training/confirm">Confirm</button>{% endif %}</div>
+  {% for w in pl.warnings %}<p class="errmsg">{{ w }}</p>{% endfor %}
+</section>
+
+<section class="newp" aria-labelledby="h-new">
+  <div class="cardhead"><h2 id="h-new">New photos from the review</h2></div>
+  {% set pend = pl.pool|rejectattr("included")|list %}{% set done = pl.pool|selectattr("included")|list %}
+  {% if not pl.pool %}
+  <p class="empty">No new photo yet. They arrive with "Export to training" in Samples to review.</p>
+  {% endif %}
+  {% if pend %}
+  <div class="tblwrap scroll5">
+  <table class="tbl">
+    <thead><tr><th><span class="sr">Select</span></th><th>Photo</th><th>Display</th><th>Station</th><th>Objects</th><th>Hazard</th></tr></thead>
+    <tbody>
+    {% for p in pend %}
+      <tr><td><input type="checkbox" name="sel_{{ p.id }}" value="1" aria-label="Select {{ p.name }}"></td>
+        <td><a href="/admin/samples/view/{{ p.id }}" hx-get="/admin/part/poolphoto/{{ p.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Open the photo with its labels">Open</a></td><td>{{ p.display or "?" }}</td><td>{{ p.station }}</td><td>{{ p.objects }}</td><td>{{ p.lamps }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="actions"><button class="primary" formaction="/admin/training/add">Add to training</button><button class="secondary" name="all" value="1" formaction="/admin/training/add" title="Add every new photo to the next training">Add all</button></div>
+  {% elif pl.pool %}<p class="empty">Every new photo was added to the next training.</p>{% endif %}
+  {% if done %}
+  <h3 class="subhead">Added to the next training ({{ done|length }})</h3>
+  <div class="tblwrap scroll5 short">
+  <table class="tbl">
+    <thead><tr><th><span class="sr">Select</span></th><th>Photo</th><th>Display</th><th>Objects</th><th>Hazard</th></tr></thead>
+    <tbody>
+    {% for p in done %}
+      <tr><td><input type="checkbox" name="sel_{{ p.id }}" value="1" aria-label="Select {{ p.name }}"></td>
+        <td><a href="/admin/samples/view/{{ p.id }}" hx-get="/admin/part/poolphoto/{{ p.id }}" hx-target="#logbox" hx-swap="innerHTML" title="Open the photo with its labels">Open</a></td><td>{{ p.display or "?" }}</td><td>{{ p.objects }}</td><td>{{ p.lamps }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="actions"><button class="secondary" formaction="/admin/training/remove">Remove from training</button><button class="secondary" name="all" value="1" formaction="/admin/training/remove" title="Take every added photo out of the next training">Remove all</button></div>
+  {% endif %}
+</section>
+
+<section class="pars" aria-labelledby="h-par">
+  <div class="cardhead"><h2 id="h-par">Training parameters</h2></div>
+  <p class="hint">The boxes start with the default values.</p>
+  <div class="tblwrap scroll5 pscroll">
+  <table class="tbl">
+    <thead><tr><th>Parameter</th><th>Value</th><th>Default</th></tr></thead>
+    <tbody>
+    {% for key, label, kind, lo, hi, step, note in params %}
+      <tr><th scope="row">{{ label }}</th>
+        <td>{% if kind == "choice" %}<select class="pbox sel{% if perr[key] %} bad{% endif %}" name="p_{{ key }}" aria-label="{{ label }}">{% for c in step %}<option value="{{ c }}"{% if vals[key] == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>{% else %}<input class="pbox{% if perr[key] %} bad{% endif %}" type="number" name="p_{{ key }}" value="{{ vals[key] }}" min="{{ bmin if key == 'batch' else (0 if (lo == 1 and step > 1) else lo) }}" max="{{ bmax if (key == 'batch' and bmax) else hi }}" step="{{ step }}" aria-label="{{ label }}">{% endif %}{% if vals[key] != defaults[key] %} <span class="ord pending">changed</span>{% endif %}</td>
+        <td class="muted">{{ defaults[key] }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="srv" aria-labelledby="h-gpu">
+  <div class="cardhead"><h2 id="h-gpu">This server</h2></div>
+  {% if gpus|length > 1 %}
+  <select id="gpu-sel" name="gpu" class="sel" aria-label="GPU">{% for g in gpus %}<option value="{{ g.id }}"{% if g.id == gpu.id %} selected{% endif %}{% if not g.ok %} title="{{ g.reason }}"{% endif %}>{{ g.name }}{% if g.gb %} ({{ g.gb }} GB){% endif %}</option>{% endfor %}</select>
+  {% endif %}
+  {% if where == "server" %}
+  {% if msg %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+  {% if err %}<p class="errmsg" role="alert">{{ err }}</p>{% endif %}
+  {% endif %}
+  <div id="srvbody" aria-live="polite" hx-post="/admin/part/server" hx-trigger="every 10s" hx-include="#plan-form" hx-target="this" hx-swap="innerHTML">{% include "_server.html" %}</div>
+  <div class="modal" id="schedule" role="dialog" aria-modal="true" aria-labelledby="h-sch">
+    <a class="modal-bg" href="#" aria-label="Close"></a>
+    <div class="box">
+      <h3 id="h-sch">Schedule training</h3>
+      <p class="hint">The training starts at this day and time (time of the server), with the data and parameters of this page now. If the GPU is busy then, it waits and starts when it is free (up to 24 hours).</p>
+      <label for="sch-when">Day and time</label>
+      <input id="sch-when" name="when" type="datetime-local" min="{{ sch_min }}">
+      <div class="actions"><button class="primary" name="mode" value="schedule" formaction="/admin/training/launch">Schedule</button><a class="link" href="#">Cancel</a></div>
+    </div>
+  </div>
+</section>
+</form>
+</div>
+<div class="logmodal" id="logmodal"><div class="modal-bg" hx-get="/admin/part/trainlog/0" hx-target="#logbox" hx-swap="innerHTML"></div><div id="logbox"></div></div>
+{% endblock %}

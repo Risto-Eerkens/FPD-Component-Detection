@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
+<title>{% block title %}FADA{% endblock %}</title>
+<link rel="stylesheet" href="/admin/static/admin.css">
+<script src="/admin/static/htmx.min.js"></script>
+</head>
+{% from "_avatar.html" import avatar %}
+<body>
+<input type="checkbox" id="menu-toggle" class="menu-toggle" aria-label="Open or close the menu">
+<input type="checkbox" id="user-toggle" class="user-toggle" aria-label="Open or close the user menu">
+<header class="top">
+  <label for="menu-toggle" class="burger" title="Menu"><span aria-hidden="true">&#9776;</span></label>
+  <b>FADA</b>
+  <span class="sep" aria-hidden="true">/</span>
+  <h1 class="pagename">{{ active }}</h1>
+  <img class="logo" src="/admin/images/INESCTEC_logotipo_color.png" alt="INESC TEC" height="28">
+  <div class="notifmenu"><button type="button" class="bell" id="notifbell" hx-get="/admin/part/notifications" hx-target="#notifbox" hx-swap="innerHTML" title="Notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17h12l-1.5-2v-4a4.5 4.5 0 0 0-9 0v4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="notifcount" hx-get="/admin/part/notifbadge" hx-trigger="load, every 5s, notif-changed from:body, focus from:window" hx-target="this" hx-swap="outerHTML"></span></button><div id="notifbox" class="notifpanel" aria-live="polite"></div></div>
+  <div class="usermenu">
+    <label for="user-toggle" class="userbtn" title="Account">{{ avatar(me.avatar, 30) }}<span class="uname">{{ me.name }}</span><span aria-hidden="true">&#9662;</span></label>
+    <div class="dropdown">
+      <p class="who">Logged in as <b>{{ me.login }}</b></p>
+      <a href="/admin/profile#profile">Edit profile</a>
+      <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Log out</button></form>
+    </div>
+  </div>
+</header>
+<label for="menu-toggle" class="scrim" aria-hidden="true"></label>
+<label for="user-toggle" class="userscrim" aria-hidden="true"></label>
+<nav class="side" aria-label="Admin menu">
+{% for label, link, sketch in nav %}
+  <a href="{{ link }}"{% if label == active %} class="on" aria-current="page"{% endif %}>{{ label }}{% if sketch %} <span class="tag">sketch</span>{% endif %}</a>
+{% endfor %}
+</nav>
+<main>
+{% block main %}{% endblock %}
+</main>
+<script src="/admin/static/notif.js"></script>
+<script src="/admin/static/activity.js"></script>
+</body>
+</html>

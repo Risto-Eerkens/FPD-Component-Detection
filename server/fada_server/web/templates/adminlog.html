@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}FADA - Admin log{% endblock %}
+{% block main %}
+<section aria-labelledby="h-log">
+  <div class="cardhead"><h2 id="h-log">Admin log</h2>
+    <div class="logfilters">
+      <select id="lg-range" name="range" class="sel" aria-label="Period">{% for key, (label, delta) in periods.items() %}<option value="{{ key }}"{% if key == view.period %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <select id="lg-user" name="user" class="sel" aria-label="User"><option value="">All users</option>{% for u in view.users %}<option value="{{ u }}"{% if u == view.user %} selected{% endif %}>{{ u }}</option>{% endfor %}</select>
+      <select id="lg-type" name="type" class="sel" aria-label="Type">{% for key, label in types.items() %}<option value="{{ key }}"{% if key == view.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </div>
+  </div>
+  {% include "_adminlog.html" %}
+</section>
+{% endblock %}

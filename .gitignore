@@ -1,63 +1,64 @@
-# Python build/cache and local environments
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.ipynb_checkpoints/
-.venv/
-venv/
-env/
-build/
-dist/
-*.egg-info/
-
-# Model weights and large generated artifacts
-*.pt
-*.pth
-*.ckpt
-*.onnx
-runs/
-folds/
-dataset_log/
-
-# Original photos/images and raw datasets: never commit these
-photos/
-images/raw/
-datasets/
-raw_data/
-*.jpg
-*.jpeg
-*.JPG
-*.JPEG
-*.png
-*.PNG
-*.heic
-*.HEIC
-*.tif
-*.tiff
-*.bmp
-*.dng
-# Documentation figures are permitted, but never store raw photos there.
-!docs/**/*.png
-!docs/**/*.PNG
-!docs/**/*.jpg
-!docs/**/*.jpeg
-
-# Keep dataset metadata only, not images or annotations
-/data/**
-!/data/README.md
-
-# Secrets and machine-specific files
+# ---- secrets: NEVER commit these
 .env
 .env.*
 !.env.example
 *.pem
 *.key
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+*secret*
+*token*.txt
+tokens.txt
 
-# Note: .gitignore only blocks NEW untracked files. Already committed
-# files must be removed from Git history separately if sensitive.
+# ---- runtime data of the client and the server (trace images, SQLite databases, token and password hashes, logs, model store)
+client/data/
+server/data/
+/data/*
+!/data/README.md
+hands/data/
+hands/data_ipa/
+hands/*.txt
+hands/*.yaml
+training/dataset/
+training/folds/
+training/results/
+*.db
+*.sqlite
+*.log
+*.pid
+api_live.*
+stations.yaml
+admins.yaml
+**/stations.yaml
+**/admins.yaml
+
+# ---- models and datasets (large, licensed, and they may contain people): never in git
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+models/
+runs/
+Dataset*/
+dataset*/
+*.zip
+*.tar.gz
+
+# ---- user config of the operator window (token, settings)
+.config/
+station.json
+
+# ---- python and tools
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+camera_check/
+.DS_Store
+
+# ---- INESC TEC logo: not committed until INESC authorises its publication
+INESCTEC_logotipo_color.png

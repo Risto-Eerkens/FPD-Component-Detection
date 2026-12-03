@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_avatar.html" import avatar %}
+{% block title %}FADA - Account{% endblock %}
+{% block main %}
+{% if must_change %}<p class="errmsg" role="alert">Your password is temporary. Set a new one below (Change password) before you use the other pages.</p>{% endif %}
+<div class="cols">
+<section class="formcard" id="profile">
+  <h2>Edit profile</h2>
+  {% if msg_profile %}<p class="okmsg" role="status">{{ msg_profile }}</p>{% endif %}
+  {% if err_profile %}<p class="errmsg" role="alert">{{ err_profile }}</p>{% endif %}
+  <form method="post" action="/admin/profile">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="display_name">Display name</label>
+    <input id="display_name" name="display_name" maxlength="40" value="{{ me.name if me.name != me.login else '' }}" placeholder="{{ me.login }}" autocomplete="off">
+    <fieldset class="avatars">
+      <legend>Avatar</legend>
+      {% for a in avatars %}
+      <label class="avopt"><input type="radio" name="avatar" value="{{ a }}"{% if a == me.avatar %} checked{% endif %}>{{ avatar(a, 60) }}</label>
+      {% endfor %}
+    </fieldset>
+    <div class="actions"><button class="primary">Save</button></div>
+  </form>
+</section>
+<section class="formcard" id="password">
+  <h2>Change password</h2>
+  {% if msg_pw %}<p class="okmsg" role="status">{{ msg_pw }}</p>{% endif %}
+  {% if err_pw %}<p class="errmsg" role="alert">{{ err_pw }}</p>{% endif %}
+  <form method="post" action="/admin/password">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="current">Current password</label>
+    <input id="current" name="current" type="password" autocomplete="new-password" required>
+    <label for="new">New password</label>
+    <input id="new" name="new" type="password" autocomplete="new-password" minlength="{{ min_len }}" required>
+    <p class="hint">At least {{ min_len }} characters.</p>
+    <label for="repeat">Repeat the new password</label>
+    <input id="repeat" name="repeat" type="password" autocomplete="new-password" minlength="{{ min_len }}" required>
+    <div class="actions"><button class="primary">Change password</button></div>
+  </form>
+</section>
+<section class="formcard{% if not totp and not setup %} compact{% endif %}" id="twofa">
+  <h2>Two-factor authentication (2FA)</h2>
+  {% if msg_2fa %}<p class="okmsg" role="status">{{ msg_2fa }}</p>{% endif %}
+  {% if err_2fa %}<p class="errmsg" role="alert">{{ err_2fa }}</p>{% endif %}
+  {% if totp %}
+  <p>2FA is <b class="on">on</b>. Every login asks for the 6-digit code.</p>
+  {% if require_2fa %}
+  <p class="hint">The server requires 2FA for every admin, so it cannot be turned off here.</p>
+  {% else %}
+  <form method="post" action="/admin/2fa/disable">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="d-current">Current password</label>
+    <input id="d-current" name="current" type="password" autocomplete="new-password" required>
+    <label for="d-code">Code of the app</label>
+    <input id="d-code" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required>
+    <p class="hint">If you lose your phone, ask an administrator with access to the server to remove the 2FA of your account.</p>
+    <div class="actions"><button class="primary">Turn off 2FA</button></div>
+  </form>
+  {% endif %}
+  {% elif setup %}
+  <p>1. Scan this code with an authenticator app (any TOTP app).</p>
+  {% if setup.qr %}<img class="qr" src="{{ setup.qr }}" alt="QR code to add the account to the authenticator app" width="200" height="200">{% endif %}
+  <p class="hint">Cannot scan? Type this key into the app: <code class="secret">{{ setup.secret }}</code></p>
+  <form method="post" action="/admin/2fa/enable">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="e-code">2. Type the 6-digit code the app shows now</label>
+    <input id="e-code" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required>
+    <div class="actions"><button class="primary">Turn on 2FA</button><button class="link" type="submit" form="cancel-2fa" formnovalidate>Cancel</button></div>
+  </form>
+  <form id="cancel-2fa" method="post" action="/admin/2fa/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"></form>
+  {% else %}
+  <p>2FA is <b class="off">off</b>. With it, a stolen password is not enough to open the admin pages.</p>
+  <form method="post" action="/admin/2fa/start">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="s-current">Current password</label>
+    <input id="s-current" name="current" type="password" autocomplete="new-password" required>
+    <div class="actions"><button class="primary">Set up 2FA</button></div>
+  </form>
+  {% endif %}
+</section>
+<section class="formcard" id="cvat">
+  <h2>CVAT token</h2>
+  <div id="cvatsetup" hx-get="/admin/part/cvatsetup" hx-trigger="load" hx-swap="outerHTML"></div>
+  {% if msg_tok %}<p class="okmsg" role="status">{{ msg_tok }}</p>{% endif %}
+  {% if err_tok %}<p class="errmsg" role="alert">{{ err_tok }}</p>{% endif %}
+  <p>{% if cvat_set %}Your CVAT token is <b class="on">saved</b>. Exports to CVAT are made in your name.{% else %}No CVAT token saved. It is needed to export samples to CVAT.{% endif %}</p>
+  <form method="post" action="/admin/cvat/save">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="cv-token">{{ "New token" if cvat_set else "Token" }} (created in CVAT)</label>
+    <input id="cv-token" name="token" type="password" autocomplete="new-password" maxlength="200" required>
+    <label for="cv-current">Your password</label>
+    <input id="cv-current" name="current" type="password" autocomplete="new-password" required>
+    <div class="actions"><button class="primary">Save token</button>{% if cvat_set %}<button class="link" type="submit" formaction="/admin/cvat/remove" formnovalidate>Remove</button>{% endif %}</div>
+  </form>
+</section>
+{% if is_root %}<div id="sam" hx-get="/admin/part/samgpu" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+</div>
+<script src="/admin/static/sam.js"></script>
+{% endblock %}

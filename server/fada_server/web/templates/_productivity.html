@@ -1,0 +1,28 @@
+{% if prod.total == 0 %}
+<p class="empty">No display was completed in this period.
+{% if prod.any_requests %} Requests were received, but no "display finished" event: the client must call <code>POST /v1/display/complete</code> at the end of each display.{% endif %}</p>
+{% endif %}
+<div class="chartbox">
+<svg viewBox="0 0 {{ prod.geom.W }} {{ prod.geom.H }}" class="chart" role="img" aria-label="Stacked bars: displays completed per {{ prod.unit }} and per station, {{ prod.title | lower }}">
+  {% for t in prod.ticks %}
+  <line x1="{{ prod.geom.L }}" x2="{{ prod.geom.W - prod.geom.R }}" y1="{{ t.y }}" y2="{{ t.y }}" class="grid"/>
+  <text x="{{ prod.geom.L - 6 }}" y="{{ t.y + 4 }}" class="ytick" text-anchor="end">{{ t.text }}</text>
+  {% endfor %}
+  {% for b in prod.bars %}
+  <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" class="bar {{ b.cls }}"/>
+  {% endfor %}
+  {% for l in prod.xlabels %}
+  <text x="{{ l.x }}" y="{{ prod.geom.H - 10 }}" class="xtick" text-anchor="middle">{{ l.text }}</text>
+  {% endfor %}
+</svg>
+{% for b in prod.bars %}
+<div class="hit{% if b.flip %} flip{% endif %}" tabindex="0" role="img" aria-label="{{ b.station }}, {{ b.when }}: {{ b.v }} display(s); in the period {{ b.total }}; average {{ b.avg }} per {{ prod.avg_unit }}" style="left:{{ b.px }}%;top:{{ b.py }}%;width:{{ b.pw }}%;height:{{ b.ph }}%">
+  <div class="tip" aria-hidden="true">
+    <b><span class="sw {{ b.cls }}"></span> {{ b.station }}</b>
+    <div><b>{{ b.v }}</b> FPD(s)</div>
+    <div>Average per {{ prod.avg_unit }}: <b>{{ b.avg }}</b></div>
+  </div>
+</div>
+{% endfor %}
+</div>
+<p class="src">{{ prod.title }}. Updated {{ prod.updated }}.</p>
