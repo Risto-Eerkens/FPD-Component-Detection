@@ -220,11 +220,17 @@ def _label(name, version, metrics):
 
 
 def top_models(settings, now=None, limit=2):
-    """The two model versions with the best hit rate according to the operators"""
+    """The two model versions with the best hit rate: of the requests the operator answered (Next; request_id in dataset_log/metadata.csv) the share without a report. Unanswered requests do not count"""
     need = _cfg(settings, "rank_min_requests", 20)
-    rows = _query(settings.data_dir / "trace.db",
-                  "SELECT model_name, model_version, COUNT(*) n, SUM(CASE WHEN EXISTS (SELECT 1 FROM reports r WHERE r.request_id = requests.request_id) THEN 1 ELSE 0 END) bad "
-                  "FROM requests GROUP BY model_name, model_version")
+    from fada_server.samples_page import _read_rows
+    answered = {r.get("request_id") for r in _read_rows(settings) if r.get("request_id")}
+    per = {}
+    for r in _query(settings.data_dir / "trace.db", "SELECT request_id, model_name, model_version, EXISTS (SELECT 1 FROM reports r WHERE r.request_id = requests.request_id) AS bad FROM requests"):
+        if r["request_id"] in answered:
+            k = per.setdefault((r["model_name"], r["model_version"]), {"model_name": r["model_name"], "model_version": r["model_version"], "n": 0, "bad": 0})
+            k["n"] += 1
+            k["bad"] += 1 if r["bad"] else 0
+    rows = list(per.values())
     metrics, ranked, waiting = _metrics(), [], 0
     for r in rows:
         if r["n"] < need:
@@ -265,7 +271,7 @@ def _when(v):
 
 
 def training_queue(settings, now=None):
-    """Trainings still to run, from the training queue, soonest first"""
+    """Trainings scheduled to run (entries with a `when`), soonest first; an entry without `when` only waits in the queue and is not shown"""
     now = now or datetime.now(timezone.utc)
     path = Path(_cfg(settings, "training_queue", "training_queue.yaml"))
     path = path if path.is_absolute() else Path(__file__).resolve().parent.parent / path
@@ -275,9 +281,9 @@ def training_queue(settings, now=None):
         entries = []
     items = []
     for e in entries:
-        if not isinstance(e, dict) or not e.get("model"):
+        if not isinstance(e, dict) or not e.get("model") or e.get("when") is None:
             continue
-        when = _when(e.get("when")) if e.get("when") is not None else None
+        when = _when(e.get("when"))
         label = _pretty(str(e["model"])) + (f" - W{e['week']}" if e.get("week") else "")
         items.append({"label": label, "when": when, "when_text": when.astimezone().strftime("%a %d %b %H:%M") if when else None,
                       "overdue": bool(when and when < now), "note": str(e.get("note") or "")})

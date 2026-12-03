@@ -32,7 +32,7 @@ from fada_common.core.ply import cloud_to_depth
 from fada_common.core.pose import object_pose, rasterize
 from fada_common.core.camera import CameraError, make_camera, validate_frame
 from fada_common.core.hands import make_hands
-from fada_common.core.roi import WorkArea, prepare_for_model
+from fada_common.core.roi import WorkArea, inside_area, prepare_with_area
 
 MAX_IMAGE_BYTES = 25 * 1024 * 1024
 NAMES = {400: "INVALID_INPUT", 401: "UNAUTHORIZED", 403: "UNAUTHORIZED (the request_id belongs to another station)", 409: "MODEL_UNAVAILABLE", 422: "LIMITS_NOT_DETECTED",
@@ -244,7 +244,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
         def run():
             nonlocal depth_m, K
             with lock:
-                masked, (ox, oy), area = prepare_for_model(img, settings.work_area)   # crop to the work area, white outside it (as in V3 training)
+                masked, (ox, oy), area, area_poly = prepare_with_area(img, settings.work_area)   # crop to the work area, white outside it (as in V3 training)
                 if area == "not_found" and live:   # D15: the live camera needs the table markers
                     raise errors.ApiError("LIMITS_NOT_DETECTED", "the four table markers were not all found in the camera image")
                 if area == "not_found":   # upload modes work without the markers (D15)
@@ -253,6 +253,11 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
                 if ox or oy:   # polygons back to pixels of the image that was sent, so depth and pose stay aligned
                     for o in res["objects"]:
                         o["polygon"] = [[x + ox, y + oy] for x, y in o["polygon"]]
+                if area_poly is not None:   # only objects inside the work area count; a hazard is never dropped (fail safe)
+                    keep = [o for o in res["objects"] if o["class"] in settings.hazard_classes or inside_area(o["polygon"], area_poly)]
+                    if len(keep) < len(res["objects"]):
+                        extra_warnings.append("objects_outside_work_area_removed")
+                        res["objects"] = keep
                 t1 = time.perf_counter()
                 if ply_raw is not None:
                     try:

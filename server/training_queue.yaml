@@ -1,5 +1,4 @@
 # Trainings still to run (panel "Models pending training" of the admin dashboard). Edit by hand; the weekly training can write here later.
 # model = name as in config.yaml, week = ISO week number of the training (shown as "YOLO26x - W48"), when = date and time it is scheduled to run (local time of the server), note is optional.
-# An entry stays until you delete it; one whose time has passed is marked "overdue". Without `when` it shows "not scheduled".
+# An entry stays until you delete it; one whose time has passed is marked "overdue". Only entries with `when` are shown on the dashboard (without it the entry just waits in the queue).
 queue:
-  - {model: yolo26x-seg, week: 47, note: "5 folds + final model on the RTX 4070 (package Project_V4_4070.zip)"}

@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 _R = next(q for q in Path(__file__).resolve().parents if (q / "common" / "fada_common").is_dir()); sys.path[:0] = [str(_R / d) for d in ("common", "client", "server", "common/tools", "server/tools", "client/tools")]; __import__("os").environ.setdefault("FADA_CONFIG", str(_R / "client" / "config.yaml"))
-from fada_common.core.roi import WHITE, prepare_for_model, GREY, WorkArea, apply_work_area, find_marker_area, mask_outside_roi, parse_roi, parse_work_area
+from fada_common.core.roi import WHITE, inside_area, prepare_with_area, prepare_for_model, GREY, WorkArea, apply_work_area, find_marker_area, mask_outside_roi, parse_roi, parse_work_area
 
 DICT = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
 
@@ -84,6 +84,12 @@ def main():
     for bad in (scene(pos[:3], ids=(0, 1, 2)), scene(pos, ids=(0, 1, 2, 2)), Image.fromarray(np.full((480, 640, 3), 90, np.uint8))):
         out_img, st = apply_work_area(bad, WorkArea("markers"))
         assert st == "not_found" and out_img is bad
+    # only objects inside the work area count: the centre of the polygon must lie inside it
+    _, off, st, area = prepare_with_area(Image.new("RGB", (200, 100)), WorkArea("roi", (0.25, 0.1, 0.75, 0.9)))
+    assert st == "roi" and off == (50, 10) and area.tolist() == [[50, 10], [150, 10], [150, 90], [50, 90]]
+    assert inside_area([[60, 20], [100, 20], [100, 60]], area) and not inside_area([[0, 0], [20, 0], [20, 20]], area)
+    assert inside_area([[0, 0], [5, 5]], None)   # no work area: everything counts
+    assert prepare_with_area(Image.new("RGB", (200, 100)), WorkArea("none"))[3] is None
     print("ok: roi and markers")
 
 

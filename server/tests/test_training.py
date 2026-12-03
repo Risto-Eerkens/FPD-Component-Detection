@@ -217,6 +217,14 @@ def main():
             if i < bad:
                 ct.execute("INSERT INTO reports(request_id, ts, station_id, type, notify) VALUES(?,?,?,?,0)", (rid_, day(1), "posto-x", "other"))
     ct.commit(); ct.close()
+    import csv as _csv   # the operator answered these requests (Next): their request_id is in dataset_log/metadata.csv, otherwise they do not count
+    mf = d / "dataset_log" / "metadata.csv"; mf.parent.mkdir(parents=True, exist_ok=True)
+    head = next(_csv.reader(open(mf)), None) if mf.exists() else None
+    with open(mf, "a", newline="") as fh:
+        w = _csv.DictWriter(fh, fieldnames=head or ["image", "request_id"], extrasaction="ignore", restval="")
+        if not head: w.writeheader()
+        for k, (v, _b) in enumerate(((ver5, 0), ("other-v", 0), ("tiny", 0))):
+            for i in range(25 if v != "tiny" else 3): w.writerow({"image": f"rk{k}-{i}.png", "request_id": f"rk{k}-{i}"})
     rk = c.get("/admin/models").text; seg = rk[rk.index("Model ranking"):rk.index("Models available")]
     assert seg.index("other-v") < seg.index(ver5) and "96.0 %" in seg and "80.0 %" in seg and "tiny" not in seg, seg[:900]
     # --- performance table: hazard alerts and how they ended, reports by type, per version ---

@@ -87,7 +87,9 @@ def main():
     subprocess.run([sys.executable, "common/tools/ply_to_depth.py", "../Dataset_Final/images/train/60_Color.png", "../Dataset_3D/ply/60.ply", str(d60)], check=True, capture_output=True)
     p60 = open("../Dataset_Final/images/train/60_Color.png", "rb").read()
     K = {"fx": "615", "fy": "615", "cx": "320", "cy": "265"}
-    r = c.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("d.png", open(d60, "rb").read(), "image/png")}, data={"model": "s", **K})
+    TABLE = WorkArea("roi", (0.25, 0.06, 1.0, 0.8))   # the table of photo 60: the models see the work area only
+    c_tab = TestClient(create_app(replace(s, work_area=TABLE), det, camera=CameraSource()))
+    r = c_tab.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("d.png", open(d60, "rb").read(), "image/png")}, data={"model": "s", **K})
     j3 = r.json(); assert r.status_code == 200 and j3["mode"] == "upload_3d" and "pose" in j3["timing_ms"], r.text
     assert j3["objects"]
     for o in j3["objects"]:
@@ -96,11 +98,11 @@ def main():
         if po["quality"] == "ok":
             assert po["axes"][2][2] < -0.7, po   # normal towards the camera within about 45 degrees (a reliable pose only)
     # 3D errors
-    rp = c.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("60.ply", open("../Dataset_3D/ply/60.ply", "rb").read(), "application/octet-stream")}, data={"model": "s"})
+    rp = c_tab.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("60.ply", open("../Dataset_3D/ply/60.ply", "rb").read(), "application/octet-stream")}, data={"model": "s"})
     jp = rp.json(); assert rp.status_code == 200 and jp["mode"] == "upload_3d" and "ply_converted" in jp["warnings"], rp.text   # the API converts the .ply itself
     assert jp["objects"] and all(abs(o["pose"]["centroid_m"][2] - 1.07) < 0.06 for o in jp["objects"]), jp
     err(c.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("bad.ply", b"ply\nnot a real file\n", "application/octet-stream")}), 400, "INVALID_INPUT")   # broken .ply
-    r = c.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("d.png", open(d60, "rb").read(), "image/png")}, data={"model": "s"})   # no intrinsics: default for 640x480
+    r = c_tab.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("d.png", open(d60, "rb").read(), "image/png")}, data={"model": "s"})   # no intrinsics: default for 640x480
     jd = r.json(); assert r.status_code == 200 and "default_intrinsics" in jd["warnings"] and jd["mode"] == "upload_3d", r.text
     assert all(abs(o["pose"]["centroid_m"][2] - 1.07) < 0.06 for o in jd["objects"])
     assert "default_intrinsics" not in j3["warnings"]   # explicit intrinsics: no warning

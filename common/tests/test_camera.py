@@ -46,7 +46,7 @@ def main():
     assert "D3" not in photo
     Image.open(photo).convert("RGB").save(folder / "b_2d.jpg")
     cam = FolderCamera(folder, (615.0, 615.0, 320.0, 265.0))
-    c = TestClient(create_app(s, det, camera=cam))
+    c = TestClient(create_app(replace(s, work_area=WorkArea("roi", (0.25, 0.06, 1.0, 0.8))), det, camera=cam))   # the table of photo 60
     h = c.get("/v1/health", headers=H).json()
     assert h["camera"]["present"] is True and h["camera"]["type"] == "folder" and h["modes"][-2:] == ["camera_2d", "camera_3d"], h
 
