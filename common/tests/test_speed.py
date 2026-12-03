@@ -17,7 +17,8 @@ def main():
     s = load_settings()
     det = Detector(s)
     assert "x" in det.models and "s" in det.models
-    det.hw = dict(det.hw, cores=12, ram_gb=32)   # a PC that would normally use x with auto
+    det.hw = dict(det.hw, cores=4, ram_gb=3)   # weak hardware: auto still decides by time only
+    det.est_s["x"] = s.limits.auto_max_seconds * 0.5
     img = Image.open(Path("folds/D1/val.txt").read_text().splitlines()[0]).convert("RGB")
     lim = s.limits.speed_max_seconds
     now = time.monotonic()

@@ -68,7 +68,7 @@ dialog input { width:100%; }
 /* every page fills the window: the content takes all the space, one strip of buttons under it (pictures are never cropped) */
 main { padding:0; height:100vh; display:flex; flex-direction:column; }
 #viewOp, #viewCam, #viewSet { flex:1; min-height:0; display:flex; flex-direction:column; }
-#hazard { flex:none; margin:8px 10px; }
+#hazard, #slowWarn { flex:none; margin:8px 10px; }
 .screen { flex:1; min-height:0; display:flex; flex-direction:column; }
 .stage { flex:1; min-height:0; position:relative; overflow:hidden; background:#000; }
 .stage > img, .stage > canvas { position:absolute; inset:0; display:block; width:100%; height:100%; max-width:none; max-height:none; margin:0; border:0; border-radius:0; object-fit:contain; }
@@ -158,6 +158,7 @@ button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background
 <main>
 <div id="viewOp">
 <div id="hazard" class="banner bad" hidden role="alert"></div>
+<div id="slowWarn" class="banner warn" hidden role="status"></div>
 
 <div class="screen" id="camCard">
   <div class="stage">
@@ -692,7 +693,7 @@ function updateResultButtons() {   // D26: Next and End FPD wait for the operato
   $("btnNext").disabled = $("btnEnd").disabled = finishing || pending;
   $("btnBack").disabled = finishing;
 }
-function closeResult(view) { $("camCard").hidden = false; $("result").hidden = true; $("hazard").hidden = true; showView(view); }
+function closeResult(view) { $("camCard").hidden = false; $("result").hidden = true; $("hazard").hidden = true; $("slowWarn").hidden = true; showView(view); }
 function leaveResult() { closeResult(!last || last.mode.startsWith("camera") ? "op" : "cam"); }   // back to the live view, or to the upload page for an uploaded photo
 async function finishResult(endDisplay) {   // Next / End FPD: send the photo and the ticked objects for review, then leave
   if (!last || finishing) return;
@@ -726,7 +727,7 @@ $("image").addEventListener("change", showChosen); $("depth").addEventListener("
 async function runDetect(cam) {
   if (capturing) return;
   capturing = true;
-  $("hazard").hidden = true; $("reportOut").textContent = ""; $("addOut").textContent = ""; $("rnote").value = ""; $("rtype").selectedIndex = 0; sampleSent = false; lastDecision = null;
+  $("hazard").hidden = true; $("slowWarn").hidden = true; $("reportOut").textContent = ""; $("addOut").textContent = ""; $("rnote").value = ""; $("rtype").selectedIndex = 0; sampleSent = false; lastDecision = null;
   const f = $("image").files[0];
   if (!cam && !f) { showError({ code: "INVALID_INPUT", message: "Choose a colour photo first." }); capturing = false; return; }
   const fd = new FormData();
@@ -789,7 +790,15 @@ function render() {
   $("result").hidden = false; showView("op");
   const r = last;
   $("meta").textContent = `${r.model.name} (${r.model.size}) ${r.model.version} · ${r.mode} · ${r.timing_ms.total} ms`;
-  $("warnings").innerHTML = r.warnings.length ? `<div class="banner warn" style="margin:10px 0 0"><b style="font-size:14px">Warnings</b>${r.warnings.map(esc).join(", ")}</div>` : "";
+  const other = r.warnings.filter(w => w !== "slow_inference");   // slow_inference has its own banner at the top
+  $("warnings").innerHTML = other.length ? `<div class="banner warn" style="margin:10px 0 0"><b style="font-size:14px">Warnings</b>${other.map(esc).join(", ")}</div>` : "";
+  const sw = $("slowWarn");   // low productivity: this photo took longer than the speed limit of the station; OK hides it (nothing to decide)
+  sw.hidden = !r.warnings.includes("slow_inference");
+  if (!sw.hidden) {
+    sw.innerHTML = `<b>${r.model.size === "s" ? "LOW PRODUCTIVITY! USE NEWER HARDWARE OR A GPU" : "LOW PRODUCTIVITY! CHOOSE ANOTHER MODEL"}</b>This photo took ${(r.timing_ms.inference / 1000).toFixed(1)} s with model ${esc(r.model.size)}, above the speed limit of this station. The result is valid.
+      <div class="actions"><button type="button" id="btnSlowOk" class="tool">OK</button></div>`;
+    $("btnSlowOk").onclick = () => { sw.hidden = true; };
+  }
   const hz = $("hazard");
   if (r.hazard && r.hazard.present) {
     hz.hidden = false;

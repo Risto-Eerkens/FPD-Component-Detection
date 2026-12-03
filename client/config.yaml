@@ -8,6 +8,7 @@ limits:
   request_timeout_s: 10   # synchronous detection; above this the answer is TIMEOUT = not safe (D16)
   speed_max_seconds: 5.5  # large model is refused if its estimated time (measured x safety) is above this (D8)
   speed_safety: 1.25
+  auto_max_seconds: 3.0   # model auto uses x while its estimated time (measured x speed_safety) is at most this, else s; time only
   speed_window: 5         # recent REAL inference times kept per model; with 2 or more the speed check uses their median instead of the start-up measurement (CPU slowed down, hot, busy)
   retime_s: 300           # a model blocked at start-up as too slow is timed again this often (in the background, only when idle) and enabled if it now fits the limit
   retime_idle_s: 30       # ... and only when no request came for this long (the timing holds the inference lock for a few seconds)

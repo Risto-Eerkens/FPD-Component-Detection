@@ -98,19 +98,36 @@ def apply_work_area(img, wa):
 
 
 def prepare_for_model(img, wa, fill=WHITE):
-    """Same preparation as the V3 training data: crop to the bounding box of the work area and paint everything outside the area `fill`"""
+    """Same preparation as the V3 training data: crop to the bounding box of the work area and paint everything outside the area `fill`.
+    Returns (image for the model, (x0, y0) offset of the crop in the original image, status). Add the offset to the polygons to get
+    pixels of the image that was sent. status as in apply_work_area; if not_found or none the image is returned whole, offset (0, 0)."""
+    return prepare_with_area(img, wa, fill)[:3]
+
+
+def prepare_with_area(img, wa, fill=WHITE):
+    """prepare_for_model plus the work area itself: a polygon (N x 2, pixels of the image that was sent), or None when there is no work area."""
     if wa.mode == "roi":
         l, t, r, b = wa.roi
         w, h = img.size
         box = (int(l * w), int(t * h), int(r * w), int(b * h))
-        return img.convert("RGB").crop(box), (box[0], box[1]), "roi"
+        poly = np.array([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]], np.float32)
+        return img.convert("RGB").crop(box), (box[0], box[1]), "roi", poly
     if wa.mode == "markers":
         poly = find_marker_area(img, wa.marker_ids, wa.dictionary)
         if poly is None:
-            return img, (0, 0), "not_found"
+            return img, (0, 0), "not_found", None
         w, h = img.size
         x0, y0 = max(0, int(np.floor(poly[:, 0].min()))), max(0, int(np.floor(poly[:, 1].min())))
         x1, y1 = min(w, int(np.ceil(poly[:, 0].max()))), min(h, int(np.ceil(poly[:, 1].max())))
         filled = mask_outside_polygon(img, poly, fill)
-        return filled.crop((x0, y0, x1, y1)), (x0, y0), "markers"
-    return img, (0, 0), "none"
+        return filled.crop((x0, y0, x1, y1)), (x0, y0), "markers", np.asarray(poly, np.float32)
+    return img, (0, 0), "none", None
+
+
+def inside_area(polygon, area):
+    """True when the centre of an object polygon ([[x, y], ...], pixels of the image sent) lies inside the work area (or on its edge)."""
+    pts = np.asarray(polygon, np.float32)
+    if area is None or len(pts) == 0:
+        return True
+    cx, cy = float(pts[:, 0].mean()), float(pts[:, 1].mean())
+    return cv2.pointPolygonTest(np.asarray(area, np.float32).reshape(-1, 1, 2), (cx, cy), False) >= 0

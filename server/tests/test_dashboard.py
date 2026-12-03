@@ -112,6 +112,12 @@ def main():
     md = dashboard.models_in_use(s3, now)
     assert md["rows"][0] == {"station": "posto-01", "online": True, "model": "yolo26s-seg v3-D1w", "size": "s", "label": "YOLO26s - W47"} and md["more"] == 0 and len(md["rows"]) == 7
     assert {r["station"]: r["model"] for r in md["rows"]}["posto-04"] == "other v9" and {r["station"]: r["label"] for r in md["rows"]}["posto-04"] == "other" and {r["station"]: r["model"] for r in md["rows"]}.get("posto-02") is None
+    rq("x99", now - timedelta(minutes=1), "posto-03", "yolo26x-seg", "v3-D4v3", "x")                  # an unanswered request: does not count
+    import csv as _csv
+    (d3 / "dataset_log").mkdir(exist_ok=True)
+    with open(d3 / "dataset_log" / "metadata.csv", "w", newline="") as _f:                          # the answered requests = the ones with a sample (Next)
+        _w = _csv.writer(_f); _w.writerow(["image", "request_id"])
+        for _r in sqlite3.connect(d3 / "trace.db").execute("SELECT request_id FROM requests WHERE request_id != 'x99'").fetchall(): _w.writerow(["a.png", _r[0]])
     tm = dashboard.top_models(s3, now)
     assert [m["label"] for m in tm["top"]] == ["YOLO26x - W47", "YOLO26s - W47"] and [m["model"] for m in tm["top"]] == ["yolo26x-seg v3-D4v3", "yolo26s-seg v3-D1w"] and [m["acc"] for m in tm["top"]] == [95.5, 88.0] and tm["waiting"] == 1, tm
     assert [m["map50"] for m in tm["top"]] == [0.78, 0.474] and tm["top"][0]["n"] == 22 and tm["top"][1]["bad"] == 3
@@ -151,9 +157,9 @@ def main():
                  "  - {model: yolo26x-seg, week: 49, when: '2030-01-01 10:00'}\n  - {model: yolo26s-seg, week: 50}\n  - {model: yolo26s-seg, week: 51}\n  - nonsense\n")
     s5 = replace(s4, admin={**s4.admin, "training_queue": str(q)})
     qq = dashboard.training_queue(s5, real)
-    assert qq["total"] == 6 and len(qq["entries"]) == 5                                                  # 6 valid entries, at most 5 shown, the invalid line is ignored
+    assert qq["total"] == 3 and len(qq["entries"]) == 3                                                  # only the 3 scheduled entries are shown; those without a date and the invalid line are ignored
     assert [i["label"] for i in qq["entries"]][:3] == ["YOLO26s - W47", "YOLO26x - W48", "YOLO26x - W49"]   # soonest first
-    assert qq["entries"][0]["overdue"] and not qq["entries"][1]["overdue"] and qq["entries"][4]["when_text"] is None and qq["entries"][1]["note"] == "first"
+    assert qq["entries"][0]["overdue"] and not qq["entries"][1]["overdue"] and qq["entries"][2]["when_text"] and qq["entries"][1]["note"] == "first"
     assert dashboard.training_queue(replace(s4, admin={**s4.admin, "training_queue": str(d4 / "missing.yaml")}), real)["entries"] == []   # no file: empty list, no crash
     c4 = TestClient(app4, follow_redirects=False)
     assert all(c4.get(f"/admin/part/{x}").status_code == 401 for x in ("review", "queue"))

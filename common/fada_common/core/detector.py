@@ -145,10 +145,6 @@ class Detector:
         del self.blocked[size]
         return True
 
-    def hw_big(self):
-        h = self.hw
-        return bool((h["gpu"] and (h["vram_gb"] or 0) >= 6) or (h["cores"] >= 6 and (h["ram_gb"] or 0) >= 12))
-
     def recent_s(self, size, now=None):
         """Median of the recent REAL inference times of this model, x speed_safety, or None (fewer than 2 samples younger than speed_window_s)."""
         now = time.monotonic() if now is None else now
@@ -169,12 +165,9 @@ class Detector:
             return requested
         if requested != "auto":
             raise ValueError("model must be auto, s or x")
-        big = self.hw_big()
-        if big and "x" in self.models:
+        if "x" in self.models and "s" in self.models:   # time only: x while its estimate (x speed_safety) fits auto_max_seconds
             est = self.current_est("x")
-            if est is not None and est > self.cfg.limits.speed_max_seconds and "s" in self.models:
-                return "s"   # the large model became too slow on this PC (hot, throttled, busy): use the small one
-            return "x"
+            return "x" if est is not None and est <= self.cfg.limits.auto_max_seconds else "s"
         return "s" if "s" in self.models else "x"
 
     def health(self):
@@ -191,7 +184,7 @@ class Detector:
         self.last_used = time.monotonic()
         size = self.pick(model)
         warnings = list(self.warnings)
-        if model == "auto" and size == "s" and "x" in self.models and self.hw_big() and (self.current_est("x") or 0) > self.cfg.limits.speed_max_seconds:
+        if model == "auto" and size == "s" and "x" in self.models:
             warnings.append("auto_model_downgraded")   # auto would have used x, but its recent real times are above the limit
         mc = self.cfg.models[size]
         t = time.perf_counter()

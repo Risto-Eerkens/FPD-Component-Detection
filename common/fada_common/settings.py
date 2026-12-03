@@ -33,6 +33,7 @@ class Limits:
     speed_window_s: float = 300.0
     retime_s: float = 300.0
     retime_idle_s: float = 30.0
+    auto_max_seconds: float = 3.0  # model auto: x while its estimated time fits this, else s (time only)
 
 
 @dataclass(frozen=True)
@@ -129,7 +130,7 @@ def load_settings(config_path=None):
     if missing:
         raise ValueError(f"hazard classes not in classes.yaml: {missing}")
     lim = c["limits"]
-    limits = Limits(float(lim["request_timeout_s"]), float(lim["speed_max_seconds"]), float(lim["speed_safety"]), int(lim["retention_days"]), int(lim.get("speed_window", 5)), float(lim.get("speed_window_s", 300)), float(lim.get("retime_s", 300)), float(lim.get("retime_idle_s", 30)))
+    limits = Limits(float(lim["request_timeout_s"]), float(lim["speed_max_seconds"]), float(lim["speed_safety"]), int(lim["retention_days"]), int(lim.get("speed_window", 5)), float(lim.get("speed_window_s", 300)), float(lim.get("retime_s", 300)), float(lim.get("retime_idle_s", 30)), float(lim.get("auto_max_seconds", 3.0)))
     base = config_path.parent
     models = {k: ModelCfg(v["name"], str(v["version"]), (base / v["weights"]).resolve()) for k, v in c["models"].items()}
     pc = c["pose"]
