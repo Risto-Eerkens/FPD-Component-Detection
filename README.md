@@ -82,16 +82,18 @@ The list can be changed: edit `common/fada_common/classes.yaml` and `hazard_clas
 
 ## Dataset and results
 
-The models of this project were trained on 438 photos of disassembled LCD monitors, grouped by display: D1 to D5, D8 and D9 for cross-validation, D6 (loose parts and empty table) only for training, and D7 kept for the final test. All photos were reviewed by hand to remove identifiable personal data. The photos are not distributed.
+The models of this project were trained on 438 photos of disassembled LCD monitors, grouped by display (D1 to D9). D6 holds loose parts and an empty table and is used only for training. All photos were reviewed by hand to remove identifiable personal data. The photos are not distributed.
 
-Mask mAP50, leave-one-display-out, mean of 7 folds (image size 640):
+The delivered models were trained on D1 to D6 and D9 (365 photos), with D8 (33 photos) for validation and early stopping. They were tested once on D7 (40 photos), a display never used for training or tuning.
 
-| Model | Best epoch | Last epoch |
+Mask mAP50 (image size 640, Ultralytics):
+
+| Model | Cross-validation, new displays (mean of 7 folds) | Final test on D7 |
 |---|---|---|
-| YOLO26s-seg | 0.715 | 0.659 |
-| YOLO26x-seg | 0.765 | 0.728 |
+| YOLO26s-seg | 0.715 | 0.831 |
+| YOLO26x-seg | 0.763 | 0.934 |
 
-"Best epoch" is chosen on the validation display itself, so it is optimistic. The result on the final test display (D7) will be added after that test. YOLO26 was chosen after a comparison with other segmentation model families.
+Fluorescent lamps found at confidence 0.10: 4 of 6 on D7 for both models; 11 (s) and 17 (x) of 21 in the cross-validation folds with lamps. The lamp target (recall 0.90) is not reached yet. D7 is a single display and appears to be an easy one for segmentation, so the cross-validation value is the better estimate for a new display. YOLO26 was chosen after a comparison with other segmentation model families.
 
 ## Hardware & OS Requirements
 
