@@ -49,6 +49,19 @@ def list_docs(folder):
     return out[:MAX_FILES]
 
 
+def list_links(folder):
+    """[{title, url, description}] of the `links` of index.yaml (https addresses only), in the order written."""
+    try:
+        links = (yaml.safe_load((folder / "index.yaml").read_text()) or {}).get("links") or []
+    except (OSError, yaml.YAMLError, AttributeError):
+        return []
+    out = []
+    for l in links[:MAX_FILES] if isinstance(links, list) else []:
+        if isinstance(l, dict) and str(l.get("url") or "").startswith("https://") and l.get("title"):
+            out.append({"title": str(l["title"]).strip()[:120], "url": str(l["url"]).strip()[:300], "description": str(l.get("description") or "").strip()[:300]})
+    return out
+
+
 def install_help_pages(app, settings, session_of, ppage):
     folder = help_dir(settings)
 

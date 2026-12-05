@@ -240,9 +240,9 @@ a.btn:hover,a.btn:focus-visible{background:#6acfe4;outline:none}
 LOGO = '<img class=logo src="/admin/images/INESCTEC_logotipo_color.png" alt="INESC TEC" height=38>'
 
 
-def page(title, body, status=200, css=CSS):
+def page(title, body, status=200, css=CSS, top=""):
     if css is CSS:   # login pages: card with the logo
-        body = f"<main class=card>{LOGO}<p class=eyebrow>FADA · FLAT PANEL DISPLAY DISASSEMBLY AUTOMATION</p>{body}</main>"
+        body = f"<main class=card><div style='display:flex;justify-content:space-between;align-items:center;gap:1rem'>{LOGO}{top}</div><p class=eyebrow>FADA · FLAT PANEL DISPLAY DISASSEMBLY AUTOMATION</p>{body}</main>"
     return HTMLResponse(f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{html.escape(title)}</title><style>{css}</style>{body}", status_code=status)
 
 
@@ -274,17 +274,57 @@ def sketch():
 {tbl(["Time", "User", "IP", "Event"], [["2026-11-20 09:58", "admin", "192.168.1.20", "login_ok_2fa"], ["2026-11-20 09:57", "admin", "192.168.1.20", "login_failed:code"]])}</section></main>"""
 
 
-def login_form(msg=""):
-    return page("Admin login", f"<h1>Admin login</h1><p class=err>{html.escape(msg)}</p><form method=post action=/admin/login>"
-                "<label>User<input name=username autocomplete=username required></label>"
-                "<label>Password<input name=password type=password autocomplete=current-password required></label><button>Log in</button></form>",
+LANG_COOKIE = "fada_lang"
+PT = {   # Portuguese text of the sign-in pages (English is the key); the rest of the admin site stays in English
+    "Admin login": "Iniciar sessão", "User": "Utilizador", "Password": "Palavra-passe", "Log in": "Entrar",
+    "Admin login: code": "Iniciar sessão: código", "Two-factor authentication": "Autenticação de dois fatores",
+    "Code of the authenticator app (6 digits).": "Código da aplicação de autenticação (6 dígitos).", "Confirm": "Confirmar",
+    "request refused": "pedido recusado", "wrong user or password": "utilizador ou palavra-passe errados", "wrong code": "código errado",
+    "2FA is required and not set up for this user (make_admin.py --totp)": "A autenticação de dois fatores é obrigatória e não está configurada para este utilizador (make_admin.py --totp)",
+    "Too many attempts": "Demasiadas tentativas", "Wait {0} minutes.": "Aguarde {0} minutos.",
+}
+
+
+def lang_of(request):   # ?lang=en|pt on the sign-in page, then the cookie
+    q = request.query_params.get("lang") if request is not None else None
+    if q in ("en", "pt"):
+        return q
+    return "pt" if request is not None and request.cookies.get(LANG_COOKIE) == "pt" else "en"
+
+
+def tr(text, lang, *args):
+    return (PT.get(text, text) if lang == "pt" else text).format(*args)
+
+
+def lang_links(lang, path):
+    a = lambda code, name: f"<b>{name}</b>" if code == lang else f"<a href='{path}?lang={code}' style='color:#6acfe4'>{name}</a>"
+    return f"<span style='font-size:.9rem;white-space:nowrap'>{a('en', 'English')} | {a('pt', 'Português')}</span>"
+
+
+def with_lang(resp, request):   # keeps the choice made with ?lang= in a cookie (sign-in pages only)
+    q = request.query_params.get("lang") if request is not None else None
+    if q in ("en", "pt"):
+        resp.set_cookie(LANG_COOKIE, q, httponly=False, samesite="strict", path="/admin", max_age=365 * 24 * 3600)
+    return resp
+
+
+def login_form(msg="", lang="en"):
+    t = lambda x: tr(x, lang)
+    return page(t("Admin login"), f"<h1>{t('Admin login')}</h1><p class=err>{html.escape(t(msg))}</p><form method=post action=/admin/login>"
+                f"<label>{t('User')}<input name=username autocomplete=username required></label>"
+                f"<label>{t('Password')}<input name=password type=password autocomplete=current-password required></label><button>{t('Log in')}</button></form>",
+                401 if msg else 200, top=lang_links(lang, '/admin/login'))
+
+
+def code_form(msg="", lang="en"):
+    t = lambda x: tr(x, lang)
+    return page(t("Admin login: code"), f"<h1>{t('Two-factor authentication')}</h1><p class=err>{html.escape(t(msg))}</p><p>{t('Code of the authenticator app (6 digits).')}</p>"
+                f"<form method=post action=/admin/login/code><input name=code inputmode=numeric autocomplete=one-time-code required autofocus><button>{t('Confirm')}</button></form>",
                 401 if msg else 200)
 
 
-def code_form(msg=""):
-    return page("Admin login: code", f"<h1>Two-factor authentication</h1><p class=err>{html.escape(msg)}</p><p>Code of the authenticator app (6 digits).</p>"
-                "<form method=post action=/admin/login/code><input name=code inputmode=numeric autocomplete=one-time-code required autofocus><button>Confirm</button></form>",
-                401 if msg else 200)
+def too_many_page(lang, minutes):
+    return page(tr("Admin login", lang), f"<h1>{tr('Too many attempts', lang)}</h1><p class=err>{tr('Wait {0} minutes.', lang, minutes)}</p>", 429)
 
 
 def not_found_page():   # /admin shows the sign-in page, or the dashboard to who is signed in
@@ -365,11 +405,11 @@ def install_admin(app, settings, cvat_client=None):
                 raise GoToProfile()
             return s
 
-    def start(user, stage, secure):   # secure: the cookie only travels over HTTPS
+    def start(user, stage, secure, lang="en"):   # secure: the cookie only travels over HTTPS; lang: the language chosen on the sign-in page
         sid = secrets.token_urlsafe(32)
         must = bool((load_admins(admins_file).get(user) or {}).get("must_change")) and stage == "ok"
         with lock:
-            sessions[sid] = {"user": user, "last": time.time(), "t0": time.time(), "csrf": secrets.token_urlsafe(16), "stage": stage, "must_change": must}
+            sessions[sid] = {"user": user, "last": time.time(), "t0": time.time(), "csrf": secrets.token_urlsafe(16), "stage": stage, "must_change": must, "lang": lang}
         resp = RedirectResponse("/admin/login/code" if stage == "code" else ("/admin/profile" if must else "/admin"), status_code=303)
         resp.set_cookie(COOKIE, sid, httponly=True, samesite="strict", path="/admin", secure=secure)   # no max_age: the browser keeps it until it closes
         return resp
@@ -379,60 +419,62 @@ def install_admin(app, settings, cvat_client=None):
         return Response(status_code=204, headers={"Cache-Control": "no-store"}) if session_of(request) is not None else Response(status_code=401)
 
     @app.get("/admin/login", include_in_schema=False)
-    def login_page():
-        return login_form()
+    def login_page(request: Request):
+        return with_lang(login_form(lang=lang_of(request)), request)
 
     @app.post("/admin/login", include_in_schema=False)
     async def login(request: Request):
         ip, now = ip_of(request), time.time()
+        lang = lang_of(request)
         if not same_origin(request):
-            return login_form("request refused")
+            return login_form("request refused", lang)
         f = await form(request)
         user, pw = f.get("username", ""), f.get("password", "")
         keys = [("user", user), ("ip", ip)]
         if locked(keys, now):
             log.add(user, ip, "login_blocked")
-            return page("Admin login", f"<h1>Too many attempts</h1><p class=err>Wait {int(lock_s // 60)} minutes.</p>", 429)
+            return too_many_page(lang, int(lock_s // 60))
         a = load_admins(admins_file).get(user)
         ok = check_password(pw, a["password"] if a else DUMMY) and a is not None
         if ok and a.get("disabled"):   # a revoked account: the same answer as a wrong password
             fail(keys, user, ip, "revoked_account", now)
-            return login_form("wrong user or password")
+            return login_form("wrong user or password", lang)
         if not ok:
             fail(keys, user, ip, "password", now)
-            return login_form("wrong user or password")
+            return login_form("wrong user or password", lang)
         if a.get("totp_secret"):
-            return start(user, "code", request.url.scheme == "https")
+            return start(user, "code", request.url.scheme == "https", lang)
         if require_2fa:
             fail(keys, user, ip, "2fa_required_but_not_set", now)
-            return login_form("2FA is required and not set up for this user (make_admin.py --totp)")
+            return login_form("2FA is required and not set up for this user (make_admin.py --totp)", lang)
         log.add(user, ip, "login_ok")
-        return start(user, "ok", request.url.scheme == "https")
+        return start(user, "ok", request.url.scheme == "https", lang)
 
     @app.get("/admin/login/code", include_in_schema=False)
     def code_page(request: Request):
-        return code_form() if session_of(request, "code") else RedirectResponse("/admin/login", status_code=303)
+        return code_form(lang=lang_of(request)) if session_of(request, "code") else RedirectResponse("/admin/login", status_code=303)
 
     @app.post("/admin/login/code", include_in_schema=False)
     async def code(request: Request):
         ip, now = ip_of(request), time.time()
+        lang = lang_of(request)
         s = session_of(request, "code")
         if s is None or not same_origin(request):
             return RedirectResponse("/admin/login", status_code=303)
         user = s["user"]; keys = [("user", user), ("ip", ip)]
         if locked(keys, now):
             log.add(user, ip, "login_blocked")
-            return page("Admin login", f"<h1>Too many attempts</h1><p class=err>Wait {int(lock_s // 60)} minutes.</p>", 429)
+            return too_many_page(lang, int(lock_s // 60))
         admins = load_admins(admins_file); a = admins.get(user)
         k = totp_counter_ok(a["totp_secret"], (await form(request)).get("code"), last_used=int(a.get("totp_last", -1))) if a and a.get("totp_secret") else None
         if k is None:
             fail(keys, user, ip, "code", now)
-            return code_form("wrong code")
+            return code_form("wrong code", lang)
         a["totp_last"] = k; save_admins(admins_file, admins)   # the same code cannot be used twice
         with lock:
             sessions.pop(request.cookies.get(COOKIE), None)
         log.add(user, ip, "login_ok_2fa")
-        return start(user, "ok", request.url.scheme == "https")
+        return start(user, "ok", request.url.scheme == "https", s.get("lang", lang))
 
     def sketch_page(s):   # the older static SKETCH of the other admin pages
         head = (f"<header><b>FADA</b><span>logged in as <b>{html.escape(s['user'])}</b> (the session ends after {int(idle // 60)} min without use)</span>"
@@ -462,7 +504,7 @@ def install_admin(app, settings, cvat_client=None):
         return {"secret": sec, "uri": uri, "qr": qr}
 
     def ppage(name, s, status=200, **ctx):
-        base = dict(user=s["user"], csrf=s["csrf"], nav=nav_for(NAV, settings, s["user"]), is_root=is_root(settings, s["user"]), must_change=bool(s.get("must_change")), me=profile_of(admins_file, s["user"]), avatars=AVATARS, min_len=MIN_PASSWORD, msg_profile="", err_profile="", msg_pw="", err_pw="",
+        base = dict(user=s["user"], csrf=s["csrf"], nav=nav_for(NAV, settings, s["user"]), is_root=is_root(settings, s["user"]), must_change=bool(s.get("must_change")), me=profile_of(admins_file, s["user"]), avatars=AVATARS, min_len=MIN_PASSWORD, lang=s.get("lang", "en"), msg_profile="", err_profile="", msg_pw="", err_pw="",
                     msg_2fa="", err_2fa="", totp=bool(load_admins(admins_file).get(s["user"], {}).get("totp_secret")), cvat_set=bool(cvat_token_of(admins_file, s["user"])), cvat_url=(cfg.get("cvat") or {}).get("url") or "http://localhost:8080", msg_tok="", err_tok="", require_2fa=require_2fa, setup=setup_of(s))
         return HTMLResponse(penv.get_template(name).render(**{**base, **ctx}), status_code=status,
                             headers={"Content-Security-Policy": CSP, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
@@ -515,8 +557,12 @@ def install_admin(app, settings, cvat_client=None):
                 set_profile(admins_file, s["user"], f.get("display_name", ""), f.get("avatar", ""))
         except ValueError as e:
             return ppage("account.html", s, 400, active="Account", err_profile=str(e))
+        if f.get("lang") in ("en", "pt"):   # the language of the admin site: changed only here after the sign-in (kept in the session and in the browser)
+            s["lang"] = f["lang"]
         log.add(s["user"], ip_of(request), "profile_changed")
-        return ppage("account.html", s, active="Account", msg_profile="Profile saved.")
+        resp = ppage("account.html", s, active="Account", msg_profile="Profile saved.")
+        resp.set_cookie(LANG_COOKIE, s.get("lang", "en"), httponly=False, samesite="strict", path="/admin", max_age=365 * 24 * 3600)
+        return resp
 
     @app.get("/admin/password", include_in_schema=False)
     def password_page(request: Request):

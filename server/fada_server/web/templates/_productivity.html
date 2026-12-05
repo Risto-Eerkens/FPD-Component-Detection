@@ -1,6 +1,5 @@
 {% if prod.total == 0 %}
-<p class="empty">No display was completed in this period.
-{% if prod.any_requests %} Requests were received, but no "display finished" event: the client must call <code>POST /v1/display/complete</code> at the end of each display.{% endif %}</p>
+<p class="empty">No display was completed in this period.</p>
 {% endif %}
 <div class="chartbox">
 <svg viewBox="0 0 {{ prod.geom.W }} {{ prod.geom.H }}" class="chart" role="img" aria-label="Stacked bars: displays completed per {{ prod.unit }} and per station, {{ prod.title | lower }}">

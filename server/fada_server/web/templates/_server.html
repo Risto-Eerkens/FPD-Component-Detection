@@ -1,10 +1,10 @@
   {% if gpu.ok %}
-  <p class="srvline"><span class="dot on"></span> <b>{{ gpu.name }}</b> ({{ gpu.gb }} GB): can train {% for k in gpu.trains %}{{ sizes[k] }}{{ " and " if not loop.last }}{% endfor %}.</p>
+  <p class="srvline"><span class="dot on"></span> <b>{{ gpu.name }}</b> ({{ gpu.gb }} GB)</p>
   {% else %}
   <p class="srvline"><span class="dot"></span> <b>{{ gpu.name }}</b>{% if gpu.gb %} ({{ gpu.gb }} GB){% endif %}: cannot train. {{ gpu.reason }}</p>
   {% endif %}
-  <div class="modelrow" role="radiogroup" aria-label="Model to train"><span class="muted">Model to train</span>
-    {% for k, n in sizes.items() %}<label><input type="radio" name="model" value="{{ k }}"{% if k == size %} checked{% endif %}{% if k not in gpu.trains %} disabled{% endif %}> {{ n }} <span class="muted">(needs {{ need_gb[k] }} GB)</span></label>{% endfor %}
+  <div class="modelrow" role="radiogroup" aria-label="Model"><span class="muted">Model</span>
+    {% for k, n in sizes.items() %}<label><input type="radio" name="model" value="{{ k }}"{% if k == size %} checked{% endif %}{% if k not in gpu.trains %} disabled{% endif %}> {{ n }} <span class="muted">({{ need_gb[k] }} GB)</span></label>{% endfor %}
   </div>
   {% if est.kind == "cv" %}
     {% if cv_problems %}<p class="errmsg">{{ cv_problems[0] }}</p>{% elif est.folds %}<p class="hint" title="Each training validates on one of these displays and trains on all the others set to Fold or Always train. Test and Not used stay out.">{{ est.folds|length }} trainings, one after another. Validation: {{ est.folds|join(", ") }}.</p>{% endif %}
@@ -16,4 +16,4 @@
       {% if gpu.ok and not errors %}<a class="secondary" href="#schedule">Schedule training</a>{% else %}<span class="secondary disabled" aria-disabled="true" title="{{ errors[0] if errors else 'No GPU that can train is selected' }}">Schedule training</span>{% endif %}
     </div>
   </div>
-  {% if blocked and gpu.ok %}<p class="hint">Train now is not possible at the moment: {{ blocked }} You can schedule it.</p>{% endif %}
+  {% if blocked and gpu.ok %}<p class="hint">{{ blocked }} You can schedule it.</p>{% endif %}

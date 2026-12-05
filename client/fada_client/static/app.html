@@ -27,6 +27,7 @@ input, select, textarea, button { font:inherit; color:var(--text); background:va
 input[type=checkbox] { width:24px; height:24px; min-height:0; accent-color:var(--accent); }
 button { cursor:pointer; background:var(--accent); color:#04202a; border-color:var(--accent); font-weight:700; padding:.45rem 1.2rem; }
 button.secondary { background:transparent; color:var(--title); border-color:var(--accent); font-weight:400; }
+button.secondary.warnbtn { color:var(--warn); border-color:var(--warn); }   /* Report problem: easy to find (usability test, 3 Dec) */
 button.big { min-height:52px; font-size:17px; padding:.45rem 1.6rem; }
 button:disabled { opacity:.5; cursor:default; }
 .banner { border-radius:1rem; padding:14px 16px; margin-bottom:14px; border:1px solid; }
@@ -140,6 +141,7 @@ button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background
 @media (min-width:901px) { .setbody { overflow:hidden; grid-template-rows:minmax(0, 1fr); } .setleft { overflow:auto; min-height:0; } }
 .setright { display:grid; grid-template-rows:minmax(0, 1fr) minmax(0, 1fr); gap:14px; min-width:0; min-height:0; border-left:1px solid var(--line); padding-left:28px; }   /* This station above, licences below: half the height each */
 .setright section { min-height:0; overflow:auto; overflow-wrap:anywhere; }
+button.langBtn[aria-pressed=true] { background:var(--accent); color:#04202a; font-weight:700; }   /* the language in use */
 .setlic { border-top:1px solid var(--line); padding-top:12px; }
 .setlic ul { list-style:none; margin:0; padding:0 14px 0 0; font-size:15px; }   /* one list, scrolls inside its half */
 .setlic li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0 16px; padding:5px 0; }
@@ -150,7 +152,7 @@ button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background
 <body>
 <div class="shell">
 <nav class="rail" aria-label="Main">
-  <img class="railLogo" src="/test/logo.png" alt="INESC TEC">
+  <img class="railLogo" src="/test/logo.png" alt="" onerror="this.hidden = true">
   <button class="railbtn active" id="railOp" aria-current="page"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera</span></button>
   <button class="railbtn" id="railCam"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span>Upload</span></button>
   <button class="railbtn" id="railSet"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
@@ -189,9 +191,9 @@ button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background
       <button type="button" id="btnBack" class="tool secondary" title="Discard: nothing is saved"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/><path d="M10 11v5M14 11v5"/></svg><span>Discard</span></button>
       <button type="button" id="btnNext" class="tool" title="Save this photo and take the next one"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg><span>Next</span></button>
       <button type="button" id="btnEnd" class="tool secondary" title="Save this photo and finish the display"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span>End FPD</span></button>
-      <button type="button" id="btnProblem" class="tool secondary" title="Report a problem"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17v.01"/></svg><span>Report</span></button>
       <button type="button" id="btnExport" class="tool secondary" title="Export coordinates (XYZ)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V3"/><path d="M7.5 5.5L10 3l2.5 2.5"/><path d="M10 13h11"/><path d="M18.5 10.5L21 13l-2.5 2.5"/><path d="M10 13l-6 7"/><path d="M4 16.5V20h3.5"/></svg><span>Export XYZ</span></button>
       <button type="button" id="btnObjects" class="tool secondary" title="Show or hide the detected objects" aria-expanded="false"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6v.01M4 12v.01M4 18v.01"/></svg><span>Objects</span><b id="objCount"></b></button>
+      <button type="button" id="btnProblem" class="tool secondary warnbtn" title="Report a problem"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17v.01"/></svg><span>Report problem</span></button>
     </div>
       <p id="exportMsg" hidden class="muted" role="status" style="margin:8px 0 0;font-size:14px"></p>
       <p id="addOut" hidden class="muted" role="status" style="margin:6px 0 0;font-size:14px"></p>
@@ -232,6 +234,9 @@ button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background
 <div class="screen">
   <div class="setbody">
     <div class="setleft">
+    <section><h2 class="noi18n">Language · Idioma</h2>
+      <div class="row"><button type="button" class="tool secondary noi18n langBtn" data-lang="en" aria-pressed="false"><svg viewBox="0 0 60 30" width="42" height="21" aria-hidden="true"><clipPath id="ukc1"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#ukc1)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg><span>English</span></button><button type="button" class="tool secondary noi18n langBtn" data-lang="pt" aria-pressed="false"><svg viewBox="0 0 30 20" width="32" height="21" aria-hidden="true"><rect width="12" height="20" fill="#046A38"/><rect x="12" width="18" height="20" fill="#DA291C"/><circle cx="12" cy="10" r="4.2" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#fff" stroke="#DA291C" stroke-width="1.2"/></svg><span>Português</span></button><select id="setLang" class="noi18n" hidden><option value="en">English</option><option value="pt">Português</option></select></div>
+    </section>
     <section><h2>Live view</h2>
       <div class="row"><div class="field"><span>Frames per second</span><button type="button" id="pickFps" class="pick" aria-haspopup="listbox" aria-expanded="false"></button><select id="setFps" hidden><option value="16">16 fps</option><option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option></select></div></div>
     </section>
@@ -275,7 +280,7 @@ button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background
 
 <dialog id="dlgReport" aria-labelledby="repHead">
   <h2 id="repHead">Report a problem</h2>
-  <label>Type <select id="rtype"><option>lamp_not_detected</option><option>wrong_class</option><option>wrong_pose</option><option>other</option></select></label>
+  <label>Type <select id="rtype"><option value="lamp_not_detected">lamp_not_detected</option><option value="wrong_class">wrong_class</option><option value="wrong_pose">wrong_pose</option><option value="other">other</option></select></label>
   <label id="rnoteBox" style="margin-top:12px" hidden>Note <input id="rnote" maxlength="500" inputmode="none" autocomplete="off"></label>
   <div id="noteKeys" hidden><div><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="0">0</button></div><div><button type="button" data-k="q">q</button><button type="button" data-k="w">w</button><button type="button" data-k="e">e</button><button type="button" data-k="r">r</button><button type="button" data-k="t">t</button><button type="button" data-k="y">y</button><button type="button" data-k="u">u</button><button type="button" data-k="i">i</button><button type="button" data-k="o">o</button><button type="button" data-k="p">p</button></div><div><button type="button" data-k="a">a</button><button type="button" data-k="s">s</button><button type="button" data-k="d">d</button><button type="button" data-k="f">f</button><button type="button" data-k="g">g</button><button type="button" data-k="h">h</button><button type="button" data-k="j">j</button><button type="button" data-k="k">k</button><button type="button" data-k="l">l</button></div><div><button type="button" data-k="z">z</button><button type="button" data-k="x">x</button><button type="button" data-k="c">c</button><button type="button" data-k="v">v</button><button type="button" data-k="b">b</button><button type="button" data-k="n">n</button><button type="button" data-k="m">m</button><button type="button" data-k=",">,</button><button type="button" data-k=".">.</button><button type="button" data-k="-">-</button></div><div><button type="button" data-k=" " class="wide">Space</button><button type="button" data-k="del" class="mid" aria-label="Delete">&#9003;</button></div></div>
   <div class="actions"><button type="button" id="btnReport" class="tool"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z"/></svg><span>Send</span></button><button type="button" id="btnNote" class="tool secondary" title="Add a note"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Add note</span></button><button type="button" id="btnReportClose" class="tool secondary"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Cancel</span></button></div>
@@ -290,7 +295,7 @@ button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background
 
 <dialog id="dlgConn" aria-labelledby="connHead">
   <form id="frmConn" method="dialog">
-    <h2 id="connHead">Connect this station</h2>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 id="connHead" style="margin:0">Connect this station</h2><button type="button" id="btnLangConn" class="tool secondary noi18n" style="flex:none"><span id="langFlagEn" hidden><svg viewBox="0 0 60 30" width="42" height="21" aria-hidden="true"><clipPath id="ukc2"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath><path d="M0,0v30h60v-30z" fill="#012169"/><path d="M0,0L60,30M60,0L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0L60,30M60,0L0,30" clip-path="url(#ukc2)" stroke="#C8102E" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#C8102E" stroke-width="6"/></svg></span><span id="langFlagPt"><svg viewBox="0 0 30 20" width="32" height="21" aria-hidden="true"><rect width="12" height="20" fill="#046A38"/><rect x="12" width="18" height="20" fill="#DA291C"/><circle cx="12" cy="10" r="4.2" fill="#FFE900"/><circle cx="12" cy="10" r="2.6" fill="#fff" stroke="#DA291C" stroke-width="1.2"/></svg></span><span id="langConnTxt"></span></button></div>
     <div class="actions" id="srvTop"><div id="srvPick"><button type="button" id="btnSearch" class="tool secondary" title="Search for servers"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Search</span></button><button type="button" id="btnKeys" class="tool secondary" title="Type the server address with the number pad" aria-expanded="false"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 5v.01M12 5v.01M18 5v.01M6 10v.01M12 10v.01M18 10v.01M6 15v.01M12 15v.01M18 15v.01M12 20v.01"/></svg><span>Type IP</span></button><button type="button" id="btnUseUrl" class="tool" hidden title="Use this address"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Connect</span></button></div><button type="button" id="btnConnClose" class="tool secondary" hidden><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
     <p id="connStatus" class="muted"></p>
     <div id="srvBox" hidden style="margin:0 0 16px">
@@ -333,11 +338,140 @@ button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background
 
 <script>
 const $ = id => document.getElementById(id);
+// ---- Language: the page is written in English; in Portuguese every text shown (text, title, aria-label, placeholder) is looked up
+// in PT (whole text) or changed by PT_RULES (texts with numbers or names). A MutationObserver also translates the texts the code
+// sets later. Messages that come from the server (error details, hazard message, warning codes) stay in English.
+let LANG = "en";
+const PT = {
+  "Camera": "Câmara", "Upload": "Carregar", "Settings": "Definições",
+  "Take your hands away from the camera view": "Afaste as mãos da vista da câmara", "The photo is taken when no hands are in the work area.": "A foto é tirada quando não há mãos na zona de trabalho.",
+  "Not connected": "Não ligado", "Not connected.": "Não ligado.", "Capture now": "Capturar agora", "Capture": "Capturar", "Restart live view": "Reiniciar a vista ao vivo", "Restart": "Reiniciar",
+  "FPD finished": "FPD terminado", "End FPD": "Terminar FPD", "Automatic capture": "Captura automática", "Objects": "Objetos",
+  "Discard: nothing is saved": "Descartar: nada é guardado", "Discard": "Descartar", "Save this photo and take the next one": "Guardar esta foto e tirar a seguinte", "Next": "Seguinte",
+  "Save this photo and finish the display": "Guardar esta foto e terminar o FPD", "Report a problem": "Reportar um problema", "Report": "Reportar", "Report problem": "Reportar problema",
+  "Export coordinates (XYZ)": "Exportar coordenadas (XYZ)", "Export XYZ": "Exportar XYZ", "Show or hide the detected objects": "Mostrar ou esconder os objetos detetados",
+  "No photo chosen": "Nenhuma foto escolhida", "Camera intrinsics": "Parâmetros intrínsecos da câmara", "Choose a colour photo": "Escolher uma foto a cores", "Photo": "Foto",
+  "Optional depth: 16-bit PNG in mm, or RealSense .ply": "Profundidade opcional: PNG de 16 bits em mm, ou .ply da RealSense", "Depth": "Profundidade",
+  "Camera intrinsics: only for depth from another camera (empty = RealSense values)": "Parâmetros intrínsecos: só para profundidade de outra câmara (vazio = valores da RealSense)",
+  "Advanced": "Avançado", "Detect uploaded photo": "Detetar na foto carregada", "Detect": "Detetar",
+  "Live view": "Vista ao vivo", "Frames per second": "Quadros por segundo", "Detection": "Deteção", "Model": "Modelo", "s (small)": "s (pequeno)", "x (large)": "x (grande)",
+  "Confidence (conf)": "Confiança (conf)", "Lower confidence": "Baixar a confiança", "Higher confidence": "Subir a confiança", "On when the app starts": "Ligada quando a aplicação arranca",
+  "Hand check every": "Verificar as mãos a cada", "Time without hands before the photo": "Tempo sem mãos antes da foto", "This station": "Esta estação", "Licences": "Licenças",
+  "FADA (this project)": "FADA (este projeto)", "BSD-3-Clause and others": "BSD-3-Clause e outras", "default": "predefinido", "station default": "predefinição da estação",
+  "Choose the central server": "Escolher o servidor central", "Server": "Servidor", "Ask an administrator for a new token": "Pedir uma nova chave a um administrador", "Ask token": "Pedir chave",
+  "Choose the token file of this station": "Escolher o ficheiro da chave desta estação", "Token file": "Ficheiro da chave",
+  "Choose the folder for the exported coordinates": "Escolher a pasta das coordenadas exportadas", "XYZ folder": "Pasta XYZ", "Reset to defaults": "Repor os valores predefinidos", "Reset": "Repor",
+  "Type": "Tipo", "lamp_not_detected": "lâmpada não detetada", "wrong_class": "classe errada", "wrong_pose": "posição errada", "other": "outro", "Note": "Nota", "Space": "Espaço", "Delete": "Apagar",
+  "Send": "Enviar", "Add a note": "Adicionar uma nota", "Add note": "Adicionar nota", "Cancel": "Cancelar",
+  "Something went wrong": "Algo correu mal", "NOT SAFE: the arm does not act.": "NÃO SEGURO: o braço não atua.", "Close": "Fechar",
+  "Connect this station": "Ligar esta estação", "Connect to a server": "Ligar a um servidor", "Search for servers": "Procurar servidores", "Search": "Procurar",
+  "Type the server address with the number pad": "Escrever o endereço do servidor com o teclado numérico", "Type IP": "Escrever IP", "Use this address": "Usar este endereço", "Connect": "Ligar",
+  "Server address": "Endereço do servidor", "Ask an administrator for a token": "Pedir uma chave a um administrador", "Ask admin": "Pedir ao administrador",
+  "Choose another server": "Escolher outro servidor", "Change server": "Mudar de servidor",
+  "Updating models": "A atualizar os modelos", "Progress of the model update": "Progresso da atualização dos modelos", "Yes": "Sim", "No": "Não", "Ask for a token": "Pedir uma chave",
+  "Saved.": "Guardado.", "The settings could not be saved": "Não foi possível guardar as definições", "A folder can only be chosen in the operator window.": "Só é possível escolher uma pasta na janela do operador.",
+  "This folder cannot be used": "Esta pasta não pode ser usada",
+  "Invalid request": "Pedido inválido", "Not authorised": "Não autorizado", "Model not available": "Modelo indisponível", "Work area not found": "Zona de trabalho não encontrada",
+  "Camera problem": "Problema na câmara", "Timed out": "Tempo esgotado", "Server error": "Erro do servidor", "Live view stopped after an error": "Vista ao vivo parada após um erro",
+  "CPU too slow": "CPU demasiado lento", "This CPU is too slow: low productivity. The station still works, but each photo takes much longer.": "Este CPU é demasiado lento: produtividade baixa. A estação funciona, mas cada foto demora muito mais.",
+  "Inference runs on": "A inferência corre em", "Memory (RAM)": "Memória (RAM)", "Hand check": "Verificação das mãos", "on": "ligada", "off": "desligada", "unknown": "desconhecido",
+  "none usable (no NVIDIA GPU with CUDA)": "nenhuma utilizável (sem GPU NVIDIA com CUDA)", "Connected.": "Ligado.", "Connected": "Ligada", "No camera connected (RealSense or OAK-D)": "Nenhuma câmara ligada (RealSense ou OAK-D)", "No camera set on this station": "Nenhuma câmara configurada nesta estação",
+  "No server chosen yet.": "Ainda não foi escolhido nenhum servidor.", "Searching the local network...": "A procurar na rede local...",
+  "No server found. Use Type IP (through a VPN the search does not work).": "Nenhum servidor encontrado. Use Escrever IP (através de uma VPN a procura não funciona).",
+  "Server saved.": "Servidor guardado.", "This is not a FADA token file.": "Este não é um ficheiro de chave FADA.", "Connecting...": "A ligar...", "The file could not be read.": "Não foi possível ler o ficheiro.",
+  "The saved token is no longer accepted: ask an administrator for a new one.": "A chave guardada já não é aceite: peça uma nova a um administrador.",
+  "This token is no longer accepted: ask an administrator for a new one.": "Esta chave já não é aceite: peça uma nova a um administrador.",
+  "Server cannot be reached.": "Não é possível contactar o servidor.", "The server does not accept this station.": "O servidor não aceita esta estação.", "No central server chosen.": "Nenhum servidor central escolhido.",
+  "Recorded": "Registado", "The finished FPD could not be recorded": "Não foi possível registar o FPD terminado", "Live view stopped: no image from the camera": "Vista ao vivo parada: sem imagem da câmara",
+  "The API does not answer": "A API não responde", "Hand detector not available: automatic capture is off, use Capture now": "Detetor de mãos indisponível: a captura automática está desligada, use Capturar agora",
+  "Hands in view": "Mãos à vista", "No hands in view. Automatic capture is off: use Capture now.": "Sem mãos à vista. A captura automática está desligada: use Capturar agora.",
+  "Ready. Place the parts, then take your hands away: the photo is taken by itself.": "Pronto. Coloque as peças e afaste as mãos: a foto é tirada sozinha.",
+  "Waiting for the image to be still...": "À espera que a imagem fique parada...", "Capturing...": "A capturar...", "Choose a colour photo first.": "Escolha primeiro uma foto a cores.",
+  "Capturing and analysing...": "A capturar e a analisar...", "Photo taken.": "Foto tirada.", "The photo could not be analysed": "Não foi possível analisar a foto",
+  "The photo could not be sent for review": "Não foi possível enviar a foto para revisão", "Warnings": "Avisos",
+  "LOW PRODUCTIVITY! USE NEWER HARDWARE OR A GPU": "PRODUTIVIDADE BAIXA! USE HARDWARE MAIS RECENTE OU UMA GPU", "LOW PRODUCTIVITY! CHOOSE ANOTHER MODEL": "PRODUTIVIDADE BAIXA! ESCOLHA OUTRO MODELO",
+  "Confirmed": "Confirmado", "Confirmed, not accessible yet": "Confirmado, ainda não acessível", "Not accessible yet": "Ainda não acessível", "Lamp visible": "Lâmpada à vista", "Lamp covered": "Lâmpada tapada", "The lamp is there, but still covered by other parts": "A lâmpada existe, mas ainda está tapada por outras peças", "False alarm": "Falso alarme",
+  "add": "incluir", "class": "classe", "review": "rever", "No objects detected.": "Nenhum objeto detetado.",
+  "This photo has no depth: there are no coordinates to export.": "Esta foto não tem profundidade: não há coordenadas para exportar.", "Answer the lamp alert first.": "Responda primeiro ao alerta de lâmpada.",
+  "Tick at least one object that has a position.": "Marque pelo menos um objeto que tenha posição.", "Exported": "Exportado", "The coordinates could not be saved": "Não foi possível guardar as coordenadas",
+  "The answer could not be recorded": "Não foi possível registar a resposta", "Problem recorded. It is sent to the server.": "Problema registado. É enviado para o servidor.",
+  "The report could not be sent": "Não foi possível enviar o relatório", "Sending...": "A enviar...", "Token request": "Pedido de chave", "Contact an administrator": "Contacte um administrador",
+  "to get the token.": "para obter a chave.", "The server could not be reached from this station.": "Não foi possível contactar o servidor a partir desta estação.",
+  "Too many requests right now: try again in a minute.": "Demasiados pedidos neste momento: tente de novo dentro de um minuto.", "Token requested": "Chave pedida",
+  "Small model (s)": "Modelo pequeno (s)", "Large model (x)": "Modelo grande (x)", "Roll back requested": "Reversão pedida", "New models available": "Novos modelos disponíveis",
+  "New model available": "Novo modelo disponível", "Go back to the previous model now?": "Voltar ao modelo anterior agora?", "Go back to the previous models now?": "Voltar aos modelos anteriores agora?",
+  "Install them now?": "Instalá-los agora?", "Install it now?": "Instalá-lo agora?", "Rolling back models": "A reverter os modelos", "Please wait: the next model is coming...": "Aguarde: o próximo modelo está a chegar...",
+  "Checking and loading the model...": "A verificar e a carregar o modelo...", "Roll back failed": "A reversão falhou", "Model update failed": "A atualização do modelo falhou",
+  "Models rolled back": "Modelos revertidos", "Model rolled back": "Modelo revertido", "New models received": "Novos modelos recebidos", "New model received": "Novo modelo recebido",
+};
+const PT_DECISION = { "lamp visible": "lâmpada à vista", "lamp covered": "lâmpada tapada", "false alarm": "falso alarme" };
+const PT_RULES = [   // [pattern, replacement]: for texts built with numbers, names or server text
+  [/^Model (\S+)$/, "Modelo $1"], [/\bunavailable\b/, "indisponível"], [/^available\b/, "disponível"], [/, recent ([\d.]+) s per photo/, ", recentemente $1 s por foto"],
+  [/, about ([\d.]+) s per photo/, ", cerca de $1 s por foto"], [/, version /, ", versão "], [/, no AVX2/, ", sem AVX2"],
+  [/^Modes: /, "Modos: "], [/^Connected \((.+)\)$/, "Ligada ($1)"], [/^No camera connected \((.+)\)$/, "Nenhuma câmara ligada ($1)"], [/No camera connected \(RealSense or OAK-D\)/, "Nenhuma câmara ligada (RealSense ou OAK-D)"], [/No camera set on this station/, "Nenhuma câmara configurada nesta estação"], [/\. Camera: /, ". Câmara: "], [/^No camera: (.*)\. Use the Upload tab to send a photo\.$/, "Sem câmara: $1. Use o separador Carregar para enviar uma foto."],
+  [/^Server: /, "Servidor: "], [/^The search failed: /, "A procura falhou: "], [/^Checking (.*)\.\.\.$/, "A verificar $1..."], [/Connected as (\S+)\./, "Ligado como $1."],
+  [/ Delete the token file by hand\./, " Apague o ficheiro da chave à mão."], [/^Could not reach the API: /, "Não foi possível contactar a API: "],
+  [/^Folder for the exported coordinates: /, "Pasta das coordenadas exportadas: "], [/FADA_exports in your home folder \(default\)/, "FADA_exports na sua pasta pessoal (predefinido)"],
+  [/^Folder saved: /, "Pasta guardada: "], [/^The station's API does not answer\./, "A API da estação não responde."],
+  [/The live view stopped\. Press Restart live view to try again\./, "A vista ao vivo parou. Carregue em Reiniciar a vista ao vivo para tentar de novo."],
+  [/^Hands in view \((\d+) s\)\. Take them away to capture the photo\.$/, "Mãos à vista ($1 s). Afaste-as para tirar a foto."],
+  [/^No hands\. Photo in ([\d.]+) s\.\.\.$/, "Sem mãos. Foto dentro de $1 s..."], [/^depth: /, "profundidade: "], [/ · depth: /, " · profundidade: "],
+  [/^Sent to the server for review\./, "Enviada para o servidor para revisão."], [/^Saved on this station\. It will be sent to the server later \((.*)\)\./, "Guardada nesta estação. Será enviada para o servidor mais tarde ($1)."],
+  [/^Saved on this station, but the server refused it: /, "Guardada nesta estação, mas o servidor recusou-a: "], [/^Saved for review\./, "Guardada para revisão."],
+  [/ (\d+) object\./, " $1 objeto."], [/ (\d+) objects\./, " $1 objetos."], [/ Warning: the hand check is not available\./, " Aviso: a verificação das mãos não está disponível."],
+  [/^This photo took ([\d.]+) s with model (\S+), above the speed limit of this station\. The result is valid\./, "Esta foto demorou $1 s com o modelo $2, acima do limite de velocidade desta estação. O resultado é válido."],
+  [/^HAZARD: Mercury lamp detected: follow safe-handling procedure$/, "PERIGO: lâmpada de mercúrio detetada! Siga os procedimentos de segurança."], [/^HAZARD: /, "PERIGO: "], [/\((\d+) detection\)\./, "($1 deteção)."], [/\((\d+) detections\)\./, "($1 deteções)."],
+  [/Choose an answer to continue\./, "Escolha uma resposta para continuar."],
+  [/^(\d+) ticked object will be exported\./, "$1 objeto marcado será exportado."], [/^(\d+) ticked objects will be exported\./, "$1 objetos marcados serão exportados."],
+  [/ (\d+) without a position left out\./, " $1 sem posição ficaram de fora."], [/^Saved: /, "Guardado: "], [/^Downloaded: /, "Transferido: "],
+  [/^Answer recorded: (.+)\. It is sent to the server\.$/, (_, d) => `Resposta registada: ${PT_DECISION[d] || d}. É enviada para o servidor.`],
+  [/^: version (.+)$/, ": versão $1"], [/^Yes \((\d+) s\)$/, "Sim ($1 s)"],
+  [/^(.+): (going back to|installing) version (.+) \((\d+) of (\d+)\)\. Do not switch off the station\.$/,
+    (_, m, a, v, i, n) => `${PT[m] || m}: ${a === "installing" ? "a instalar" : "a voltar à"} versão ${v} (${i} de ${n}). Não desligue a estação.`],
+  [/^Downloading: (\d+) of (\d+) MB \((\d+)%\)$/, "A transferir: $1 de $2 MB ($3%)"],
+  [/^version (.+) not installed: (.*)\. The previous model is still in use\.$/, "versão $1 não instalada: $2. O modelo anterior continua em uso."],
+];
+function trText(s) {
+  if (LANG !== "pt") return s;
+  const [, a, core, z] = s.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if (!core) return s;
+  if (Object.prototype.hasOwnProperty.call(PT, core)) return a + PT[core] + z;
+  let out = core; for (const [re, r] of PT_RULES) out = out.replace(re, r);
+  return a + out + z;
+}
+const ORIG = new WeakMap(), ATTRS = ["title", "aria-label", "placeholder"], NO_I18N = "#meta, #srvList, .noi18n, script, style";
+function trNode(n) {   // a text node: keeps its English text, so the language can be switched back
+  if (!n.parentElement || n.parentElement.closest(NO_I18N)) return;
+  const o = ORIG.get(n), en = o && n.nodeValue === o.shown ? o.en : n.nodeValue, shown = trText(en);
+  ORIG.set(n, { en, shown }); if (n.nodeValue !== shown) n.nodeValue = shown;
+}
+function trAttrs(el) {
+  if (!el.hasAttribute || el.closest(NO_I18N)) return;
+  for (const k of ATTRS) {
+    if (!el.hasAttribute(k)) continue;
+    const all = ORIG.get(el) || {}, o = all[k], v = el.getAttribute(k), en = o && v === o.shown ? o.en : v, shown = trText(en);
+    all[k] = { en, shown }; ORIG.set(el, all); if (v !== shown) el.setAttribute(k, shown);
+  }
+}
+function trTree(root) {
+  if (root.nodeType === 3) return trNode(root);
+  if (root.nodeType !== 1) return;
+  trAttrs(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? trNode(n) : trAttrs(n);
+}
+new MutationObserver(ms => { for (const m of ms) { if (m.type === "childList") m.addedNodes.forEach(trTree); else if (m.type === "characterData") trNode(m.target); else trAttrs(m.target); } })
+  .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+function applyLang(lang) {
+  LANG = lang === "pt" ? "pt" : "en"; document.documentElement.lang = LANG;
+  $("langConnTxt").textContent = LANG === "pt" ? "English" : "Português"; $("langFlagEn").hidden = LANG !== "pt"; $("langFlagPt").hidden = LANG === "pt";   // the button shows the OTHER language
+  trTree(document.body);
+}
 let camFailShown = false, lastDecision = null, last = null, img = null, selected = null, camera = null, sentFiles = {}, previewOn = false;
 
 let TOKEN = "";
 // ---- Settings of this station
-const DEFAULTS = { fps: 24, model: "auto", conf: "", auto: true, no_hands: "", hands_every: "", export_dir: "" };
+const DEFAULTS = { fps: 24, model: "auto", conf: "", auto: true, no_hands: "", hands_every: "", export_dir: "", lang: /^pt\b/i.test(navigator.language || "") ? "pt" : "en" };
 let S = { ...DEFAULTS };
 const bridge = () => window.pywebview && window.pywebview.api;
 const IN_SHELL = location.search.includes("shell=1");   // the desktop window opens the page with ?shell=1: then the token lives in the window's file, and the bridge is waited for (its methods appear a moment after the page loads)
@@ -349,6 +483,7 @@ async function loadSettings() {
   let raw = null;
   try { if (IN_SHELL && bridge()) raw = await bridge().get_settings(); else raw = JSON.parse(localStorage.getItem("fpd_settings") || "null"); } catch (e) {}
   S = { ...DEFAULTS }; if (raw && typeof raw === "object") for (const k of Object.keys(DEFAULTS)) if (k in raw && !(raw[k] === "" && (k === "no_hands" || k === "hands_every"))) S[k] = raw[k];
+  if (!["en", "pt"].includes(S.lang)) S.lang = DEFAULTS.lang;
   fillSettings();
 }
 async function saveSettings() {
@@ -360,14 +495,15 @@ const num = (v, lo, hi) => { const x = parseFloat(String(v).replace(",", ".")); 
 function fillSettings() {
   S.fps = nearestFps(S.fps); $("setFps").value = S.fps; $("setModel").value = S.model; $("setConf").value = S.conf; $("setAuto").checked = !!S.auto; $("auto").checked = !!S.auto;
   $("setNoHands").value = S.no_hands; $("setHandsEvery").value = S.hands_every; $("btnFolder").title = "Folder for the exported coordinates: " + (S.export_dir || "FADA_exports in your home folder (default)");   // shown on hover
+  $("setLang").value = S.lang; applyLang(S.lang);
   refreshPickers();
 }
 function readSettings() {
   S.fps = nearestFps(parseInt($("setFps").value, 10)); S.model = $("setModel").value; S.conf = num($("setConf").value, 0.01, 1) ?? ""; S.auto = $("setAuto").checked;
-  S.no_hands = num($("setNoHands").value, 0.2, 10) ?? ""; S.hands_every = num($("setHandsEvery").value, 0, 5) ?? "";
+  S.no_hands = num($("setNoHands").value, 0.2, 10) ?? ""; S.hands_every = num($("setHandsEvery").value, 0, 5) ?? ""; S.lang = $("setLang").value === "pt" ? "pt" : "en"; applyLang(S.lang);
   $("auto").checked = S.auto; applyCfg(); saveSettings();
 }
-["setFps", "setModel", "setConf", "setAuto", "setNoHands", "setHandsEvery"].forEach(id => $(id).addEventListener("change", readSettings));
+["setFps", "setModel", "setConf", "setAuto", "setNoHands", "setHandsEvery", "setLang"].forEach(id => $(id).addEventListener("change", readSettings));
 $("auto").addEventListener("change", () => { S.auto = $("auto").checked; $("setAuto").checked = S.auto; saveSettings(); });
 $("btnFolder").onclick = async () => {   // chosen in a window of the system, checked (made if needed, a test file must be writable) and saved at once
   const box = $("exportSaved");
@@ -379,7 +515,7 @@ $("btnFolder").onclick = async () => {   // chosen in a window of the system, ch
     S.export_dir = shown; fillSettings(); await saveSettings(); box.textContent = "Folder saved: " + shown;
   } catch (e) { box.textContent = ""; showError(e, { title: "This folder cannot be used" }); }
 };
-$("btnReset").onclick = () => { S = { ...DEFAULTS }; fillSettings(); applyCfg(); saveSettings(); $("exportSaved").textContent = ""; };
+$("btnReset").onclick = () => { S = { ...DEFAULTS, lang: S.lang }; fillSettings(); applyCfg(); saveSettings(); $("exportSaved").textContent = ""; };
 function applyCfg() {   // the server's timings, except the ones this station set
   const every = S.hands_every !== "" ? S.hands_every : (CFG.hand_check_s || 0);   // the hand detector must run at least twice in the time without hands
   CFG.no_hands_s = Math.max(S.no_hands !== "" ? S.no_hands : STATION.no_hands_s, 2 * every);
@@ -393,7 +529,7 @@ const handEvery = () => S.hands_every !== "" ? S.hands_every : (CFG.hand_check_s
 function setField(id, v) { $(id).value = v; $(id).dispatchEvent(new Event("change")); }
 function refreshPickers() {
   const tag = isDefault => isDefault ? "<small>default</small>" : "";
-  $("pickFps").textContent = S.fps + " fps";
+  $("pickFps").textContent = S.fps + " fps"; document.querySelectorAll(".langBtn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === S.lang)));
   $("pickModel").textContent = { auto: "auto", s: "s (small)", x: "x (large)" }[S.model] || S.model;
   $("confShow").innerHTML = (S.conf === "" ? CONF_DEFAULT : S.conf).toFixed(2) + tag(S.conf === "");
   $("pickHands").innerHTML = CFG.hand_check_s === undefined && S.hands_every === "" ? "station default" : handEvery() + " s" + tag(S.hands_every === "");
@@ -424,7 +560,8 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape") closePicke
 window.addEventListener("resize", closePicker);
 document.addEventListener("scroll", ev => { if (pickFrom && !$("pickBox").contains(ev.target)) closePicker(); }, true);
 const fromSelect = (button, select) => { $(button).onclick = () => openPicker($(button), [...$(select).options].map(o => ({ v: o.value, label: o.textContent, on: o.value === $(select).value })), v => setField(select, v)); };
-fromSelect("pickFps", "setFps"); fromSelect("pickModel", "setModel");
+fromSelect("pickFps", "setFps"); fromSelect("pickModel", "setModel"); document.querySelectorAll(".langBtn").forEach(b => b.onclick = () => setField("setLang", b.dataset.lang));
+$("btnLangConn").onclick = () => { S.lang = S.lang === "pt" ? "en" : "pt"; fillSettings(); saveSettings(); };
 function timeOptions(values, current, def, minimum) {   // the station's own value is in the list, marked "default" (choosing it keeps no value of its own)
   const all = def === undefined || values.includes(def) ? values : [...values, def].sort((a, b) => a - b);
   return all.map(x => ({ v: x === def ? "" : x, label: x + " s" + (x === def ? "<small>default</small>" : ""), on: x === current, off: x < minimum }));
@@ -471,14 +608,21 @@ function warnSlowCpu(h) {   // once per page: the station measured a very slow C
   showError(new Error("This CPU is too slow: low productivity. The station still works, but each photo takes much longer."), { title: "CPU too slow" });
 }
 
+const CAM_NAMES = { realsense: "RealSense", oak_d: "OAK-D", webcam: "webcam", folder: "test images", custom: "custom camera" };
+function camText(c) {   // the camera in plain words; the technical reason stays in the tooltip
+  if (c.type === "none") return "No camera set on this station";
+  if (c.present) return c.type === "auto" ? "Connected" : `Connected (${CAM_NAMES[c.type] || c.type})`;
+  return c.type === "auto" ? "No camera connected (RealSense or OAK-D)" : `No camera connected (${CAM_NAMES[c.type] || c.type})`;
+}
+
 function renderStatus(h) {
   const hw = h.hardware || {}, row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
   const gpu = hw.gpu ? `${esc(hw.gpu)}${hw.vram_gb ? " (" + hw.vram_gb + " GB)" : ""}` : "none usable (no NVIDIA GPU with CUDA)";
   const infer = hw.inference === "gpu" ? `GPU: ${esc(hw.gpu || "?")}` : hw.inference === "cpu" ? `CPU: ${esc(hw.cpu || "?")} (${hw.cores || "?"} threads)` : "unknown";
   $("stInfo").innerHTML = `<table class="info">` + row("Inference runs on", `<b>${infer}</b>`) + row("CPU", `${esc(hw.cpu || "unknown")}, ${hw.cores || "?"} threads${hw.avx2 === true ? ", AVX2" : hw.avx2 === false ? ", no AVX2" : ""}`) + row("Memory (RAM)", hw.ram_gb ? hw.ram_gb + " GB" : "unknown") + row("GPU", gpu) +
-    row("Camera", `${esc(h.camera.type)} (${esc(h.camera.reason)})`) + row("Hand check", h.camera.hands_detector ? "on" : "off") +
+    row("Camera", `<span title="${esc(h.camera.reason)}">${esc(camText(h.camera))}</span>`) + row("Hand check", h.camera.hands_detector ? "on" : "off") +
     Object.entries(h.models).map(([k, v]) => row("Model " + k, `${v.available ? "available" : "unavailable"}${v.recent_s_per_photo ? ", recent " + v.recent_s_per_photo.toFixed(1) + " s per photo" : v.estimated_s_per_photo ? ", about " + v.estimated_s_per_photo.toFixed(1) + " s per photo" : ""}${v.version ? ", version " + esc(v.version) : ""}`)).join("") + `</table>`;
-  $("connStatus").innerHTML = `<b>Connected.</b> Modes: ${esc(h.modes.join(", "))}. Camera: ${esc(h.camera.type)} (${esc(h.camera.reason)}).`;
+  $("connStatus").innerHTML = `<b>Connected.</b> Modes: ${esc(h.modes.join(", "))}. Camera: ${esc(camText(h.camera))}.`;
 }
 async function refreshHealth() {
  
@@ -541,7 +685,7 @@ $("btnUseUrl").onclick = () => useServer($("srvUrl").value.trim());
 $("srvUrl").addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); useServer($("srvUrl").value.trim()); } });   // Enter must not send the token form
 $("lnkServer").onclick = ev => { ev.preventDefault(); openConn(""); };
 function openConn(msg) {
-  $("connMsg").textContent = msg || ""; $("btnConnClose").hidden = !TOKEN; $("btnChange").hidden = true;
+  $("connMsg").textContent = msg || ""; $("btnConnClose").hidden = !TOKEN; $("btnLangConn").hidden = !!TOKEN; $("btnChange").hidden = true;   // the language button only at the first start: later it is in Settings
   // with a token the window is only the choice of the server
   $("tokenPart").hidden = !!TOKEN; $("connStatus").hidden = true;
   connStep(TOKEN ? "" : "wait");
@@ -802,10 +946,10 @@ function render() {
   const hz = $("hazard");
   if (r.hazard && r.hazard.present) {
     hz.hidden = false;
-    hz.innerHTML = `<b>HAZARD: ${esc(r.hazard.message)}</b>${esc(r.hazard.classes.join(", "))} (${r.hazard.count} detection${r.hazard.count === 1 ? "" : "s"}). The arm stays stopped until the operator answers.
+    hz.innerHTML = `<b>HAZARD: ${esc(r.hazard.message)}</b>${esc(r.hazard.classes.join(", "))} (${r.hazard.count} detection${r.hazard.count === 1 ? "" : "s"}). Choose an answer to continue.
       <div class="actions">
-        <button data-d="confirmed" class="tool"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Confirmed</span></button>
-        <button data-d="confirmed_not_accessible" class="tool secondary" title="Confirmed, not accessible yet"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Not accessible yet</span></button>
+        <button data-d="confirmed" class="tool"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Lamp visible</span></button>
+        <button data-d="confirmed_not_accessible" class="tool secondary" title="The lamp is there, but still covered by other parts"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Lamp covered</span></button>
         <button data-d="false_alarm" class="tool secondary"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>False alarm</span></button>
       </div><div id="decisionOut" style="margin-top:8px;font-size:13px"></div>`;
     hz.querySelectorAll("button").forEach(b => b.onclick = () => decide(b.dataset.d));
@@ -883,7 +1027,7 @@ async function decide(decision) {
   try {
     const r = await call("/v1/hazard/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: last.request_id, decision }) });
     lastDecision = decision; refreshExport();
-    out.textContent = `Answer recorded: ${decision.replaceAll("_", " ")}. It is sent to the server.`; setTimeout(showLink, 1500);
+    out.textContent = `Answer recorded: ${({ confirmed: "lamp visible", confirmed_not_accessible: "lamp covered", false_alarm: "false alarm" })[decision] || decision}. It is sent to the server.`; setTimeout(showLink, 1500);
   } catch (e) { out.textContent = ""; showError(e, { title: "The answer could not be recorded", safe: true }); }
 }
 

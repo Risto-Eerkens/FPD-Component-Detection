@@ -30,6 +30,7 @@ KNOWN = {
     "sam_install_started": ("training", "SAM installation started", True), "sam_install_done": ("training", "SAM installed in CVAT", False), "sam_install_failed": ("training", "SAM installation failed", True),
     "sam_model_set": ("training", "SAM model chosen", True),
     "sam_gpu_set": ("training", "GPU reserved for SAM changed", True),
+    "base_dataset_imported": ("training", "Base dataset imported", True), "base_dataset_import_failed": ("training", "Base dataset import refused", True),
     "model_weights_deleted": ("models", "Model weights deleted", True),
     "model_install": ("models", "Model sent to a station", False), "model_rollback": ("models", "Rollback sent to a station", False), "model_cancel": ("models", "Model order cancelled", False),
     "sys_training_running": ("training", "Training running", False), "sys_training_finished": ("training", "Training finished", False), "sys_training_failed": ("training", "Training failed", True),

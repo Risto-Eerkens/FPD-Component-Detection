@@ -145,6 +145,12 @@ def main():
     fresh = TraceStore(st / "fresh", 14)
     u2 = model_update.ModelUpdater(replace(cfg, data_dir=st / "fresh"), det, threading.Lock(), DatasetStore(st / "fresh" / "dataset_log", cfg.classes, cfg.classes_version))
     assert u2.seconds_to_ready("posto-t") == 0
+    # a station that opens again is free: photos and requests of before the start do not count, the first new photo makes it busy
+    data.add("posto-t", photo.getvalue(), "[]", "r3", None); detect("r3"); time.sleep(1.1)
+    u3 = model_update.ModelUpdater(cfg, det, threading.Lock(), data)
+    assert up.seconds_to_ready("posto-t") is None and u3.seconds_to_ready("posto-t") is not None
+    detect("r4"); assert u3.seconds_to_ready("posto-t") is None
+    data.close_group("posto-t"); trace.record_display("posto-t"); time.sleep(2.1); assert up.ready("posto-t")
     up.seen(up.status()["notice"]["id"]) if up.status()["notice"] else None
     # No: postponed, not asked again until another FPD is finished and the station is free
     det.swaps.clear(); i = sync.create("posto-t", "install", "x2", "ana"); run(1, yes=False); assert up.status()["question"]

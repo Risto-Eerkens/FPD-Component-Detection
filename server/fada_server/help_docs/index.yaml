@@ -1,7 +1,9 @@
-files: 
-  README.md:
-    title: Readme file
-    description: Readme file on github
+# Help table of the About page. `links`: external pages (https only), shown first. `files`: title and description of the files of this folder.
+links:
+  - title: GitHub repository
+    url: https://github.com/Risto-Eerkens/FPD-Component-Detection
+    description: Source code, installation and documentation of the project
+files:
   USER_MANUAL.pdf:
     title: User Manual
     description: User manual for the application

@@ -203,7 +203,6 @@ class Trainer:
     def __init__(self, settings, store, jobs, cfg, gpu_info, tflops_label=None, watch=True):
         self.settings, self.store, self.jobs, self.cfg, self.gpu_info = settings, store, jobs, cfg, gpu_info
         self.pipe = (plan.SERVER_DIR / (cfg.get("pipeline_dir") or "..")).resolve()
-        self.dataset = (plan.SERVER_DIR / (cfg.get("dataset_dir") or "../../Dataset_V5")).resolve()
         self.script = self.pipe / (cfg.get("train_script") or "train.py")
         self.busy_mib = int(cfg.get("gpu_busy_mib") or 1500)
         self.fp32 = cfg.get("amp") is False   # config.yaml admin.training.amp: false -> every training in fp32
@@ -212,6 +211,10 @@ class Trainer:
         self.dir = settings.data_dir / "training_jobs"
         if watch:
             threading.Thread(target=self._loop, daemon=True, name="training-watch").start()
+
+    @property
+    def dataset(self):   # the base dataset in use now: imported in Edit profile, set in config.yaml, or None
+        return plan.base_paths(self.settings, self.cfg)[0]
 
     def _loop(self):
         while True:
@@ -249,7 +252,7 @@ class Trainer:
                 return "Another training is running on this GPU." if gpu_id and str(gpu_id).startswith("GPU-") else "Another training is running."
         used = gpu_used_mib(gpu_id)
         if used is not None and used > self.busy_mib:
-            return f"The GPU is in use by another program ({used} MiB); wait until it is free."
+            return f"The GPU is in use by another program ({used / 1024:.1f} GB)."
         return ""
 
     def _weights(self, size):
@@ -262,10 +265,11 @@ class Trainer:
         if pl["problems"]:
             return None, " ".join(pl["problems"][:2])
         files = {"train": [], "validation": []}
+        dataset = self.dataset
         for role, items in pl["files"].items():
             if role in files:
                 for kind, name in items:
-                    p = (self.dataset / "images" / "train" / name) if kind == "base" else (self.settings.data_dir / "training_pool" / "images" / name)
+                    p = (dataset / "images" / "train" / name) if kind == "base" else (self.settings.data_dir / "training_pool" / "images" / name)
                     if p.exists():
                         files[role].append(str(p))
         if not files["train"] or not files["validation"]:

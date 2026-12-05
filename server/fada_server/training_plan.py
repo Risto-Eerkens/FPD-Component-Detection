@@ -71,15 +71,28 @@ def _labels(dataset_dir, stem, classes, hazard):
     return n, lamps
 
 
+def base_paths(settings, cfg):
+    """(dataset folder, display listing, source) of the base dataset. The one imported in Edit profile (root) comes first,
+    then the one set in config.yaml (admin.training.dataset_dir); (None, None, "none") when there is none: the Training
+    page then uses only the photos that come from the review."""
+    imported = settings.data_dir / "base_dataset"
+    if (imported / "images" / "train").is_dir():
+        return imported, imported / "display_ids.csv", "imported"
+    if cfg.get("dataset_dir"):
+        pipe = (SERVER_DIR / (cfg.get("pipeline_dir") or "..")).resolve()
+        return (SERVER_DIR / cfg["dataset_dir"]).resolve(), pipe / (cfg.get("display_file") or "metadata.csv"), "configured"
+    return None, None, "none"
+
+
 def read_base(settings, cfg):
     """{display: [{id, name, objects, lamps}]} of the base dataset, and a text when it cannot be read completely."""
-    pipe = (SERVER_DIR / (cfg.get("pipeline_dir") or "..")).resolve()
-    dataset = (SERVER_DIR / (cfg.get("dataset_dir") or "../../dataset")).resolve()
-    listing = pipe / (cfg.get("display_file") or "metadata.csv")
+    dataset, listing, source = base_paths(settings, cfg)
+    if source == "none":
+        return {}, ""
     folder = dataset / "images" / "train"
     if not listing.is_file() or not folder.is_dir():
-        gone = listing.name + " in pipeline_dir" if not listing.is_file() else "images/train in dataset_dir"
-        return {}, f"Base dataset not found ({gone}). Set admin.training.pipeline_dir and dataset_dir in config.yaml."
+        gone = listing.name if not listing.is_file() else "images/train"
+        return {}, f"Base dataset not found ({gone} is missing). Check admin.training.dataset_dir and display_file in config.yaml, or import a dataset in Edit profile."
     with open(listing, newline="", encoding="utf-8-sig") as fh:
         ids = {r["image"].strip(): (r.get("display_id") or "").strip() for r in csv.DictReader(fh) if r.get("image")}
     out, unknown = {}, []
@@ -196,7 +209,7 @@ def build_plan(settings, store, cfg, form=None):
     warnings = []
     if count["validation"]["photos"] and not count["validation"]["lamps"]:
         warnings.append("The validation monitors have no lamps: the lamp recall cannot be measured.")
-    return {"rows": rows, "pool": pool, "files": files, "count": count, "problems": problems, "warnings": warnings, "base_why": base_why, "posted": posted}
+    return {"rows": rows, "pool": pool, "files": files, "count": count, "problems": problems, "warnings": warnings, "base_why": base_why, "base_none": base_paths(settings, cfg)[2] == "none", "posted": posted}
 
 
 def cv_folds(settings, store, cfg, form):

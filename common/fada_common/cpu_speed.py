@@ -16,6 +16,7 @@ def g(n=2048, secs=1.0):
     return 2 * n**3 * k / (time.perf_counter() - t) / 1e9
 print(round(max(g() for _ in range(6)), 1))   # the best of 6 short runs: other programs only slow a run down, so the best one is the CPU when it is free
 """
+QUICK_PROBE = PROBE.replace("secs=1.0", "secs=0.5").replace("range(6)", "range(3)")   # the station at start-up: 3 runs of 0.5 s gave the same value as 6 of 1 s (within 2 %, 2026-12-05), 5 s less
 SLOW_CPU_GFLOPS = 150.0   # starting value from two machines only
 SLOW_INTERVAL_S = 0.5
 VERY_SLOW_CPU_GFLOPS = 60.0   # not tested on a real CPU this slow (chosen 2026-11-28)
@@ -26,9 +27,9 @@ LOWEST_INTERVAL_S = 1.0
 
 
 def measure():
-    """GFLOPS of this CPU (fp32 matrix multiplication, all threads, about 10 s, own process), or None when it cannot be measured."""
+    """GFLOPS of this CPU (fp32 matrix multiplication, all threads, about 2 s plus the start of PyTorch, own process), or None when it cannot be measured."""
     try:
-        r = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, timeout=90, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""})
+        r = subprocess.run([sys.executable, "-c", QUICK_PROBE], capture_output=True, text=True, timeout=90, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""})
         v = float(r.stdout.strip().splitlines()[-1])
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return None
@@ -60,7 +61,7 @@ def apply(settings, probe=measure, gpu=gpu_device):
         floor = 0.0
     if not timings and floor <= 0:
         return settings
-    print("Measuring the speed of this CPU (about 10 s)...", flush=True)
+    print("Measuring the speed of this CPU (a few seconds)...", flush=True)
     g = probe()
     if g is None:
         print(f"CPU speed not measured: hand check every {now:g} s.", flush=True)

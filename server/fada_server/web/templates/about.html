@@ -47,6 +47,9 @@
     <thead><tr><th>Document</th><th>What it is</th></tr></thead>
     <tbody>
       <tr><th scope="row"><a href="/docs">API documentation (/docs)</a></th><td class="wrap">The endpoints of the API, with examples.</td></tr>
+      {% for l in links %}
+      <tr><th scope="row"><a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.title }}</a></th><td class="wrap">{{ l.description }}</td></tr>
+      {% endfor %}
       {% for d in docs %}
       <tr><th scope="row"><a href="/admin/help/file/{{ d.name }}"{% if d.kind in ("DOCX", "XLSX") %} download{% else %} target="_blank" rel="noopener"{% endif %}>{{ d.title }}</a></th><td class="wrap">{{ d.description or d.kind }}</td></tr>
       {% endfor %}

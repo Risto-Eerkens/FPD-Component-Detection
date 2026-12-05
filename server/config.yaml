@@ -80,8 +80,9 @@ admin:                    # login of the admin pages (central server only; creat
     # public_url: http://cvat.example:8080   # optional: where the BROWSER opens CVAT, if it differs from url. Use the host name CVAT was installed with (CVAT_HOST): its proxy answers 404 for any other name
   training:               # Training page
     pipeline_dir: ../training          # folder with train.py, folds/ and runs/ (relative to server/)
-    dataset_dir: ../training/dataset   # base dataset (YOLO format), not distributed
-    # The displays come from <pipeline_dir>/metadata.csv (columns image, display_id); new displays appear by themselves. Optional rules:
+    # dataset_dir: ../training/dataset   # optional base dataset (YOLO format), not distributed; a root can also import one as a .zip in Edit profile
+    # display_file: metadata.csv          # image,display_id of every photo of that dataset, relative to pipeline_dir
+    # Without a base dataset the Training page uses only the reviewed photos; new displays appear by themselves. Optional rules:
     # final_test: D7            # display kept for the final test: it can only be Test (not set: none is reserved)
     # train_only: [D6]          # displays only used for training (for example loose parts)
     # validation_default: D4    # display proposed as validation (not set: the last one)

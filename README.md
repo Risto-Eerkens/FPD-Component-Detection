@@ -36,7 +36,7 @@ PyTorch is installed first, from the index that matches the machine.
 # system packages: Fedora: sudo dnf install python3 python3-pip mesa-libGL      Ubuntu: sudo apt install python3 python3-venv libgl1
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu        # station
-#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126  # server with an NVIDIA GPU
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130  # server with an NVIDIA GPU, or station (optional: use an NVIDIA GPU on the client); GTX 16 series up to RTX 50, driver 580 or newer
 pip install -r client/requirements.txt      # on the server: pip install -r server/requirements.txt
 ```
 
@@ -45,6 +45,7 @@ pip install -r client/requirements.txt      # on the server: pip install -r serv
 winget install -e --id Python.Python.3.12 --source winget --scope user     # then open a NEW terminal
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   optional, use an NVIDIA GPU on the client (GTX 16 series or newer): .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
 .\.venv\Scripts\python.exe -m pip install -r client/requirements.txt
 ```
 Install under your user folder: on Windows the files with password hashes, tokens and the TLS key are protected only by the permissions of the folder. What was tested on Windows is listed in [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).
@@ -120,7 +121,7 @@ Mask mAP50, leave-one-display-out, mean of 7 folds (image size 640):
 | :--- | :--- | :--- |
 | **CPU** | Intel Core i3-4005U (2 cores) or better | Ryzen 7 5700U or better |
 | **RAM** | 8 GB (Linux) 12 GB (Windows) | 8 GB (Linux) 16 GB (Windows) |
-| **GPU** | Not required | Optional: GTX 1630 4GB or similar |
+| **GPU** | Not required | Optional: NVIDIA GTX 1630 4 GB or newer (GTX 16 series up to RTX 50, driver 580 or newer) |
 | **Storage** | 10 GB free space | 30 GB free space |
 | **OS** | x86-64 Fedora 43, Windows 11 Home| x86-64 Ubuntu 24.04.5 LTS, Windows 11 Home |
 | **Camera** | RGB-D camera (≥ 1280×720 colour, aligned depth, USB 3.0) | Intel RealSense L515 or better |

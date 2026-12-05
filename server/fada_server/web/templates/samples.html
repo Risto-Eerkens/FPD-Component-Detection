@@ -7,7 +7,7 @@
   {% if not cvat_ready %}<p class="errmsg">No CVAT token saved: add yours in <a href="/admin/profile#cvat">Edit profile</a> to export to CVAT.</p>{% endif %}
   {% if err_cvat %}<p class="errmsg" role="alert">{{ err_cvat }}</p>{% endif %}
   {% if smp.total == 0 %}
-  <p class="empty">No sample yet. Samples appear here when an operator uses "Add to dataset".</p>
+  <p class="empty">No sample yet. Samples appear here when an operator saves a photo with "Next" or "End FPD".</p>
   {% else %}
   <p class="sumline">{{ smp.matching }} pending sample{{ "s" if smp.matching != 1 }}{% if smp.request %} <a class="chip on" href="/admin/samples" title="Remove the filter">Request {{ smp.request[:8] }} &times;</a>{% endif %}</p>
   <form method="post" action="/admin/samples/export" id="smp-form">

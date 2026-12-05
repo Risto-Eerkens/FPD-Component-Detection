@@ -176,7 +176,7 @@ def reports_table(settings, period="24h", now=None, flt=None):
         out.append({"time": _utc(r["ts"]).astimezone().strftime("%d %b %H:%M"), "station": r["station_id"], "type": TYPES.get(r["type"], r["type"]), "note": note[:200] + ("…" if len(note) > 200 else ""),
                     "status": r["status"], "urgent": bool(r["notify"]), "request": r["request_id"], "short": r["request_id"][:8],
                     "image": image_file(settings.data_dir, r["request_id"]) is not None, "sample": links.get(r["request_id"], "")})
-    chips = [{"key": "open", "label": "Open", "n": c["open_n"] or 0}] + [{"key": k, "label": v, "n": by_type.get(k, 0)} for k, v in TYPES.items()]
+    chips = [{"key": "open", "label": "Still open", "n": c["open_n"] or 0}] + [{"key": k, "label": v, "n": by_type.get(k, 0)} for k, v in TYPES.items()]
     return {"rows": out, "total": c["n"] or 0, "open": c["open_n"] or 0, "urgent": c["urgent"] or 0, "shown": len(out), "title": PERIODS[period][0], "period": period, "filter": flt,
             "matching": ((c["open_n"] or 0) if flt == "open" else by_type.get(flt, 0)) if flt else (c["n"] or 0), "chips": chips, "updated": now.astimezone().strftime("%H:%M:%S")}
 

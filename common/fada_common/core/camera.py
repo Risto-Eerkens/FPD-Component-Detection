@@ -95,7 +95,7 @@ class WebcamCamera(CameraSource):
         self.lock = threading.Lock()
 
     def path(self):
-        """`device` is a path (/dev/video0), a number, or a name part (e.g. Droidcam) that is looked up each time."""
+        """`device` is a path (/dev/video0), a number, or a name part (e.g. "UVC WebCam") that is looked up each time."""
         d = self.device
         if isinstance(d, int):
             return d
@@ -142,7 +142,7 @@ class WebcamCamera(CameraSource):
                 continue
             fails += 1
             time.sleep(0.05)
-            if fails >= 60:   # about 3 s without a frame (phone disconnected, DroidCam restarted): open the device again
+            if fails >= 60:   # about 3 s without a frame (camera unplugged or restarted): open the device again
                 if cap is not None:
                     cap.release()
                 cap, fails = self._open(), 0
@@ -168,7 +168,7 @@ class WebcamCamera(CameraSource):
             if f is not None and time.time() - st < 2.0:   # a frame older than 2 s means the stream stopped
                 return Frame(Image.fromarray(f[:, :, ::-1].copy(), "RGB"), None, None)
             time.sleep(0.03)
-        raise CameraError(f"no frame from {self.device} in {self.wait_s:g} s (is the phone/DroidCam streaming?)")
+        raise CameraError(f"no frame from {self.device} in {self.wait_s:g} s (is the camera plugged in and not used by another program?)")
 
     def close(self):
         self.stop = True

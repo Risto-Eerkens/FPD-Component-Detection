@@ -65,6 +65,7 @@ class ModelUpdater:
         self.thread = None
         self.progress = None            # what is being done now (for the operator window)
         self.ended = 0.0                # time.monotonic() of the end of the last order
+        self.started = int(time.time())   # photos taken before this start do not keep the station busy: a station that opens is free
         self.ask = None                 # the question on the screen: {cmd, url, token, station, deadline, seen}
         self._sha = {}                  # (path, mtime, size) -> sha256
         d = _load(settings.data_dir)
@@ -134,16 +135,20 @@ class ModelUpdater:
             c.close()
 
     def seconds_to_ready(self, station_id):
-        """0 = free now; a number = free after that many seconds; None = an FPD is in progress (until the operator presses 'End FPD')."""
+        """0 = free now; a number = free after that many seconds; None = an FPD is in progress (until the operator presses 'End FPD').
+        Only what happened since this station started counts: when the window opens the station is free, the first photo makes it busy."""
         if self.busy() or not hasattr(self.detector, "load_candidate"):
             return None
         if self.dataset.csv.exists():   # saved photos whose FPD is not finished
             with open(self.dataset.csv, newline="") as f:
-                if any(r["station_id"] == station_id and not r["display_id"] for r in csv.DictReader(f)):
+                since = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(self.started))   # capture_datetime is UTC
+                if any(r["station_id"] == station_id and not r["display_id"] and (r.get("capture_datetime") or "") >= since for r in csv.DictReader(f)):
                     return None
         try:
             done = self._query("SELECT MAX(ts) FROM display_events WHERE station_id=?", station_id)
             last = self._query("SELECT MAX(ts) FROM requests WHERE station_id=?", station_id)
+            if last and last < time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(self.started)):
+                last = None   # before this start
         except sqlite3.Error:
             return None
         if last and (not done or last > done):

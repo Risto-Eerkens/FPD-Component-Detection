@@ -1,0 +1,22 @@
+<section class="formcard" id="basedata">
+<h2>Base dataset</h2>
+{% if msg %}<p class="okmsg" role="status">{{ msg }}</p>{% endif %}
+{% if err %}<p class="errmsg" role="alert">{{ err }}</p>{% endif %}
+{% for w in warns %}<p class="hint">{{ w }}</p>{% endfor %}
+{% if info.source == "none" %}
+<p class="hint">No base dataset: the Training page uses only the reviewed photos.</p>
+{% else %}
+<dl class="facts">
+  <dt>Photos</dt><dd>{{ info.photos }}</dd>
+  <dt>FPDs</dt><dd>{{ info.displays | join(", ") if info.displays else "-" }}</dd>
+</dl>
+{% endif %}
+<p class="hint">A .zip in YOLO format with display_ids.csv. At most {{ max_mb }} MB.</p>
+<form hx-post="/admin/basedata/import" hx-encoding="multipart/form-data" hx-target="#basedata" hx-swap="outerHTML">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="base-file">Dataset (.zip)</label><input id="base-file" name="file" type="file" accept=".zip" required>
+  {% if info.source == "imported" %}<label><input type="checkbox" name="replace" value="1"> Replace the imported dataset (the current one is kept as a backup)</label>{% endif %}
+  <label for="base-cur">Your password</label><input id="base-cur" name="current" type="password" autocomplete="new-password" required>
+  <div class="actions"><button class="primary">Import</button></div>
+</form>
+</section>

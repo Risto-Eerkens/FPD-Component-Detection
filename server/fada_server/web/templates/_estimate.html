@@ -1,2 +1,2 @@
-{% if est.low %}<p>Estimated time: {% if est.low == est.high %}about {{ est.low }}{% else %}{{ est.low }} to {{ est.high }}{% endif %}{% if est.rough %} <span class="muted" title="No measurement on this GPU with this model, precision and batch size yet. It gets better after a training here.">(rough estimate)</span>{% endif %}</p>{% endif %}
+{% if est.low %}<p>Estimated time: {% if est.low == est.high %}about {{ est.low }}{% else %}{{ est.low }} to {{ est.high }}{% endif %}</p>{% endif %}
 {% for e in errors %}<p class="errmsg">{{ e }}</p>{% endfor %}

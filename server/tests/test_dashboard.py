@@ -107,6 +107,7 @@ def main():
     assert st3["total"] == 7 and len(names) == 7 and st3["more"] == 0 and st3["minutes"] == 10 and st3["online"] == 3, st3
     assert set(names[:2]) == {"posto-01", "posto-03"} and names[2] == "posto-04" and [x["online"] for x in st3["stations"]][:4] == [True, True, True, False]   # online first, most recent first
     assert next(x for x in dashboard._station_order(s3, now)[0] if x["station"] == "posto-05")["last"] is None     # never heard: offline, no date
+    assert [dashboard._ago(timedelta(minutes=m)) for m in (0, 59, 61, 60 * 25, 60 * 24 * 4)] == ["0 min ago", "59 min ago", "1 h ago", "1 day ago", "4 days ago"]
     one = {x["station"]: x["online"] for x in dashboard.stations_status(replace(s3, admin={**s3.admin, "online_minutes": 1}), now)["stations"]}
     assert one["posto-04"] is False and one["posto-01"] and one["posto-03"]   # window of 1 min: only the two stations with a report written just now are online
     md = dashboard.models_in_use(s3, now)
@@ -151,16 +152,21 @@ def main():
     rv = dashboard.review_status(s4, real, states=lambda tasks: {10: True, 11: None}); assert (rv["done"], rv["incvat"]) == (1, 1)
     _sp.samples_table = lambda settings, *a, **k: {"matching": 1, "reviewed_total": 2, "reviewed_tasks": [1, 2]}              # kept for the page below
     _sp.task_states = lambda settings, token, tasks, client=None: {t: True for t in tasks}                                    # both completed in CVAT: 2 done, 1 to do = 66.7 %
-    q = d4 / "queue.yaml"
-    soon, past = (real + timedelta(hours=5)).astimezone().strftime("%Y-%m-%d %H:%M"), (real - timedelta(hours=2)).astimezone().strftime("%Y-%m-%d %H:%M")
-    q.write_text("queue:\n  - {model: yolo26s-seg, week: 48}\n" f"  - {{model: yolo26x-seg, week: 48, when: '{soon}', note: first}}\n" f"  - {{model: yolo26s-seg, week: 47, when: '{past}'}}\n"
-                 "  - {model: yolo26x-seg, week: 49, when: '2030-01-01 10:00'}\n  - {model: yolo26s-seg, week: 50}\n  - {model: yolo26s-seg, week: 51}\n  - nonsense\n")
-    s5 = replace(s4, admin={**s4.admin, "training_queue": str(q)})
-    qq = dashboard.training_queue(s5, real)
-    assert qq["total"] == 3 and len(qq["entries"]) == 3                                                  # only the 3 scheduled entries are shown; those without a date and the invalid line are ignored
-    assert [i["label"] for i in qq["entries"]][:3] == ["YOLO26s - W47", "YOLO26x - W48", "YOLO26x - W49"]   # soonest first
-    assert qq["entries"][0]["overdue"] and not qq["entries"][1]["overdue"] and qq["entries"][2]["when_text"] and qq["entries"][1]["note"] == "first"
-    assert dashboard.training_queue(replace(s4, admin={**s4.admin, "training_queue": str(d4 / "missing.yaml")}), real)["entries"] == []   # no file: empty list, no crash
+    from fada_server import training_jobs as _tj, training_page as _tp                         # queue = real trainings of the Training page (training.db)
+    assert dashboard.training_queue(s4, real)["entries"] == []                                  # nothing waiting: empty list, no crash
+    js, ts = _tj.JobStore(d4 / "training.db"), _tp.TrainingStore(d4 / "training.db")
+    z = lambda d: d.strftime("%Y-%m-%dT%H:%M:%SZ")
+    js.create("ana", "x", {}, {}, z(real + timedelta(hours=5)))                                  # scheduled later today
+    js.create("ana", "s", {}, {}, z(real - timedelta(hours=2)))                                  # scheduled, time passed: overdue
+    for k in range(3):
+        js.create("ana", "x", {}, {"cv_group": "g1"}, None, status="queued")                     # one cross-validation of 3 trainings waiting for the GPU
+    done = js.create("ana", "s", {}, {}, None); js.event(done, "finished")                       # finished: not shown
+    qq = dashboard.training_queue(s4, real)
+    assert [i["label"] for i in qq["entries"]] == ["YOLO26s", "YOLO26x", "YOLO26x - cross-validation (3 trainings)"], qq   # soonest first, waiting last
+    assert qq["entries"][0]["overdue"] and not qq["entries"][1]["overdue"] and qq["entries"][2]["kind"] == "waiting" and qq["entries"][2]["when_text"] is None
+    ts.confirm_roles({"D1": "train", "D2": "validation"}, "ana")                                 # data confirmed after the last launch: shown as not scheduled
+    qq = dashboard.training_queue(s4, real)
+    assert qq["total"] == 4 and qq["entries"][-1]["kind"] == "confirmed" and qq["entries"][-1]["label"].startswith("Next training (data confirmed"), qq
     c4 = TestClient(app4, follow_redirects=False)
     assert all(c4.get(f"/admin/part/{x}").status_code == 401 for x in ("review", "queue"))
     c4.post("/admin/login", data={"username": "ana", "password": PW})
@@ -175,19 +181,21 @@ def main():
     assert c.get("/admin/sketch").status_code == 303
     assert c.post("/admin/login", data={"username": "ana", "password": PW}).status_code == 303
     r = c.get("/admin")
-    assert r.status_code == 200 and "Displays disassembled per station" in r.text and "ana" in r.text and "75.0%" in r.text   # by now 3 of the 4 requests have a report
+    assert r.status_code == 200 and "FPDs disassembled per station" in r.text and "ana" in r.text and "75.0%" in r.text   # by now 3 of the 4 requests have a report
     pr_html = c.get("/admin/part/problems").text    # the list of problems is not on the dashboard any more
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in pr_html and "<script>alert(1)" not in pr_html and "Last 3 reported problems" not in r.text   # notes written by operators are escaped
     assert r.headers["content-security-policy"].startswith("default-src 'none'") and r.headers["cache-control"] == "no-store"
     assert 'class="hit' in r.text and "FPD(s)" in r.text and "Average per" in r.text and "In the period:" not in r.text    # hover boxes of the bars
     assert r.text.count('name="range"') == 2 and 'hx-include="#range-prod"' in r.text and 'hx-include="#range-err"' in r.text and 'id="range"' not in r.text   # one period selector per chart
-    assert 'hx-get="/admin/part/productivity"' in r.text and __import__("re").findall(r"<script(?![^>]*src=)", r.text) == [] and r.text.count("<script") == 3      # htmx.min.js, notif.js and activity.js: all from this server, no inline script
+    assert 'hx-get="/admin/part/productivity"' in r.text and __import__("re").findall(r"<script(?![^>]*src=)", r.text) == [] and r.text.count("<script") == 5      # htmx.min.js, i18n.js, notif.js, activity.js and chartfit.js: all from this server, no inline script
     for k in ("12h", "24h", "7d"):
         assert c.get(f"/admin?range={k}").status_code == 200 and c.get(f"/admin/part/productivity?range={k}").status_code == 200
     assert c.get("/admin?range=nonsense").status_code == 200          # unknown range falls back to 24 h
     assert 'class="legend"' in c.get("/admin/part/errors").text and "other" in c.get("/admin/part/problems").text
     sk = c.get("/admin/sketch"); assert sk.status_code == 200 and "sketch" in sk.text.lower()
+    sp = c.get("/admin/part/stations"); assert sp.status_code == 200 and "last seen" not in sp.text   # online: no date; offline: how long ago (date in the tooltip)
     # static: whitelist only
+    assert c.get("/admin/static/chartfit.js").status_code == 200
     js = c.get("/admin/static/htmx.min.js"); assert js.status_code == 200 and "javascript" in js.headers["content-type"] and len(js.content) > 10000
     assert c.get("/admin/static/admin.css").status_code == 200 and c.get("/admin/static/../../config.yaml").status_code in (400, 404) and c.get("/admin/static/NOTICE.txt").status_code == 400
 

@@ -77,5 +77,5 @@ def install_about_pages(app, settings, session_of, ppage):
             ver, lic = licence_of(pkg)
             if ver:
                 libs.append({"name": label, "version": ver, "licence": lic})
-        from fada_server.help_page import help_dir, list_docs
-        return ppage("about.html", s, active="About", ver=versions(settings), sysinfo=system_info(settings), libs=libs, docs=list_docs(help_dir(settings)))
+        from fada_server.help_page import help_dir, list_docs, list_links
+        return ppage("about.html", s, active="About", ver=versions(settings), sysinfo=system_info(settings), libs=libs, docs=list_docs(help_dir(settings)), links=list_links(help_dir(settings)))

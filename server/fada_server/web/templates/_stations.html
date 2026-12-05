@@ -7,7 +7,7 @@
     <span class="dot {{ 'on' if s.online else 'off' }}" aria-hidden="true"></span>
     <b>{{ s.station }}</b>
     <span class="state {{ 'on' if s.online else 'off' }}">{{ 'online' if s.online else 'offline' }}</span>
-    <span class="when">{% if s.last_text %}last seen {{ s.last_text }}{% else %}never heard{% endif %}</span>
+    {% if not s.online %}<span class="when"{% if s.last_text %} title="{{ s.last_text }}"{% endif %}>{{ s.ago if s.last_text else "never heard" }}</span>{% endif %}
   </li>
   {% endfor %}
 </ul>

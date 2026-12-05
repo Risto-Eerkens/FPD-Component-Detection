@@ -18,6 +18,11 @@
       <label class="avopt"><input type="radio" name="avatar" value="{{ a }}"{% if a == me.avatar %} checked{% endif %}>{{ avatar(a, 60) }}</label>
       {% endfor %}
     </fieldset>
+    <fieldset class="langchoice">
+      <legend>Language</legend>
+      <label><input type="radio" name="lang" value="en"{% if lang != 'pt' %} checked{% endif %}> <span class="noi18n">English</span></label>
+      <label><input type="radio" name="lang" value="pt"{% if lang == 'pt' %} checked{% endif %}> <span class="noi18n">Português</span></label>
+    </fieldset>
     <div class="actions"><button class="primary">Save</button></div>
   </form>
 </section>
@@ -79,10 +84,10 @@
 </section>
 <section class="formcard" id="cvat">
   <h2>CVAT token</h2>
-  <div id="cvatsetup" hx-get="/admin/part/cvatsetup" hx-trigger="load" hx-swap="outerHTML"></div>
+  {% if not must_change %}<div id="cvatsetup" hx-get="/admin/part/cvatsetup" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}{# with a temporary password this part answers 401 and HTMX would send the admin back to the sign-in page #}
   {% if msg_tok %}<p class="okmsg" role="status">{{ msg_tok }}</p>{% endif %}
   {% if err_tok %}<p class="errmsg" role="alert">{{ err_tok }}</p>{% endif %}
-  <p>{% if cvat_set %}Your CVAT token is <b class="on">saved</b>. Exports to CVAT are made in your name.{% else %}No CVAT token saved. It is needed to export samples to CVAT.{% endif %}</p>
+  <p>{% if cvat_set %}Your CVAT token is <b class="on">stored</b>. Exports to CVAT are made in your name.{% else %}No CVAT token saved. It is needed to export samples to CVAT.{% endif %}</p>
   <form method="post" action="/admin/cvat/save">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label for="cv-token">{{ "New token" if cvat_set else "Token" }} (created in CVAT)</label>
@@ -93,6 +98,7 @@
   </form>
 </section>
 {% if is_root %}<div id="sam" hx-get="/admin/part/samgpu" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+{% if is_root %}<div id="basedata" hx-get="/admin/part/basedata" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
 </div>
 <script src="/admin/static/sam.js"></script>
 {% endblock %}

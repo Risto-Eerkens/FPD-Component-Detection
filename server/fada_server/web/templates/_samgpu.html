@@ -32,7 +32,7 @@
     {% for g in gpus %}<option value="{{ g.id }}" data-nofit="{{ g.nofit }}" data-est="{{ g.est }}">GPU: {{ g.name }}{% if g.gb %} ({{ g.gb }} GB){% endif %}</option>{% endfor %}
     {% for g in others %}<option value="" disabled>GPU: {{ g.name }} - not supported (SAM needs an NVIDIA GPU)</option>{% endfor %}
   </select>
-  <p class="hint">{% if gflops %}This CPU: about {{ gflops|round|int }} GFLOPS (measured, best of 6 short runs). The times next to the models are an estimate that can be off by 30 % or more.{% else %}The speed of this CPU is being measured: reload in a few seconds for the time of each model.{% endif %}</p>
+  <p class="hint">{% if gflops %}This CPU: about {{ gflops|round|int }} GFLOPS.{% else %}The speed of this CPU is being measured: reload in a few seconds for the time of each model.{% endif %}</p>
   <label for="sam-model">Model</label>
   <select id="sam-model" name="model" class="sel" required>
     <option value="" disabled selected>Choose the model</option>

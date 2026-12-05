@@ -13,6 +13,8 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import zipfile
+
 import yaml
 from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -24,6 +26,7 @@ from fada_server import training_jobs
 from fada_server import training_plan as plan
 from fada_server import sam_install
 from fada_server import cvat_setup
+from fada_server import base_import
 from fada_common.modelsync import MODEL_FILE, VERSION_RE, ModelStore, sha256_file
 
 SIZES = {"s": "yolo26s-seg", "x": "yolo26x-seg"}
@@ -858,7 +861,7 @@ def install_training_pages(app, settings, session_of, ppage, penv, CSP, checked_
         elif status in ("scheduled", "queued"):
             effects = sum(job["params"].get(k, 0) for k in ("noise_p", "flare_p", "shadow_p", "fog_p"))
             t = time_range(job["size"], [pl["count"]], gpu, effects, job["params"].get("imgsz", 640), job["params"].get("batch"), job["params"]["epochs"])
-            est = (time_text(t) + (" (rough estimate)" if t["rough"] else "")) if t["low"] else ""
+            est = time_text(t) if t["low"] else ""
             phrase = (f"starts {job['scheduled_for'].replace('T', ' ').rstrip('Z')[:16]} UTC" if job["scheduled_for"] else "starting") + (f", estimated time {est}" if est else "")
         job["when"] = (job["scheduled_for"] or "").replace("T", " ").rstrip("Z")[:16]
         return {"j": job, "roles": roles, "added": added, "changed": changed, "phrase": phrase, "gpu": job["run"].get("gpu") or gpu.get("name"), "epochs": job["params"].get("epochs"), "batch": job["params"].get("batch"), "imgsz": job["params"].get("imgsz", 640)}
@@ -1207,6 +1210,80 @@ def install_training_pages(app, settings, session_of, ppage, penv, CSP, checked_
             return str(e)
         log.add(s["user"], ip_of(request), f"sam_install_started:{model}:{'gpu' if gpu else 'cpu'}")
         return ""
+
+    # ---- base dataset: import of a .zip in YOLO format (Edit profile, root only) ----
+    base_max_mb = int(cfg.get("max_dataset_mb") or 2048)
+
+    def base_view(s, msg="", err="", warns=()):
+        return HTMLResponse(penv.get_template("_basedata.html").render(info=base_import.describe(settings, tcfg), csrf=s["csrf"], msg=msg, err=err,
+                                                                        warns=list(warns), max_mb=base_max_mb), headers=hdr)
+
+    def same_site(r):   # as the other forms: a browser always sends Origin on a cross-site POST
+        o = r.headers.get("origin")
+        return o is None or o.split("://", 1)[-1] == r.headers.get("host")
+
+    @app.get("/admin/part/basedata", include_in_schema=False)
+    def part_basedata(request: Request):
+        s = session_of(request, touch=False)
+        if s is None:
+            return Response(status_code=401, headers={"HX-Redirect": "/admin/login"})
+        return base_view(s) if is_root(settings, s["user"]) else Response("")
+
+    @app.post("/admin/basedata/import", include_in_schema=False)
+    async def basedata_import(request: Request):
+        from starlette.concurrency import run_in_threadpool
+        s = session_of(request)
+        if s is None:
+            return Response(status_code=401, headers={"HX-Redirect": "/admin/login"})
+        user, ip = s["user"], ip_of(request)
+        if not same_site(request):
+            return Response("request refused", status_code=403)
+        if not is_root(settings, user):
+            log.add(user, ip, "user_action_blocked")
+            return Response("Only a root can change this.", status_code=403)
+        if int(request.headers.get("content-length") or 0) > (base_max_mb + 5) * 2 ** 20:
+            return base_view(s, err=f"The file is larger than {base_max_mb} MB.")
+        form = await request.form(max_files=1, max_fields=10)   # the file goes to a temporary file, not to memory
+        tmp = settings.data_dir / f"base_upload_{secrets.token_hex(4)}.zip"
+        try:
+            f = {k: v for k, v in form.items() if isinstance(v, str)}
+            if not hmac.compare_digest(f.get("csrf", ""), s["csrf"]):
+                return Response("request refused", status_code=403)
+            err = password_ok(request, s, f, "base_dataset")
+            if err:
+                return base_view(s, err=err)
+            up = form.get("file")
+            if up is None or isinstance(up, str) or not up.filename:
+                return base_view(s, err="Choose a .zip file.")
+            if not up.filename.lower().endswith(".zip"):
+                return base_view(s, err="The file must be a .zip.")
+            if any(j["status"] in ("running", "queued", "scheduled") for j in jobs.jobs(training_jobs.LOOK_BACK)):
+                return base_view(s, err="A training is running, waiting or scheduled: the base dataset cannot change now. Wait for it or cancel it.")
+            if plan.base_paths(settings, tcfg)[2] == "imported" and not f.get("replace"):
+                return base_view(s, err="There is already an imported base dataset. Tick \"Replace\" to change it.")
+            settings.data_dir.mkdir(parents=True, exist_ok=True)
+
+            def save():
+                with open(tmp, "wb") as out:
+                    shutil.copyfileobj(up.file, out, 2 ** 20)
+            await run_in_threadpool(save)
+            summary, warns = await run_in_threadpool(base_import.check_zip, tmp, classes, base_max_mb * 4)
+            free = shutil.disk_usage(settings.data_dir).free
+            need = summary["bytes"] + 500 * 2 ** 20
+            if free < need:
+                return base_view(s, err=f"Not enough disk space: the dataset needs {need / 2 ** 30:.1f} GB, {free / 2 ** 30:.1f} GB are free.")
+            await run_in_threadpool(base_import.install_zip, tmp, settings.data_dir, summary)
+        except ValueError as e:
+            log.add(user, ip, "base_dataset_import_failed")
+            return base_view(s, err=str(e))
+        except (OSError, zipfile.BadZipFile) as e:   # disk full, a damaged entry: say it in the card (HTMX does not show a 500)
+            log.add(user, ip, "base_dataset_import_failed")
+            return base_view(s, err=f"The import failed: {e}")
+        finally:
+            tmp.unlink(missing_ok=True)
+            await form.close()
+        log.add(user, ip, f"base_dataset_imported:{summary['photos']} photos")
+        return base_view(s, msg=f"Base dataset imported: {summary['photos']} photos of {len(summary['displays'])} FPD(s).", warns=warns)
 
     @app.get("/admin/part/samgpu", include_in_schema=False)
     def part_samgpu(request: Request):

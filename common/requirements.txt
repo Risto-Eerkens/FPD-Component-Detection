@@ -1,5 +1,5 @@
 # Code shared by the client and the server. Install PyTorch FIRST, from the index that matches the hardware:
-#   GPU: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+#   GPU: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130   (NVIDIA GTX 16 series up to RTX 50, driver 580 or newer)
 #   CPU: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 # Needs outside pip: python3 + venv, the system OpenGL library for OpenCV (mesa-libGL on Fedora, libgl1 on Ubuntu). Server with GPU: the NVIDIA proprietary driver.
 torch>=2.14

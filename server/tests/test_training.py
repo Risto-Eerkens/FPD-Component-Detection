@@ -303,7 +303,7 @@ def main():
     r = post({**FORM, "gpu": "RTX 4070"}, files()); assert r.status_code == 400 and "Speed (optional)" in r.text
     r = post({**FORM, "gpu": "RTX 4070", "tflops": "29.1", "sec_epoch": "21", "photos": "250", "tag": "with speed"}, files()); assert r.status_code == 200 and len(st.speed_points()) == n0 + 1
     assert st.speed_points()[-1]["gpu"] == "RTX 4070" and st.speed_points()[-1]["sec_epoch"] == 21.0
-    pg = c.get("/admin/training"); assert ("compatible" in pg.text or "No compatible GPU" in pg.text or "can train" in pg.text) and "(needs 8 GB)" in pg.text and "(needs 3 GB)" in pg.text and "Starting a training" not in pg.text
+    pg = c.get("/admin/training"); assert 'class="srvline"' in pg.text and "(8 GB)" in pg.text and "(3 GB)" in pg.text and "Starting a training" not in pg.text
     assert "A training finished" not in pg.text   # no training has finished yet: no sentence
     # --- plan form: rules, history, new photos, parameters ---
     pool = d / "training_pool"; (pool / "labels").mkdir(parents=True, exist_ok=True)
@@ -365,7 +365,7 @@ def main():
     launch2 = lambda mode="now", **k: c.post("/admin/training/launch", data={"csrf": csrf, "plan": "1", **base_roles, "role_D10": "train", "role_D11": "off", "model": "s", "mode": mode, **k})
     jb_count = lambda: len(_tj.JobStore(d / "training.db").jobs())
     setgpu(cg(3.6) | {"name": "GTX 1650"})
-    pg = c.get("/admin/training"); assert 'name="p_batch" value="2" min="1" max="3"' in pg.text and ">max 2<" not in pg.text and "(needs 8 GB)" in pg.text and "(needs 3 GB)" in pg.text and "can train yolo26s-seg." in pg.text
+    pg = c.get("/admin/training"); assert 'name="p_batch" value="2" min="1" max="3"' in pg.text and ">max 2<" not in pg.text and "(8 GB)" in pg.text and "(3 GB)" in pg.text and __import__("re").search(r'value="x"[^>]*disabled', pg.text) and not __import__("re").search(r'value="s"[^>]*disabled', pg.text)
     r = plan(role_D10="train", role_D11="off", p_batch="4"); assert r.status_code == 400 and "Batch size 4 needs at least 6 GB of GPU to train with the resolution selected." in r.text
     r = est2(p_batch="4"); assert "needs at least 6 GB of GPU to train with the resolution selected" in r.text and "disabled title=\"Batch size 4" in r.text and 'class="secondary disabled"' in r.text and 'href="#schedule"' not in r.text   # neither Train now nor Schedule
     r = launch2(p_batch="4"); assert r.status_code == 400 and "needs at least 6 GB" in r.text and jb_count() == 0
@@ -411,7 +411,7 @@ def main():
     r = c.post("/admin/training/estimate", data={"csrf": csrf, **base_roles, "gpu": "other-0"}); assert r.status_code == 200 and "AMD Radeon Vega Series</b>: cannot train. Training needs an NVIDIA GPU" in r.text and "<html" not in r.text and "Estimated time" not in r.text and "disabled title=\"No compatible GPU\"" in r.text and 'href="#schedule"' not in r.text and 'class="secondary disabled"' in r.text
     r = c.post("/admin/training/launch", data={"csrf": csrf, "plan": "1", **base_roles, "model": "s", "mode": "now", "gpu": "other-0"}); assert r.status_code == 400 and "cannot train" in r.text
     r = c.post("/admin/training/launch", data={"csrf": csrf, "plan": "1", **base_roles, "model": "s", "mode": "schedule", "when": (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"), "gpu": "other-0"}); assert r.status_code == 400 and "cannot train" in r.text   # scheduling is refused too
-    r = c.post("/admin/training/estimate", data={"csrf": csrf, **base_roles, "gpu": "GPU-fake0"}); assert "Estimated time" in r.text and 'href="#schedule"' in r.text and "can train yolo26s-seg" in r.text
+    r = c.post("/admin/training/estimate", data={"csrf": csrf, **base_roles, "gpu": "GPU-fake0"}); assert "Estimated time" in r.text and 'href="#schedule"' in r.text and "can train" not in r.text
     setgpu(cg(3.6) | {"name": "NVIDIA GeForce GTX 1650", "tflops": 2.98})
     assert 'name="gpu"' not in c.get("/admin/training").text   # one GPU: no selector
     tp._gpu.update(t=0, v=None)
@@ -480,7 +480,7 @@ def main():
     assert 'hx-trigger="every 2s"' in c.get("/admin/part/trainlog/2").text and "running" in c.get("/admin/part/trainlog/2").text   # a running training: the window refreshes itself
     r = launch(p_epochs="5"); assert r.status_code == 400 and "Another training is running" in r.text and 'role="alert">Another training' not in r.text   # said under the buttons, not as a banner of the data card
     jw = c.get("/admin/part/trainjob/2").text; assert 'hx-get="/admin/part/trainjob/2"' in c.get("/admin/part/trainjobs").text and "Cancel training" in jw and ("left" in jw or "starting..." in jw) and 'hx-trigger="every 5s"' in jw   # the window of a running training
-    assert "Train now is not possible" in c.get("/admin/training").text
+    assert "You can schedule it." in c.get("/admin/training").text
     assert tr.can_start("GPU-fake0") == "Another training is running on this GPU." and tr.can_start("GPU-fake1") == ""   # one training per GPU: a free second GPU may train another one
     assert c.post("/admin/training/cancel", data={"csrf": csrf, "job": "2"}).status_code == 200
     j = settle(2); assert j["status"] == "cancelled" and not psutil.pid_exists(pid) or not psutil.Process(pid).is_running()
@@ -488,7 +488,7 @@ def main():
     tj.gpu_used_mib = lambda *a: 5000
     r = launch(p_epochs="2"); assert r.status_code == 400 and "GPU is in use by another program" in r.text and 'role="alert">The GPU is in use' not in r.text
     pg = c.get("/admin/training").text   # busy GPU: Train now is off, Schedule training still works
-    assert 'name="mode" value="now" formaction="/admin/training/launch" disabled title="The GPU is in use' in pg and 'href="#schedule"' in pg and "Train now is not possible at the moment" in pg
+    assert 'name="mode" value="now" formaction="/admin/training/launch" disabled title="The GPU is in use' in pg and 'href="#schedule"' in pg and "You can schedule it." in pg
     sess = next(iter(c.app.state.admin_sessions.values())); before = sess["last"]
     part = c.post("/admin/part/server", data={"csrf": csrf, **roles, "model": "s"}); assert part.status_code == 200 and "disabled title=\"The GPU is in use" in part.text and "<html" not in part.text and sess["last"] == before   # the poll does not renew the session
     assert c.post("/admin/part/server", data={"csrf": "x"}).status_code == 403 and anon.post("/admin/part/server", data={"csrf": csrf}).status_code == 401

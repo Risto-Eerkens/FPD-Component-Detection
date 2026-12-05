@@ -13,6 +13,7 @@
   {% if err %}<p class="errmsg" role="alert">{{ err }}</p>{% endif %}
   {% endif %}
   {% if pl.base_why %}<p class="errmsg">{{ pl.base_why }}</p>{% endif %}
+  {% if pl.base_none %}<p class="hint">No base dataset yet: the table fills with the reviewed photos as they arrive. A root can import a dataset in Edit profile.</p>{% endif %}
   <div class="modelrow" role="radiogroup" aria-label="Training type"><span class="muted">Training type</span>
     <label><input type="radio" name="kind" value="single"{% if est.kind != "cv" %} checked{% endif %} hx-post="/admin/training/mode" hx-include="#plan-form" hx-select=".pgrid" hx-target=".pgrid" hx-swap="outerHTML"> Single training</label>
     <label><input type="radio" name="kind" value="cv"{% if est.kind == "cv" %} checked{% endif %} hx-post="/admin/training/mode" hx-include="#plan-form" hx-select=".pgrid" hx-target=".pgrid" hx-swap="outerHTML"> Cross-validation</label>

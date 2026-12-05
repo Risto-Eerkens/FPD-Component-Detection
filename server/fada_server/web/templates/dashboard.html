@@ -4,7 +4,7 @@
 {% macro period(id) %}<select id="{{ id }}" name="range" class="sel" aria-label="Period">{% for key, (label, unit, n) in ranges.items() %}<option value="{{ key }}"{% if key == rng %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endmacro %}
 <div class="row">
 <section aria-labelledby="h-prod">
-  <div class="cardhead"><h2 id="h-prod"><a class="titlelink" href="/admin/stations" title="Open the Stations page">Displays disassembled per station</a></h2>{{ period("range-prod") }}</div>
+  <div class="cardhead"><h2 id="h-prod"><a class="titlelink" href="/admin/stations" title="Open the Stations page">FPDs disassembled per station</a></h2>{{ period("range-prod") }}</div>
   <div id="prod" hx-get="/admin/part/productivity" hx-trigger="every 30s, change from:#range-prod" hx-include="#range-prod" hx-swap="innerHTML">
     {% include "_productivity.html" %}
   </div>

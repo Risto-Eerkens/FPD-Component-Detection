@@ -1,3 +1,4 @@
+import json
 import sqlite3 #Base de dados
 import yaml # model_metrics.yaml (validation mAP per model version)
 from datetime import datetime, timedelta, timezone #Data e Hora
@@ -11,7 +12,7 @@ WEB = Path(__file__).resolve().parent / "web" #Caminho para a pagina web (templa
 import fada_common
 LOGO_DIR = Path(fada_common.__file__).resolve().parent / "images"   # the logo lives in the common package
 IMAGES = {"INESCTEC_logotipo_color.png": "image/png"}
-STATIC_FILES = {"htmx.min.js": "text/javascript", "admin.css": "text/css", "users.js": "text/javascript", "sam.js": "text/javascript", "notif.js": "text/javascript", "activity.js": "text/javascript"}   # Lista de arquivos estáticos
+STATIC_FILES = {"htmx.min.js": "text/javascript", "admin.css": "text/css", "users.js": "text/javascript", "sam.js": "text/javascript", "notif.js": "text/javascript", "activity.js": "text/javascript", "i18n.js": "text/javascript", "chartfit.js": "text/javascript"}   # static files served under /admin/static
 RANGES = {"12h": ("Last 12 hours", "hour", 12), "24h": ("Last 24 hours", "hour", 24), "7d": ("Last 7 days", "day", 7)} #Define o periodo de tempo do grafico da dashboard
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'self'; "
        "frame-ancestors 'none'; base-uri 'none'")
@@ -166,6 +167,16 @@ def _activity(settings):
     return seen
 
 
+def _ago(d):
+    """How long ago, short: 5 min ago, 3 h ago, 2 days ago (the date itself is in the tooltip)"""
+    m = int(d.total_seconds() // 60)
+    if m < 60:
+        return f"{max(m, 0)} min ago"
+    if m < 24 * 60:
+        return f"{m // 60} h ago"
+    return "1 day ago" if m < 48 * 60 else f"{m // 1440} days ago"
+
+
 def _station_order(settings, now):
     """Stations with their status, online first, then the most recently heard (online = activity in the last `admin.online_minutes`, default 10)."""
     now = now or datetime.now(timezone.utc)
@@ -176,7 +187,7 @@ def _station_order(settings, now):
         last = seen.get(s)
         out.append({"station": s, "online": last is not None and now - last <= limit, "last": last,
                     "last_text": last.astimezone().strftime("%d %b %H:%M") if last else None,
-                    "ago_min": int((now - last).total_seconds() // 60) if last else None})
+                    "ago_min": int((now - last).total_seconds() // 60) if last else None, "ago": _ago(now - last) if last else None})
     out.sort(key=lambda x: (not x["online"], -(x["last"].timestamp() if x["last"] else 0), x["station"]))
     return out, int(limit.total_seconds() // 60)
 
@@ -271,23 +282,39 @@ def _when(v):
 
 
 def training_queue(settings, now=None):
-    """Trainings scheduled to run (entries with a `when`), soonest first; an entry without `when` only waits in the queue and is not shown"""
+    """Trainings waiting to run, from the Training page (training.db): the ones scheduled for a time, the ones queued for the GPU,
+    and a training plan whose data was confirmed (Confirm) after the last training was launched (not scheduled yet). Soonest first."""
     now = now or datetime.now(timezone.utc)
-    path = Path(_cfg(settings, "training_queue", "training_queue.yaml"))
-    path = path if path.is_absolute() else Path(__file__).resolve().parent.parent / path
-    try:
-        entries = (yaml.safe_load(path.read_text()) or {}).get("queue") or []
-    except (OSError, yaml.YAMLError, AttributeError):
-        entries = []
-    items = []
-    for e in entries:
-        if not isinstance(e, dict) or not e.get("model") or e.get("when") is None:
+    db = Path(settings.data_dir) / "training.db"
+    rows = _query(db, "SELECT j.id, j.ts, j.size, j.form, j.scheduled_for, (SELECT status FROM job_events e WHERE e.job_id = j.id ORDER BY e.id DESC LIMIT 1) AS status FROM jobs j")
+    items, groups = [], {}
+    for r in rows:
+        if r["status"] not in ("scheduled", "queued"):
             continue
-        when = _when(e.get("when"))
-        label = _pretty(str(e["model"])) + (f" - W{e['week']}" if e.get("week") else "")
-        items.append({"label": label, "when": when, "when_text": when.astimezone().strftime("%a %d %b %H:%M") if when else None,
-                      "overdue": bool(when and when < now), "note": str(e.get("note") or "")})
-    items.sort(key=lambda x: (x["when"] is None, x["when"].timestamp() if x["when"] else 0, x["label"]))
+        try:
+            group = (json.loads(r["form"] or "{}") or {}).get("cv_group")
+        except ValueError:
+            group = None
+        when = _when(r["scheduled_for"]) if r["scheduled_for"] else None
+        if group:   # a cross-validation is one entry, however many folds wait
+            g = groups.setdefault(group, {"size": r["size"], "when": when, "n": 0})
+            g["n"] += 1
+            if when and (g["when"] is None or when < g["when"]):
+                g["when"] = when
+            continue
+        items.append({"label": f"YOLO26{r['size']}", "when": when, "kind": "scheduled" if when else "waiting"})
+    for g in groups.values():
+        items.append({"label": f"YOLO26{g['size']} - cross-validation ({g['n']} trainings)", "when": g["when"], "kind": "scheduled" if g["when"] else "waiting"})
+    last_job = max((r["ts"] for r in rows), default="")
+    conf = _query(db, "SELECT MAX(ts) AS ts FROM plan_roles")
+    conf_ts = conf[0]["ts"] if conf and conf[0]["ts"] else ""
+    if conf_ts and conf_ts >= last_job:   # data confirmed, training not launched yet (same second counts as after)
+        items.append({"label": "Next training (data confirmed " + _utc(conf_ts).astimezone().strftime("%d %b %H:%M") + ")", "when": None, "kind": "confirmed"})
+    for it in items:
+        it["when_text"] = it["when"].astimezone().strftime("%a %d %b %H:%M") if it["when"] else None
+        it["overdue"] = bool(it["when"] and it["when"] < now)
+        it["note"] = ""
+    items.sort(key=lambda x: (x["when"] is None, x["kind"] == "confirmed", x["when"].timestamp() if x["when"] else 0, x["label"]))   # scheduled, then waiting, then confirmed data
     return {"entries": items[:LIST_MAX], "total": len(items), "updated": now.astimezone().strftime("%H:%M:%S")}
 
 

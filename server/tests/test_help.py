@@ -22,6 +22,9 @@ def main():
     assert got["A1_decisions.pdf"]["title"].startswith("API design decisions") and got["A1_decisions.pdf"]["description"] == "Why each decision was taken." and got["README server.md"]["title"] == "README server"
     assert got["openapi.yaml"]["kind"] == "YAML" and got["A1_decisions.pdf"]["size"].endswith("KB")
     assert hp.list_docs(Path(tempfile.mkdtemp()) / "nope") == []
+    ld = Path(tempfile.mkdtemp()); (ld / "index.yaml").write_text("links:\n  - {title: GitHub repository, url: 'https://github.com/x/y', description: Code}\n  - {title: Bad, url: 'javascript:alert(1)'}\n  - {title: Plain, url: 'http://x'}\n  - nonsense\n")
+    assert hp.list_links(ld) == [{"title": "GitHub repository", "url": "https://github.com/x/y", "description": "Code"}]   # https only, bad entries ignored
+    assert hp.list_links(Path(tempfile.mkdtemp())) == []
 
     s, c, tok, d = make({"help_dir": str(docs)})
     assert c.get("/admin/help/file/openapi.yaml").status_code == 401

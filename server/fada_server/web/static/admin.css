@@ -26,7 +26,7 @@ th{color:var(--muted);font-weight:600}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .chart{width:100%;height:auto;display:block}
 .grid{stroke:var(--line);stroke-width:1}
-.ytick,.xtick{fill:var(--muted);font-size:11px}
+.ytick,.xtick{fill:var(--muted);font-size:min(11px, calc(12px * var(--k, 1)))}  /* 12 px on screen on wide cards (--k from chartfit.js), as before on narrow ones */
 .bar.s0{fill:var(--s0)}.bar.s1{fill:var(--s1)}.bar.s2{fill:var(--s2)}.bar.s3{fill:var(--s3)}.bar.s4{fill:var(--s4)}.bar.s5{fill:var(--s5)}.bar.s6{fill:var(--s6)}.bar.s7{fill:var(--s7)}
 .sw{display:inline-block;width:.8rem;height:.8rem;border-radius:.2rem;vertical-align:-1px;margin-right:.2rem}
 .sw.s0{background:var(--s0)}.sw.s1{background:var(--s1)}.sw.s2{background:var(--s2)}.sw.s3{background:var(--s3)}.sw.s4{background:var(--s4)}.sw.s5{background:var(--s5)}.sw.s6{background:var(--s6)}.sw.s7{background:var(--s7)}
@@ -713,3 +713,7 @@ a.loglink{color:var(--title)}
 .notifs li{padding:.7rem .5rem;border-bottom:1px solid var(--line)}
 .notifs li.unread{border-left:4px solid var(--accent);padding-left:.8rem;background:rgba(0,167,190,.08)}
 .notifgo{margin-left:.6rem;color:#04202a;background:var(--accent);padding:.25rem .8rem;border-radius:.6rem;text-decoration:none;font-weight:700}
+
+/* language of the admin site (Edit profile): two radio buttons side by side */
+.langchoice{display:flex;gap:1.5rem;flex-wrap:wrap}
+.langchoice label{display:flex;align-items:center;gap:.4rem}
