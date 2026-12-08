@@ -156,6 +156,15 @@ class Detector:
         r = self.recent_s(size)
         return r if r is not None else self.est_s.get(size)
 
+    X_OVER_S = 6.4   # x takes about 6.4 times as long as s (measured 0.14 s / 0.89 s on a Ryzen 5 5600H and 0.5 s / 3.2 s on an i3-4005U)
+
+    def recommended_size(self):
+        """The model this PC should use: x while its estimated time fits auto_max_seconds (the rule of model auto), else s. With only s loaded, x is estimated from s."""
+        est = self.current_est("x")
+        if est is None and self.current_est("s") is not None:
+            est = self.current_est("s") * self.X_OVER_S
+        return "x" if est is not None and est <= self.cfg.limits.auto_max_seconds else "s"
+
     def pick(self, requested="auto"):
         if not self.models:
             raise ModelUnavailable(f"no model is installed on this server: {self.unavailable}")
@@ -186,6 +195,12 @@ class Detector:
         warnings = list(self.warnings)
         if model == "auto" and size == "s" and "x" in self.models:
             warnings.append("auto_model_downgraded")   # auto would have used x, but its recent real times are above the limit
+        elif model == "auto" and len(self.models) == 1:   # only one model is loaded: say so when it is not the one this PC should use
+            rec = self.recommended_size()
+            if size == "s" and rec == "x" and self.unavailable.get("x") == "weights not found":
+                warnings.append("only_small_model_available")   # this PC is fast enough for x, but x has no weights here
+            elif size == "x" and rec == "s":
+                warnings.append("recommended_model_unavailable")   # x is too slow here for the auto rule, and s has no weights
         mc = self.cfg.models[size]
         t = time.perf_counter()
         r = self.models[size].predict(image, conf=min(conf, th.hazard_conf), verbose=False, device=self.device)[0]

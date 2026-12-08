@@ -65,7 +65,7 @@ auto_capture:             # timings of the automatic capture; the CLIENT counts 
   warn_hands_s: 4.0       # hands in the work area for this long while waiting for a capture -> "take your hands away"
   still_diff: 4.0         # the image counts as still when the mean grey difference between two live frames is below this (0 to 255)
 work_area:                # part of the image where the work happens; everything outside is greyed out before detection (D13, D15)
-  mode: none              # none = whole image | roi = fixed rectangle (fixed camera) | markers = 4 ArUco markers at the corners (sheet: markers/make_markers.py)
+  mode: markers            # none = whole image | roi = fixed rectangle (fixed camera) | markers = 4 ArUco markers at the corners (sheet: markers/make_markers.py)
   roi: null               # mode roi: [left, top, right, bottom] as fractions of the image, e.g. [0.30, 0, 0.92, 0.92]
   marker_ids: [0, 1, 2, 3]   # mode markers: all four must be seen; the area is the quadrilateral between their inner corners
   dictionary: DICT_4X4_50

@@ -6,13 +6,17 @@ import sqlite3
 from pathlib import Path
 
 import httpx
-from fastapi import Depends
+from fastapi import Depends, Request
+from starlette.concurrency import run_in_threadpool
 
 from fada_common.auth import revoke_station
 from fada_common.central_link import current_url
 from fada_common import tls
+from fada_common.errors import ApiError
 from fada_common.model_update import ModelUpdater
 from fada_common.sample_link import SampleUploader
+
+MAX_MODEL_BYTES = 800 * 1024 * 1024
 
 POLL_S = 30
 ASK_POLL_S = 3
@@ -211,6 +215,32 @@ def install_link(app, settings, store, station, detector=None, infer_lock=None):
         if updater:
             updater.seen(str(body.get("id", "")))
         return {"ok": True}
+
+    @app.post("/v1/station/models/{size}", include_in_schema=False)
+    async def load_model_file(size: str, request: Request, _: str = Depends(station)):
+        """The operator chose a .pt file in Settings > Models: the raw file is the request body."""
+        if updater is None or size not in ("s", "x"):
+            raise ApiError("INVALID_INPUT", "the size must be s or x")
+        tmp = Path(settings.data_dir) / "models" / f".incoming-{size}.pt"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        got = 0
+        try:
+            with open(tmp, "wb") as f:
+                async for block in request.stream():
+                    got += len(block)
+                    if got > MAX_MODEL_BYTES:
+                        raise ApiError("INVALID_INPUT", "the file is larger than 800 MB")
+                    f.write(block)
+            if got < 1_000_000:
+                raise ApiError("INVALID_INPUT", "the file is too small to be a detection model")
+            try:
+                return await run_in_threadpool(updater.install_local, size, tmp)
+            except ValueError as e:
+                raise ApiError("INVALID_INPUT", str(e))
+            except Exception as e:   # not a YOLO file, or it does not open
+                raise ApiError("INVALID_INPUT", f"this file cannot be used as a detection model: {str(e)[:150]}")
+        finally:
+            tmp.unlink(missing_ok=True)
 
     @app.middleware("http")
     async def learn_token(request, call_next):

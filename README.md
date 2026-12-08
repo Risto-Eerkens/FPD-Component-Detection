@@ -56,7 +56,11 @@ Install under your user folder: on Windows the files with password hashes, token
 ```bash
 python client/run_window.py --start-api
 ```
-Put the weights in `client/models/`: `yolo26s-seg.pt`, `yolo26x-seg.pt` (optional) and `hands.pt` (privacy filter and automatic capture).
+The station starts without the screen-detection weights (only `hands.pt` is needed, for the privacy filter and automatic capture). Load the weights in one of two ways:
+- In the window: the red **Models** button (visible while a model is missing) opens a dialog where you choose the size (small or large) and load a `.pt` file in YOLO format. The file is checked before use (it must open as a YOLO model, have the station's class list and pass a test run) and is kept after a restart.
+- Or put `yolo26s-seg.pt` and/or `yolo26x-seg.pt` in `client/models/`, or let the central server send them.
+
+With only one model installed, the station uses it and shows a warning that the recommended model for this computer is missing.
 
 **Central server**
 ```bash

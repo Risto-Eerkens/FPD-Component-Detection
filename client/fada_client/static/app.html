@@ -91,12 +91,12 @@ button.tool { min-width:96px; min-height:72px; display:flex; flex-direction:colu
 table.info td { border-bottom:0; padding:5px 18px 5px 0; vertical-align:top; } table.info td:first-child { color:var(--muted); white-space:nowrap; }
 .field { display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--muted); }
 button.pick { min-height:60px; min-width:170px; padding:.5rem 1.4rem; background:var(--card); border:1px solid var(--line); border-radius:1rem; color:var(--text); font-size:20px; font-weight:400; }
-.setbody button.pick[aria-haspopup]::after { content:"\25BE"; margin-left:14px; color:var(--title); }
+.setbody button.pick[aria-haspopup]::after, #dlgModels button.pick[aria-haspopup]::after { content:"\25BE"; margin-left:14px; color:var(--title); }
 .pick small, #confShow small { margin-left:8px; font-size:13px; color:var(--muted); }
 .stepper { display:flex; align-items:center; gap:8px; }
 .stepper button.pick { min-width:64px; color:var(--title); }
 #confShow { min-width:130px; text-align:center; font-size:22px; color:var(--text); }
-#pickBox { position:fixed; z-index:30; display:flex; flex-direction:column; background:var(--card); border:1px solid var(--accent); border-radius:1rem; box-shadow:0 10px 30px rgba(0,0,0,.55); padding:6px; }
+#pickBox { margin:0; right:auto; position:fixed; z-index:30; display:flex; flex-direction:column; background:var(--card); border:1px solid var(--accent); border-radius:1rem; box-shadow:0 10px 30px rgba(0,0,0,.55); padding:6px; }
 #pickList { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:2px; }
 #pickList button.pick { flex:none; min-height:50px; min-width:0; padding:.3rem 1rem; border:0; background:transparent; font-size:18px; }
 #pickList button.pick[aria-selected=true] { background:var(--accent); color:#04202a; font-weight:700; }
@@ -266,6 +266,7 @@ button.langBtn[aria-pressed=true] { background:var(--accent); color:#04202a; fon
       <button type="button" id="lnkAsk2" class="tool secondary" title="Ask an administrator for a new token"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l3 3"/></svg><span>Ask token</span></button>
       <button type="button" id="btnSetTokenFile" class="tool" title="Choose the token file of this station"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><circle cx="10" cy="15" r="2"/><path d="M12 15h4M15 15v2"/></svg><span>Token file</span></button>
       <button type="button" id="btnFolder" class="tool secondary" title="Choose the folder for the exported coordinates"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h6l2 2h10v13H3z"/><path d="M9.5 15.5V10"/><path d="M9.5 15.5H16"/><path d="M9.5 15.5L6.5 18"/></svg><span>XYZ folder</span></button>
+      <button type="button" id="btnModels" class="tool secondary warnbtn" hidden title="Load model files"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Models</span></button>
       <button id="btnReset" class="tool secondary" title="Reset to defaults"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg><span>Reset</span></button>
     </div>
   </div>
@@ -274,7 +275,7 @@ button.langBtn[aria-pressed=true] { background:var(--accent); color:#04202a; fon
 </main>
 </div>
 
-<div id="pickBox" hidden>
+<div id="pickBox" popover="manual" hidden>
   <div id="pickList" role="listbox"></div>
 </div>
 
@@ -284,6 +285,15 @@ button.langBtn[aria-pressed=true] { background:var(--accent); color:#04202a; fon
   <label id="rnoteBox" style="margin-top:12px" hidden>Note <input id="rnote" maxlength="500" inputmode="none" autocomplete="off"></label>
   <div id="noteKeys" hidden><div><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="0">0</button></div><div><button type="button" data-k="q">q</button><button type="button" data-k="w">w</button><button type="button" data-k="e">e</button><button type="button" data-k="r">r</button><button type="button" data-k="t">t</button><button type="button" data-k="y">y</button><button type="button" data-k="u">u</button><button type="button" data-k="i">i</button><button type="button" data-k="o">o</button><button type="button" data-k="p">p</button></div><div><button type="button" data-k="a">a</button><button type="button" data-k="s">s</button><button type="button" data-k="d">d</button><button type="button" data-k="f">f</button><button type="button" data-k="g">g</button><button type="button" data-k="h">h</button><button type="button" data-k="j">j</button><button type="button" data-k="k">k</button><button type="button" data-k="l">l</button></div><div><button type="button" data-k="z">z</button><button type="button" data-k="x">x</button><button type="button" data-k="c">c</button><button type="button" data-k="v">v</button><button type="button" data-k="b">b</button><button type="button" data-k="n">n</button><button type="button" data-k="m">m</button><button type="button" data-k=",">,</button><button type="button" data-k=".">.</button><button type="button" data-k="-">-</button></div><div><button type="button" data-k=" " class="wide">Space</button><button type="button" data-k="del" class="mid" aria-label="Delete">&#9003;</button></div></div>
   <div class="actions"><button type="button" id="btnReport" class="tool"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z"/></svg><span>Send</span></button><button type="button" id="btnNote" class="tool secondary" title="Add a note"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Add note</span></button><button type="button" id="btnReportClose" class="tool secondary"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Cancel</span></button></div>
+</dialog>
+
+<dialog id="dlgModels" aria-labelledby="modHead">
+  <h2 id="modHead">Models</h2>
+  <p class="muted" style="margin:0 0 12px">Upload a .pt file in YOLO format</p>
+  <div class="field"><span>Model</span><button type="button" id="pickModelSize" class="pick" aria-haspopup="listbox" aria-expanded="false"></button></div>
+  <p id="modelMsg" role="status" style="margin:12px 0 0;min-height:1.4em"></p>
+  <input type="file" id="fileModel" accept=".pt" hidden>
+  <div class="actions" style="margin-top:12px"><button type="button" id="btnLoadModel" class="tool"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg><span>Load file</span></button><button type="button" id="btnModelsClose" class="tool secondary"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span></button></div>
 </dialog>
 
 <dialog id="dlgErr" aria-labelledby="errHead" role="alertdialog">
@@ -356,7 +366,7 @@ const PT = {
   "Advanced": "Avançado", "Detect uploaded photo": "Detetar na foto carregada", "Detect": "Detetar",
   "Live view": "Vista ao vivo", "Frames per second": "Quadros por segundo", "Detection": "Deteção", "Model": "Modelo", "s (small)": "s (pequeno)", "x (large)": "x (grande)",
   "Confidence (conf)": "Confiança (conf)", "Lower confidence": "Baixar a confiança", "Higher confidence": "Subir a confiança", "On when the app starts": "Ligada quando a aplicação arranca",
-  "Hand check every": "Verificar as mãos a cada", "Time without hands before the photo": "Tempo sem mãos antes da foto", "This station": "Esta estação", "Licences": "Licenças",
+  "Models": "Modelos", "Model s was used because it is the only model loaded on this station. The recommended model for this PC is x (large).": "Foi usado o modelo s porque é o único carregado nesta estação. O modelo recomendado para este PC é o x (grande).", "Model x was used because it is the only model loaded on this station. The recommended model for this PC is s (small): x can be slow here.": "Foi usado o modelo x porque é o único carregado nesta estação. O modelo recomendado para este PC é o s (pequeno): o x pode ser lento aqui.", "Upload a .pt file in YOLO format": "Carregue um ficheiro .pt em formato YOLO", "Load file": "Carregar ficheiro", "Load model files": "Carregar ficheiros de modelo", "Model": "Modelo", "Checking the file ... (it can take a minute)": "A verificar o ficheiro ... (pode demorar um minuto)", "Model loaded:": "Modelo carregado:", "No detection model": "Sem modelo de deteção", "This station has no detection model yet. Use the Models button in Settings to load the files of the small (s) and/or large (x) model, or receive them from the central server.": "Esta estação ainda não tem modelo de deteção. Carregue os ficheiros do modelo pequeno (s) e/ou grande (x) no botão Modelos das Definições, ou receba-os do servidor central.", "Hand check every": "Verificar as mãos a cada", "Time without hands before the photo": "Tempo sem mãos antes da foto", "This station": "Esta estação", "Licences": "Licenças",
   "FADA (this project)": "FADA (este projeto)", "BSD-3-Clause and others": "BSD-3-Clause e outras", "default": "predefinido", "station default": "predefinição da estação",
   "Choose the central server": "Escolher o servidor central", "Server": "Servidor", "Ask an administrator for a new token": "Pedir uma nova chave a um administrador", "Ask token": "Pedir chave",
   "Choose the token file of this station": "Escolher o ficheiro da chave desta estação", "Token file": "Ficheiro da chave",
@@ -536,7 +546,7 @@ function refreshPickers() {
   $("pickNoHands").innerHTML = CFG.no_hands_s + " s" + tag(S.no_hands === "");
 }
 let pickFrom = null;   // the button whose list is open
-function closePicker() { $("pickBox").hidden = true; if (pickFrom) pickFrom.setAttribute("aria-expanded", "false"); pickFrom = null; }
+function closePicker() { try { $("pickBox").hidePopover(); } catch (e) {} $("pickBox").hidden = true; if (pickFrom) pickFrom.setAttribute("aria-expanded", "false"); pickFrom = null; }
 function openPicker(button, options, onPick) {   // a list under the button (or above, where there is more room); options: [{ v, label (HTML), on, off }]
   const again = pickFrom === button; closePicker(); if (again) return;   // a second tap closes it
   pickFrom = button; button.setAttribute("aria-expanded", "true");
@@ -548,7 +558,8 @@ function openPicker(button, options, onPick) {   // a list under the button (or 
     list.appendChild(b);
   }
   const r = button.getBoundingClientRect(), below = innerHeight - r.bottom - 10, above = r.top - 10, up = below < 280 && above > below;
-  box.hidden = false;
+  const host = button.closest("dialog") || document.body; if (box.parentElement !== host) host.appendChild(box);   // inside the open dialog: a modal dialog blocks clicks outside it
+  box.hidden = false; try { box.showPopover(); } catch (e) {}   // top layer: the list is also seen over an open dialog
   box.style.width = Math.max(r.width, 170) + "px";
   box.style.left = Math.max(6, Math.min(r.left, innerWidth - box.offsetWidth - 6)) + "px";
   box.style.maxHeight = Math.min(440, up ? above : below) + "px";
@@ -615,15 +626,45 @@ function camText(c) {   // the camera in plain words; the technical reason stays
   return c.type === "auto" ? "No camera connected (RealSense or OAK-D)" : `No camera connected (${CAM_NAMES[c.type] || c.type})`;
 }
 
+let noModelShown = false;
 function renderStatus(h) {
+  updateModelsUI(h);
   const hw = h.hardware || {}, row = (k, v) => `<tr><td>${k}</td><td>${v}</td></tr>`;
   const gpu = hw.gpu ? `${esc(hw.gpu)}${hw.vram_gb ? " (" + hw.vram_gb + " GB)" : ""}` : "none usable (no NVIDIA GPU with CUDA)";
   const infer = hw.inference === "gpu" ? `GPU: ${esc(hw.gpu || "?")}` : hw.inference === "cpu" ? `CPU: ${esc(hw.cpu || "?")} (${hw.cores || "?"} threads)` : "unknown";
   $("stInfo").innerHTML = `<table class="info">` + row("Inference runs on", `<b>${infer}</b>`) + row("CPU", `${esc(hw.cpu || "unknown")}, ${hw.cores || "?"} threads${hw.avx2 === true ? ", AVX2" : hw.avx2 === false ? ", no AVX2" : ""}`) + row("Memory (RAM)", hw.ram_gb ? hw.ram_gb + " GB" : "unknown") + row("GPU", gpu) +
     row("Camera", `<span title="${esc(h.camera.reason)}">${esc(camText(h.camera))}</span>`) + row("Hand check", h.camera.hands_detector ? "on" : "off") +
-    Object.entries(h.models).map(([k, v]) => row("Model " + k, `${v.available ? "available" : "unavailable"}${v.recent_s_per_photo ? ", recent " + v.recent_s_per_photo.toFixed(1) + " s per photo" : v.estimated_s_per_photo ? ", about " + v.estimated_s_per_photo.toFixed(1) + " s per photo" : ""}${v.version ? ", version " + esc(v.version) : ""}`)).join("") + `</table>`;
+    Object.entries(h.models).map(([k, v]) => row("Model " + k, `${v.available ? "available" : "unavailable"}${v.recent_s_per_photo ? ", recent " + v.recent_s_per_photo.toFixed(1) + " s per photo" : v.estimated_s_per_photo ? ", about " + v.estimated_s_per_photo.toFixed(1) + " s per photo" : ""}${v.available && v.version ? ", version " + esc(v.version) : ""}`)).join("") + `</table>`;
+  if (!Object.values(h.models).some(v => v.available) && !noModelShown) { noModelShown = true; showError(new Error("This station has no detection model yet. Use the Models button in Settings to load the files of the small (s) and/or large (x) model, or receive them from the central server."), { title: "No detection model" }); }
   $("connStatus").innerHTML = `<b>Connected.</b> Modes: ${esc(h.modes.join(", "))}. Camera: ${esc(camText(h.camera))}.`;
 }
+// ---- Load a model file (Settings > Models button)
+let loadSize = "s";
+const SIZE_NAMES = { s: "Small model (s)", x: "Large model (x)" };
+let missingSizes = [];   // sizes with no weights file on this station (from /v1/health); a model that is only too slow is not "missing"
+function updateModelsUI(h) {
+  missingSizes = Object.keys(SIZE_NAMES).filter(k => h.models[k] && !h.models[k].available && h.models[k].reason === "weights not found");
+  $("btnModels").hidden = missingSizes.length === 0;
+  if (!missingSizes.length && $("dlgModels").open) $("dlgModels").close();
+  if (missingSizes.length && !missingSizes.includes(loadSize)) loadSize = missingSizes[0];
+  showSize();
+}
+function showSize() { $("pickModelSize").textContent = SIZE_NAMES[loadSize]; $("pickModelSize").disabled = missingSizes.length < 2; }
+$("pickModelSize").onclick = () => openPicker($("pickModelSize"), missingSizes.map(v => ({ v, label: SIZE_NAMES[v], on: v === loadSize })), v => { loadSize = v; showSize(); });
+$("btnModels").onclick = () => { $("modelMsg").textContent = ""; showSize(); $("dlgModels").showModal(); };
+$("btnModelsClose").onclick = () => $("dlgModels").close();
+$("btnLoadModel").onclick = () => { $("fileModel").value = ""; $("fileModel").click(); };
+$("fileModel").addEventListener("change", async () => {
+  const f = $("fileModel").files[0]; if (!f) return;
+  const msg = $("modelMsg"); msg.style.color = ""; msg.textContent = "Checking the file ... (it can take a minute)";
+  $("btnLoadModel").disabled = true;
+  try {
+    const r = await call("/v1/station/models/" + loadSize, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: f });
+    msg.textContent = "Model loaded: " + r.version + (r.available ? "" : " (too slow for this PC, not used)");
+    refreshHealth();
+  } catch (e) { msg.style.color = "var(--bad)"; msg.textContent = e.message; }
+  finally { $("btnLoadModel").disabled = false; }
+});
 async function refreshHealth() {
  
   const h = await call("/v1/health", {});
@@ -929,13 +970,14 @@ function loadImage(file) {   // a File or a Blob
   return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 }
 
+const WARN_TEXT = { only_small_model_available: "Model s was used because it is the only model loaded on this station. The recommended model for this PC is x (large).", recommended_model_unavailable: "Model x was used because it is the only model loaded on this station. The recommended model for this PC is s (small): x can be slow here." };
 function render() {
   $("camCard").hidden = true; showLink();   // the result replaces the live view until the operator leaves it
   $("result").hidden = false; showView("op");
   const r = last;
   $("meta").textContent = `${r.model.name} (${r.model.size}) ${r.model.version} · ${r.mode} · ${r.timing_ms.total} ms`;
   const other = r.warnings.filter(w => w !== "slow_inference");   // slow_inference has its own banner at the top
-  $("warnings").innerHTML = other.length ? `<div class="banner warn" style="margin:10px 0 0"><b style="font-size:14px">Warnings</b>${other.map(esc).join(", ")}</div>` : "";
+  $("warnings").innerHTML = other.length ? `<div class="banner warn" style="margin:10px 0 0"><b style="font-size:14px">Warnings</b>${other.map(w => esc(WARN_TEXT[w] || w)).join(", ")}</div>` : "";
   const sw = $("slowWarn");   // low productivity: this photo took longer than the speed limit of the station; OK hides it (nothing to decide)
   sw.hidden = !r.warnings.includes("slow_inference");
   if (!sw.hidden) {

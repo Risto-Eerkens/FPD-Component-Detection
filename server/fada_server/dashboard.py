@@ -400,7 +400,7 @@ def install_dashboard(app, settings, session_of, idle, sketch_page, ready_of=Non
     def images(name: str):
         if name not in IMAGES:
             return HTMLResponse("", status_code=400)
-        if not (LOGO_DIR / name).is_file():   # the logo is not in the public repository
+        if not (LOGO_DIR / name).is_file():   # file missing: no logo
             return HTMLResponse("", status_code=404)
         return FileResponse(LOGO_DIR / name, media_type=IMAGES[name], headers={"Cache-Control": "no-cache"})
 

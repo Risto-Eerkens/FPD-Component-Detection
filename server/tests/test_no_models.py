@@ -1,4 +1,4 @@
-"""Run from the repository root: python server/tests/test_no_models.py   (the central server starts without model weights; a station does not)"""
+"""Run from the repository root: python server/tests/test_no_models.py   (the central server and a station start without model weights)"""
 import dataclasses
 import io
 import sys
@@ -24,11 +24,10 @@ def main():
     for m in ("auto", "s", "x"):
         r = c.post("/v1/detect", headers=H, data={"model": m}, files={"image": ("a.png", img.getvalue(), "image/png")})
         assert r.status_code == 409 and r.json()["error"] == "MODEL_UNAVAILABLE", (m, r.status_code, r.text)
-    st = dataclasses.replace(s, admin={})   # a station (no admin site) needs a model
-    try:
-        create_app(st); raise SystemExit("a station started without a model")
-    except RuntimeError as e:
-        assert "no model usable" in str(e)
+    st = dataclasses.replace(s, admin={})   # a station (no admin site) also starts without a model: the operator loads the files in Settings > Models
+    c2 = TestClient(create_app(st))
+    r = c2.post("/v1/detect", headers=H, data={"model": "auto"}, files={"image": ("a.png", img.getvalue(), "image/png")})
+    assert r.status_code == 409 and r.json()["error"] == "MODEL_UNAVAILABLE", (r.status_code, r.text)
     print("ok: central server without models")
 
 

@@ -53,7 +53,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
         settings = apply_saved_models(settings)
     if detector is None:
         from fada_common.core.detector import Detector   # loads the models and warms them up before the first request is accepted
-        detector = Detector(settings, require_model=bool(settings.admin) is False or not settings.admin.get("enabled"))   # a station needs a model
+        detector = Detector(settings, require_model=False)   # no weights: the station starts anyway and the operator loads them in Settings > Models
     camera = camera or make_camera(settings.camera)
     hands = hands or make_hands(settings.hands, settings.device)
     timeout = timeout_s or settings.limits.request_timeout_s
@@ -130,7 +130,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
     @app.get("/test/logo.png", include_in_schema=False)
     def test_logo():   # the INESC TEC logo of the test page
         logo = Path(__file__).resolve().parent / "images" / "INESCTEC_logotipo_color.png"
-        if not logo.is_file():   # the logo is not in the public repository
+        if not logo.is_file():   # file missing: the page hides the logo
             return Response(status_code=404)
         return FileResponse(logo, media_type="image/png", headers={"Cache-Control": "no-cache"})
 

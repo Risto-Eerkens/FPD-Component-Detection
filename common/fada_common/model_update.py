@@ -371,6 +371,29 @@ class ModelUpdater:
             (tmp.parent / Path(old["file"]).name).unlink(missing_ok=True)
 
     # ---- the operator window ----
+    def install_local(self, size, tmp):
+        """A model file chosen by the operator (not from the server). Same checks as a received model: it must open as a YOLO model with the class list of this station, and it runs test images."""
+        if size not in SIZES:
+            raise ValueError("the size must be s or x")
+        if self.busy():
+            raise ValueError("a model update from the server is running: try again when it ends")
+        model, est = self.detector.load_candidate(tmp)
+        version = "local-" + datetime.now().strftime("%Y%m%d-%H%M")
+        final = Path(tmp).parent / f"{size}-{version}.pt"
+        Path(tmp).replace(final)
+        new = ModelCfg(f"yolo26{size}-seg", version, final.resolve())
+        with self.infer_lock:
+            self.detector.replace(size, new, model, est)
+            self.settings.models[size] = new
+        with self.lock:
+            d = _load(self.settings.data_dir)
+            old = d["models"].get(size)
+            d["models"][size] = {"name": new.name, "version": version, "file": final.name, "sha256": sha256_file(final)}
+            self._save(d)
+        if old and Path(old["file"]).name != final.name:
+            (final.parent / Path(old["file"]).name).unlink(missing_ok=True)
+        return {"size": size, "version": version, "estimated_s_per_photo": round(est, 2), "available": size in self.detector.models}
+
     def status(self, hold=False):
         """hold: the window cannot show a question now (a lamp alert is waiting for its answer, a report is being written): the count-down does not run."""
         with self.lock:
