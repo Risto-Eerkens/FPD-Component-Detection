@@ -146,6 +146,14 @@ docker compose version
 docker ps
 ```
 3. Start the server, open your profile on the site and press **Install CVAT** in the CVAT card (the first start downloads several GB). The site shows the CVAT account once: write it down.
+4. Optional, SAM for assisted annotation in CVAT (Linux only): after CVAT is installed, download `nuctl` once into its folder (the version must match the one CVAT uses):
+```bash
+cd ~/cvat
+V=$(grep -oP 'nuclio/dashboard:\K[0-9]+\.[0-9]+\.[0-9]+' components/serverless/docker-compose.serverless.yml)
+curl -L -o nuctl-$V-linux-amd64 https://github.com/nuclio/nuclio/releases/download/$V/nuctl-$V-linux-amd64
+chmod +x nuctl-$V-linux-amd64
+```
+Then choose the hardware and model in the SAM card of the site (they cannot be changed afterwards). To run SAM on the GPU, Docker also needs the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html); on the CPU it does not.
 
 ## Tests
 ```bash

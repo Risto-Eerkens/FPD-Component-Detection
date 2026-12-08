@@ -60,10 +60,9 @@ def find_nuctl(configured, cvat):
 def paths(cfg):
     """(nuctl, cvat folder) from admin.cvat in config.yaml; InstallError with the reason when they are not usable."""
     cfg = cfg or {}
-    cvat = cfg.get("dir")
-    if not cvat:
-        raise InstallError("Set admin.cvat.dir (the CVAT folder) in config.yaml.")
-    cvat = Path(cvat).expanduser()
+    cvat = Path(cfg.get("dir") or "~/cvat").expanduser()   # the same default as the CVAT card (cvat_setup.cvat_dir)
+    if not cvat.is_dir():
+        raise InstallError(f"CVAT was not found in {cvat}: install it with the CVAT card first (or set CVAT_DIR in the .env file).")
     nuctl = find_nuctl(cfg.get("nuctl"), cvat)
     if nuctl is None:
         raise InstallError(f"The nuctl program was not found (looked at admin.cvat.nuctl, in {cvat}, in the home folder and in the PATH). "

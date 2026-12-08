@@ -407,7 +407,7 @@
     ["Download CVAT", "Descarregar o CVAT"],
     ["Less than {} GB free where CVAT goes ({}). CVAT and the SAM image need several GB (estimate).", "Menos de {} GB livres onde fica o CVAT ({}). O CVAT e a imagem do SAM precisam de vários GB (estimativa)."],
     ["{} exists but is not a CVAT folder: it will not be overwritten. Move it away or set admin.cvat.dir in config.yaml.", "{} existe mas não é uma pasta do CVAT: não vai ser substituída. Mude-a de sítio ou defina admin.cvat.dir no config.yaml."],
-    ["Set admin.cvat.dir (the CVAT folder) in config.yaml.", "Defina admin.cvat.dir (a pasta do CVAT) no config.yaml."],
+    ["CVAT was not found in {}: install it with the CVAT card first (or set CVAT_DIR in the .env file).", "O CVAT não foi encontrado em {}: instale-o primeiro no cartão do CVAT (ou defina CVAT_DIR no ficheiro .env)."],
     ["The CVAT SAM function was not found in {}.", "A função SAM do CVAT não foi encontrada em {}."],
     ["The SAM function of this CVAT version looks different ({} not found): it cannot be adapted automatically.", "A função SAM desta versão do CVAT parece diferente ({} não encontrado): não pode ser adaptada automaticamente."],
     ["Unknown SAM model.", "Modelo SAM desconhecido."],

@@ -1,5 +1,6 @@
 """The SAM installation: the function copy for each model and hardware, the commands, the checks before it starts"""
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -35,9 +36,11 @@ def main():
     assert "sam-vit-h" in (Path(fk["dir"]) / si.SRC_REL / "function.yaml").read_text()
     # checks before it starts
     _home = os.environ.get("HOME"); os.environ["HOME"] = tempfile.mkdtemp()   # find_nuctl also looks in the home folder: keep a real nuctl there out of the test
-    for cfg, word in (({}, "Set admin.cvat.dir"), ({"nuctl": str(root / "nope"), "dir": fk["dir"]}, "nuctl program was not found"), ({"nuctl": fk["nuctl"], "dir": str(root / "nodir")}, "was not found")):
+    for cfg, word in (({}, "CVAT was not found in"), ({"nuctl": str(root / "nope"), "dir": fk["dir"]}, "nuctl program was not found"), ({"nuctl": fk["nuctl"], "dir": str(root / "nodir")}, "was not found")):
         try: si.paths(cfg); assert False
         except si.InstallError as e: assert word in str(e), str(e)
+    shutil.copytree(fk["dir"], Path(os.environ["HOME"]) / "cvat")   # CVAT in the default folder: no setting needed
+    assert si.paths({"nuctl": fk["nuctl"]})[1] == Path(os.environ["HOME"]) / "cvat"
     os.environ["HOME"] = _home
     assert si.paths({"nuctl": fk["nuctl"], "dir": fk["dir"]})[0] == Path(fk["nuctl"])
     # a CVAT whose function looks different: a clear error, not a half-edited copy
