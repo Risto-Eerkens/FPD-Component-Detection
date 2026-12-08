@@ -43,7 +43,7 @@ Download from the [Releases page](https://github.com/Risto-Eerkens/FPD-Component
 | System | CPU only | NVIDIA GPU (driver 580 or newer) |
 |---|---|---|
 | Windows | `FADA-Station-Setup.exe` | `FADA-Station-GPU-Setup.exe` |
-| Linux x86-64 | `FADA-Station-x86_64.AppImage` | `FADA-Station-GPU-NVIDIA-x86_64.AppImage` |
+| Linux x86-64 | `FADA-Station-x86_64.AppImage` | `FADA-Station-GPU-x86_64.AppImage` |
 
 On Linux make the file executable and run it (`chmod +x FADA-Station-*.AppImage`); without FUSE add `--appimage-extract-and-run`. The packages contain no screen-detection weights: load them as described in [Run the station](#run-the-station). The central server is installed from the source code only.
 
