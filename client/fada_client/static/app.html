@@ -353,6 +353,14 @@ const $ = id => document.getElementById(id);
 // sets later. Messages that come from the server (error details, hazard message, warning codes) stay in English.
 let LANG = "en";
 const PT = {
+  "The table markers were not found: the whole photo was used.": "Os marcadores da mesa não foram encontrados: foi usada a foto inteira.",
+  "Objects outside the work area were left out.": "Os objetos fora da zona de trabalho foram excluídos.",
+  "The small model was used because the large one is too slow here at the moment.": "Foi usado o modelo pequeno porque o grande está demasiado lento neste momento.",
+  "This computer is too slow for a productive station.": "Este computador é demasiado lento para uma estação produtiva.",
+  "The point cloud was converted to depth: positions are approximate.": "A nuvem de pontos foi convertida em profundidade: as posições são aproximadas.",
+  "The point cloud matches the photo poorly: check that both belong together.": "A nuvem de pontos corresponde mal à foto: confirme que são do mesmo momento.",
+  "The point cloud could not be matched to the photo: default camera values were used.": "Não foi possível ajustar a nuvem de pontos à foto: foram usados os valores de câmara por omissão.",
+  "Default camera values were used: positions are approximate.": "Foram usados os valores de câmara por omissão: as posições são aproximadas.",
   "Camera": "Câmara", "Upload": "Carregar", "Settings": "Definições",
   "Take your hands away from the camera view": "Afaste as mãos da vista da câmara", "The photo is taken when no hands are in the work area.": "A foto é tirada quando não há mãos na zona de trabalho.",
   "Not connected": "Não ligado", "Not connected.": "Não ligado.", "Capture now": "Capturar agora", "Capture": "Capturar", "Restart live view": "Reiniciar a vista ao vivo", "Restart": "Reiniciar",
@@ -391,7 +399,7 @@ const PT = {
   "Server saved.": "Servidor guardado.", "This is not a FADA token file.": "Este não é um ficheiro de chave FADA.", "Connecting...": "A ligar...", "The file could not be read.": "Não foi possível ler o ficheiro.",
   "The saved token is no longer accepted: ask an administrator for a new one.": "A chave guardada já não é aceite: peça uma nova a um administrador.",
   "This token is no longer accepted: ask an administrator for a new one.": "Esta chave já não é aceite: peça uma nova a um administrador.",
-  "Server cannot be reached.": "Não é possível contactar o servidor.", "The server does not accept this station.": "O servidor não aceita esta estação.", "No central server chosen.": "Nenhum servidor central escolhido.",
+  "Central server offline.": "Servidor central desligado.", "The server does not accept this station.": "O servidor não aceita esta estação.", "No central server chosen.": "Nenhum servidor central escolhido.",
   "Recorded": "Registado", "The finished FPD could not be recorded": "Não foi possível registar o FPD terminado", "Live view stopped: no image from the camera": "Vista ao vivo parada: sem imagem da câmara",
   "The API does not answer": "A API não responde", "Hand detector not available: automatic capture is off, use Capture now": "Detetor de mãos indisponível: a captura automática está desligada, use Capturar agora",
   "Hands in view": "Mãos à vista", "No hands in view. Automatic capture is off: use Capture now.": "Sem mãos à vista. A captura automática está desligada: use Capturar agora.",
@@ -799,7 +807,7 @@ async function showLink() {
     stopPreview(); setStatus("Not connected"); await forgetToken(); TOKEN = ""; setLinkText(""); openConn("This token is no longer accepted: ask an administrator for a new one."); return;
   }
   if (!r.ok) { setLinkText(""); return; }   // not a station: nothing to show
-  setLinkText({ unreachable: "Server cannot be reached.", refused: "The server does not accept this station.", no_server: "No central server chosen." }[j.state] || "");   // connected = nothing to say
+  setLinkText({ unreachable: "Central server offline.", refused: "The server does not accept this station.", no_server: "No central server chosen." }[j.state] || "");   // connected = nothing to say
 }
 setInterval(showLink, 10000);
 async function displayFinished() {
@@ -970,14 +978,14 @@ function loadImage(file) {   // a File or a Blob
   return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 }
 
-const WARN_TEXT = { only_small_model_available: "Model s was used because it is the only model loaded on this station. The recommended model for this PC is x (large).", recommended_model_unavailable: "Model x was used because it is the only model loaded on this station. The recommended model for this PC is s (small): x can be slow here." };
+const WARN_TEXT = { work_area_not_found: "The table markers were not found: the whole photo was used.", objects_outside_work_area_removed: "Objects outside the work area were left out.", auto_model_downgraded: "The small model was used because the large one is too slow here at the moment.", low_productivity: "This computer is too slow for a productive station.", ply_converted: "The point cloud was converted to depth: positions are approximate.", ply_fit_poor: "The point cloud matches the photo poorly: check that both belong together.", ply_fit_failed_defaults: "The point cloud could not be matched to the photo: default camera values were used.", default_intrinsics: "Default camera values were used: positions are approximate.", only_small_model_available: "Model s was used because it is the only model loaded on this station. The recommended model for this PC is x (large).", recommended_model_unavailable: "Model x was used because it is the only model loaded on this station. The recommended model for this PC is s (small): x can be slow here." };
 function render() {
   $("camCard").hidden = true; showLink();   // the result replaces the live view until the operator leaves it
   $("result").hidden = false; showView("op");
   const r = last;
   $("meta").textContent = `${r.model.name} (${r.model.size}) ${r.model.version} · ${r.mode} · ${r.timing_ms.total} ms`;
-  const other = r.warnings.filter(w => w !== "slow_inference");   // slow_inference has its own banner at the top
-  $("warnings").innerHTML = other.length ? `<div class="banner warn" style="margin:10px 0 0"><b style="font-size:14px">Warnings</b>${other.map(w => esc(WARN_TEXT[w] || w)).join(", ")}</div>` : "";
+  const other = r.warnings.filter(w => w !== "slow_inference" && !(w === "work_area_not_found" && r.mode.startsWith("upload")));   // slow_inference has its own banner at the top; an uploaded photo has no table markers to speak of
+  $("warnings").innerHTML = other.length ? `<div class="banner warn" style="margin:10px 0 0"><b style="font-size:14px">Warnings</b>${other.map(w => `<div>${esc(WARN_TEXT[w] || w)}</div>`).join("")}</div>` : "";
   const sw = $("slowWarn");   // low productivity: this photo took longer than the speed limit of the station; OK hides it (nothing to decide)
   sw.hidden = !r.warnings.includes("slow_inference");
   if (!sw.hidden) {
@@ -1016,10 +1024,11 @@ function draw() {
     if (!o.polygon || !o.polygon.length) continue;
     const col = color(o.class), dim = selected !== null && selected !== o.id;
     ctx.globalAlpha = dim ? 0.25 : 1;
-    ctx.beginPath(); o.polygon.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
-    ctx.fillStyle = col; ctx.globalAlpha = dim ? 0.05 : 0.25; ctx.fill();
+    const shape = o.box || o.polygon;   // rectangular parts: the bounding box (outline only), the others: the mask
+    ctx.beginPath(); shape.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    ctx.fillStyle = col; if (!o.box) { ctx.globalAlpha = dim ? 0.05 : 0.25; ctx.fill(); }
     ctx.globalAlpha = dim ? 0.3 : 1; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(o.review ? [lw * 3, lw * 2] : []); ctx.stroke();
-    const [x0, y0] = o.polygon[0], t = `${o.id} ${o.class} ${o.confidence.toFixed(2)}`;
+    const [x0, y0] = shape[0], t = `${o.id} ${o.class} ${o.confidence.toFixed(2)}`;
     const w = ctx.measureText(t).width + 8;
     ctx.fillStyle = col; ctx.fillRect(x0, Math.max(0, y0 - fs - 4), w, fs + 4);
     ctx.fillStyle = "#fff"; ctx.fillText(t, x0 + 4, Math.max(fs, y0 - 5));
@@ -1052,7 +1061,7 @@ function buildExport() {
   const e = exportable(), r = last;
   return { format: "fada-coordinates", version: 1, exported_at: new Date().toISOString(), request_id: r.request_id, timestamp: r.timestamp, station_id: r.station_id, mode: r.mode,
     model: r.model, frame: { name: "camera", description: FRAME_TEXT }, hazard: { present: !!(r.hazard && r.hazard.present), operator_decision: lastDecision },
-    objects: e.list.map(o => ({ id: o.id, class: o.class, confidence: o.confidence, review: o.review, centroid_m: o.pose.centroid_m, axes: o.pose.axes, size_m: o.pose.size_m, valid_points: o.pose.valid_points, quality: o.pose.quality })),
+    objects: e.list.map(o => ({ id: o.id, class: o.class, confidence: o.confidence, review: o.review, centroid_m: o.pose.centroid_m, axes: o.pose.axes, size_m: o.pose.size_m, valid_points: o.pose.valid_points, quality: o.pose.quality, ...(o.box_m ? { box_corners_m: o.box_m } : {}) })),
     left_out_without_position: e.skipped };
 }
 $("btnExport").onclick = async () => {

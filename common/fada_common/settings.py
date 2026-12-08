@@ -12,6 +12,7 @@ from fada_common.core.roi import WorkArea, parse_work_area
 ENV_OVERRIDES = {"FADA_CENTRAL_URL": (("central",), "url"), "CVAT_URL": (("admin", "cvat"), "url"), "CVAT_PUBLIC_URL": (("admin", "cvat"), "public_url"),
                  "CVAT_NUCTL": (("admin", "cvat"), "nuctl"), "CVAT_DIR": (("admin", "cvat"), "dir"), "FADA_DEVICE": ((), "device")}
 COMMON_DIR = Path(__file__).resolve().parent
+BOX_CLASSES = ("monitor_assembly", "lcd_glass", "front_bezel", "rear_cover", "light_guide_plate", "optical_films")
 DEFAULT_CLASSES = COMMON_DIR / "classes.yaml"   # the 21 classes (append only): one file shared by the client and the server
 
 
@@ -80,6 +81,7 @@ class Settings:
     work_area: WorkArea = WorkArea()   # none | roi | markers (D13, D15), see core/roi.py
     admin: dict = None                 # `admin` section: login of the central server's admin pages (app/admin.py)
     central: dict = None               # `central` section
+    box_classes: tuple = ()            # rectangular parts that also get a rotated bounding box
 
 
 def _hands_cfg(h, base):
@@ -129,6 +131,7 @@ def load_settings(config_path=None):
     missing = [h for h in hazard if h not in names]
     if missing:
         raise ValueError(f"hazard classes not in classes.yaml: {missing}")
+    box = tuple(n for n in c.get("box_classes", BOX_CLASSES) if n in names)   # a station config written before this key keeps the default
     lim = c["limits"]
     limits = Limits(float(lim["request_timeout_s"]), float(lim["speed_max_seconds"]), float(lim["speed_safety"]), int(lim["retention_days"]), int(lim.get("speed_window", 5)), float(lim.get("speed_window_s", 300)), float(lim.get("retime_s", 300)), float(lim.get("retime_idle_s", 30)), float(lim.get("auto_max_seconds", 3.0)))
     base = config_path.parent
@@ -137,4 +140,4 @@ def load_settings(config_path=None):
     pose = PoseCfg(int(pc["erode_px"]), int(pc["min_points"]), float(pc["min_depth_m"]), float(pc["max_depth_m"]), float(pc["trim_m"]), float(pc["min_mid_extent_m"]), float(pc["axis_ratio_min"]))
     cams = {tuple(int(x) for x in k.split("x")): (float(v["fx"]), float(v["fy"]), float(v["cx"]), float(v["cy"])) for k, v in c.get("camera_defaults", {}).items()}
     return Settings(Thresholds(**{k: float(v) for k, v in t.items()}), limits, pose, hazard, PlyCfg(float(c["ply"]["poor_fit_error"]), float(c["ply"]["max_fit_error"])), cams, models, str(c.get("device", "auto")), names, version,
-                    base / c["paths"]["data_dir"], base / c["paths"]["stations"], _hands_cfg(c.get("hands"), base), dict(c.get("auto_capture") or {}), _camera_cfg(c.get("camera"), base), parse_work_area(c.get("work_area")), dict(c.get("admin") or {}), dict(c.get("central") or {}))
+                    base / c["paths"]["data_dir"], base / c["paths"]["stations"], _hands_cfg(c.get("hands"), base), dict(c.get("auto_capture") or {}), _camera_cfg(c.get("camera"), base), parse_work_area(c.get("work_area")), dict(c.get("admin") or {}), dict(c.get("central") or {}), box)

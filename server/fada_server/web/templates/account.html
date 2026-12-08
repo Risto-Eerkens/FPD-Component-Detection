@@ -98,7 +98,7 @@
   </form>
 </section>
 {% if is_root %}<div id="sam" hx-get="/admin/part/samgpu" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
-{% if is_root %}<div id="basedata" hx-get="/admin/part/basedata" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
+{% if is_root and not must_change %}<div id="basedata" hx-get="/admin/part/basedata" hx-trigger="load" hx-swap="outerHTML"></div>{% endif %}
 </div>
 <script src="/admin/static/sam.js"></script>
 {% endblock %}

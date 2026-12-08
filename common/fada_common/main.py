@@ -29,7 +29,7 @@ from fada_common.schemas import DatasetAddOut, DetectResponse, DisplayCompleteIn
 from fada_common.trace import DECISIONS, REPORT_TYPES, TraceStore
 from fada_common.settings import load_settings
 from fada_common.core.ply import cloud_to_depth
-from fada_common.core.pose import object_pose, rasterize
+from fada_common.core.pose import box_on_plane, object_pose, rasterize
 from fada_common.core.camera import CameraError, make_camera, validate_frame
 from fada_common.core.hands import make_hands
 from fada_common.core.roi import WorkArea, inside_area, prepare_with_area
@@ -253,6 +253,8 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
                 if ox or oy:   # polygons back to pixels of the image that was sent, so depth and pose stay aligned
                     for o in res["objects"]:
                         o["polygon"] = [[x + ox, y + oy] for x, y in o["polygon"]]
+                        if "box" in o:
+                            o["box"] = [[x + ox, y + oy] for x, y in o["box"]]
                 if area_poly is not None:   # only objects inside the work area count; a hazard is never dropped (fail safe)
                     keep = [o for o in res["objects"] if o["class"] in settings.hazard_classes or inside_area(o["polygon"], area_poly)]
                     if len(keep) < len(res["objects"]):
@@ -277,6 +279,8 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
                 if depth_m is not None:
                     for o in res["objects"]:
                         o["pose"] = object_pose(rasterize(o["polygon"], img.height, img.width), depth_m, K[0], K[1], K[2], K[3], settings.pose)
+                        if "box" in o:
+                            o["box_m"] = box_on_plane(o["box"], o["pose"], K[0], K[1], K[2], K[3])
                     res["timing_ms"]["pose"] = round((time.perf_counter() - t1) * 1000, 1)
                 return res
         try:

@@ -52,6 +52,9 @@ def main():
     # a second root can revoke the first, but the last root stays
     assert post("/admin/users/create", name="rita", temp="temporary-pass-1", role="root").status_code == 200
     r2 = TestClient(c.app, follow_redirects=False); login(r2, "rita", "temporary-pass-1"); k2 = csrf(r2, "/admin/profile")
+    import re as _re
+    for u in _re.findall(r'hx-get="([^"]+)" hx-trigger="load', r2.get("/admin/profile").text):   # temporary root password: nothing the profile page loads by itself may send the browser to the sign-in page
+        assert "HX-Redirect" not in r2.get(u, headers={"hx-request": "true"}).headers, u
     assert r2.post("/admin/password", data={"csrf": k2, "current": "temporary-pass-1", "new": "ritas-own-password", "repeat": "ritas-own-password"}).status_code == 200
     k2 = csrf(r2); r = r2.post("/admin/users/act", data={"csrf": k2, "current": "ritas-own-password", "act": "revoke:ana", "confirm": "CONFIRM"}); assert r.status_code == 200 and admin.load_admins(f)["ana"]["disabled"]
     assert r2.post("/admin/users/act", data={"csrf": k2, "current": "ritas-own-password", "act": "revoke:rita", "confirm": "CONFIRM"}).status_code == 400   # yourself (and the last root)

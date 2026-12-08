@@ -42,3 +42,20 @@ def object_pose(mask, depth_m, fx, fy, cx, cy, cfg):
         quality = "unstable_axes"
     r = lambda a, k: np.round(a, k).tolist()
     return {"centroid_m": r(c, 4), "axes": r(R, 4), "size_m": r(size, 4), "valid_points": int(n), "quality": quality}
+
+
+def box_on_plane(box, pose, fx, fy, cx, cy):
+    """The 4 pixel corners of a box on the plane of the part (through its centroid, normal = its z axis), in metres in the camera
+    frame; None without a pose or when the plane is seen almost edge-on. Corners are taken from the plane and not from the depth
+    image because at a corner the camera often sees the table behind the part."""
+    if not pose.get("centroid_m") or not pose.get("axes"):
+        return None
+    c, n = np.array(pose["centroid_m"], float), np.array(pose["axes"][2], float)
+    out = []
+    for u, v in box:
+        ray = np.array([(u - cx) / fx, (v - cy) / fy, 1.0])
+        den = float(n @ ray) / float(np.linalg.norm(ray))
+        if abs(den) < 0.2:
+            return None
+        out.append([round(float(x), 4) for x in ray * (float(n @ c) / float(n @ ray))])
+    return out

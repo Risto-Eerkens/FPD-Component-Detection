@@ -94,6 +94,7 @@ admin:                    # login of the admin pages (central server only; creat
   # help_dir: help_docs  # folder (relative to this one) whose files the Help page lists; index.yaml there gives titles and descriptions
   log_retention_days: 30  # Admin log: events older than this are deleted by the server (0 = keep for ever). The log holds user names and IP addresses (personal data)
 hazard_classes: [backlight_strip, led_strip]   # lamps with mercury risk; must exist in classes.yaml (mapped by name, not by id)
+box_classes: [monitor_assembly, lcd_glass, front_bezel, rear_cover, light_guide_plate, optical_films]   # rectangular parts: the answer also carries a rotated bounding box (for the saw)
 paths:
   data_dir: data          # received batches and the SQLite database (relative to this file)
   stations: data/stations.yaml   # one token per station (only the SHA-256 hash is stored); make one on the admin site or with make_token.py

@@ -5,11 +5,21 @@ import collections
 import statistics
 import time
 
+import cv2
 import numpy as np
 from PIL import Image
 from ultralytics import YOLO
 
 HAZARD_MESSAGE = "Mercury lamp detected: follow safe-handling procedure"
+
+
+def rotated_box(poly):
+    """The smallest rotated rectangle around a mask polygon: 4 [x, y] corners, clockwise on screen, starting near the top left."""
+    pts = cv2.boxPoints(cv2.minAreaRect(np.asarray(poly, dtype=np.float32)))
+    c = pts.mean(0)
+    pts = pts[np.argsort(np.arctan2(pts[:, 1] - c[1], pts[:, 0] - c[0]))]   # image y points down, so a growing angle is clockwise on screen
+    pts = np.roll(pts, -int(np.argmin(pts.sum(1))), axis=0)
+    return [[int(round(float(x))), int(round(float(y)))] for x, y in pts]
 
 
 class ModelUnavailable(Exception):
@@ -219,6 +229,8 @@ class Detector:
                 continue
             objects.append({"id": len(objects) + 1, "class": name, "confidence": round(score, 3), "review": score < th.review_below,
                             "polygon": [[int(round(x)), int(round(y))] for x, y in poly]})
+            if name in self.cfg.box_classes:   # rectangular parts: also a box, for cutting with a saw
+                objects[-1]["box"] = rotated_box(poly)
         haz = sorted({o["class"] for o in objects if o["class"] in self.cfg.hazard_classes})
         n_haz = sum(o["class"] in self.cfg.hazard_classes for o in objects)
         return {"model": {"name": mc.name, "version": mc.version, "size": size},

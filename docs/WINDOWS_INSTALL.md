@@ -1,6 +1,6 @@
 # Windows
 
-Installation steps: see the main [README](../README.md#windows). `winget` needs `--source winget` on some PCs. If `import torch` fails with a DLL error, install the Visual C++ runtime: `winget install -e --id Microsoft.VCRedist.2015+.x64`.
+Installation steps: see the main [README](../README.md#install-on-windows). `winget` needs `--source winget` on some PCs. If `import torch` fails with a DLL error, install the Visual C++ runtime: `winget install -e --id Microsoft.VCRedist.2015+.x64`.
 
 ## Tested
 - 2026-11-17, Windows 11, Ryzen 5 5600H, CPU only: installation without administrator rights, 2D and 2D+depth detection through the API.

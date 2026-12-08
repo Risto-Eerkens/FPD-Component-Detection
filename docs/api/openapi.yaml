@@ -930,6 +930,41 @@ components:
             - 0.004
             valid_points: 8421
           review: false
+        - box:
+          - - 300
+            - 120
+          - - 700
+            - 123
+          - - 698
+            - 380
+          - - 298
+            - 377
+          box_m:
+          - - -0.186
+            - -0.133
+            - 0.55
+          - - 0.171
+            - -0.13
+            - 0.55
+          - - 0.169
+            - 0.1
+            - 0.55
+          - - -0.188
+            - 0.097
+            - 0.55
+          class: lcd_glass
+          confidence: 0.91
+          id: 2
+          polygon:
+          - - 300
+            - 120
+          - - 700
+            - 124
+          - - 696
+            - 380
+          - - 298
+            - 375
+          review: false
         request_id: a1b2c3d4e5f6
         station_id: posto-01
         timestamp: '2026-11-15T10:15:30Z'
@@ -962,6 +997,28 @@ components:
           type: array
           title: Polygon
           description: '[[x, y], ...] in pixels of the image sent'
+        box:
+          anyOf:
+          - items:
+              items:
+                type: integer
+              type: array
+            type: array
+          - type: 'null'
+          title: Box
+          description: 'rectangular parts only (box_classes in config.yaml): 4 [x, y] corners of the smallest rotated rectangle
+            around the mask, clockwise from near the top left, pixels of the image sent'
+        box_m:
+          anyOf:
+          - items:
+              items:
+                type: number
+              type: array
+            type: array
+          - type: 'null'
+          title: Box M
+          description: '3D mode only, for objects with a box: the 4 corners in metres on the plane of the part, camera frame,
+            same order; approximate'
         pose:
           anyOf:
           - $ref: '#/components/schemas/Pose'

@@ -40,6 +40,8 @@ class DetectedObject(BaseModel):
     confidence: float
     review: bool = Field(description="confidence below the review threshold (config.yaml)")
     polygon: list[list[int]] = Field(description="[[x, y], ...] in pixels of the image sent")
+    box: Optional[list[list[int]]] = Field(None, description="rectangular parts only (box_classes in config.yaml): 4 [x, y] corners of the smallest rotated rectangle around the mask, clockwise from near the top left, pixels of the image sent")
+    box_m: Optional[list[list[float]]] = Field(None, description="3D mode only, for objects with a box: the 4 corners in metres on the plane of the part, camera frame, same order; approximate")
     pose: Optional[Pose] = Field(None, description="3D mode only")
 
 
@@ -53,7 +55,10 @@ class DetectResponse(BaseModel):
         "objects": [{"id": 1, "class": "main_board", "confidence": 0.87, "review": False,
                      "polygon": [[412, 230], [480, 232], [478, 300], [410, 298]],
                      "pose": {"centroid_m": [0.021, -0.043, 0.512], "axes": [[0.99, 0.01, 0.0], [0.01, -0.99, 0.0], [0.0, 0.0, -1.0]],
-                              "size_m": [0.18, 0.11, 0.004], "valid_points": 8421, "quality": "ok"}}]}})
+                              "size_m": [0.18, 0.11, 0.004], "valid_points": 8421, "quality": "ok"}},
+                    {"id": 2, "class": "lcd_glass", "confidence": 0.91, "review": False,
+                     "polygon": [[300, 120], [700, 124], [696, 380], [298, 375]], "box": [[300, 120], [700, 123], [698, 380], [298, 377]],
+                     "box_m": [[-0.186, -0.133, 0.55], [0.171, -0.13, 0.55], [0.169, 0.1, 0.55], [-0.188, 0.097, 0.55]]}]}})
     request_id: str
     timestamp: str
     station_id: str

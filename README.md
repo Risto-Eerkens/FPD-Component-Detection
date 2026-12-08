@@ -29,32 +29,41 @@ run_tests.py runs every test
 
 ## Installation
 
-PyTorch is installed first, from the index that matches the machine.
+The **station** (where the operator works) and the **central server** (training and administration) are installed separately, usually on different machines. Follow only the part you need. In both, PyTorch is installed first, from the index that matches the machine.
 
-### Linux
+### Station (operator PC)
+
+#### Install on Linux
 ```bash
-# system packages: Fedora: sudo dnf install python3 python3-pip mesa-libGL      Ubuntu: sudo apt install python3 python3-venv libgl1
+# system packages
+#   Ubuntu:  sudo apt install git python3 python3-venv libgl1 libxcb-cursor0
+#   Fedora:  sudo dnf install git python3 python3-pip mesa-libGL xcb-util-cursor
+git clone https://github.com/Risto-Eerkens/FPD-Component-Detection.git
+cd FPD-Component-Detection
 python3 -m venv .venv && source .venv/bin/activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu        # station
-#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130  # server with an NVIDIA GPU, or station (optional: use an NVIDIA GPU on the client); GTX 16 series up to RTX 50, driver 580 or newer
-pip install -r client/requirements.txt      # on the server: pip install -r server/requirements.txt
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -r client/requirements.txt
+pip install "pywebview[qt]"          # the operator window (Qt); without it the window does not open
 ```
+Optional, to use an NVIDIA GPU on the station (GTX 16 series up to RTX 50, driver 580 or newer): install PyTorch from `https://download.pytorch.org/whl/cu130` instead of the `cpu` index.
 
-### Windows
+#### Install on Windows
 ```powershell
 winget install -e --id Python.Python.3.12 --source winget --scope user     # then open a NEW terminal
+git clone https://github.com/Risto-Eerkens/FPD-Component-Detection.git     # without git: download the ZIP from the repository page
+cd FPD-Component-Detection
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-#   optional, use an NVIDIA GPU on the client (GTX 16 series or newer): .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
 .\.venv\Scripts\python.exe -m pip install -r client/requirements.txt
 ```
+Optional, to use an NVIDIA GPU: use the `cu130` index instead of `cpu`.
+
 Install under your user folder: on Windows the files with password hashes, tokens and the TLS key are protected only by the permissions of the folder. What was tested on Windows is listed in [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).
 
-## Running
-
-**Station**
+#### Run the station
 ```bash
-python client/run_window.py --start-api
+source .venv/bin/activate                    # Linux
+python client/run_window.py --start-api      # Windows: .\.venv\Scripts\python.exe client/run_window.py --start-api
 ```
 The station starts without the screen-detection weights (only `hands.pt` is needed, for the privacy filter and automatic capture). Load the weights in one of two ways:
 - In the window: the red **Models** button (visible while a model is missing) opens a dialog where you choose the size (small or large) and load a `.pt` file in YOLO format. The file is checked before use (it must open as a YOLO model, have the station's class list and pass a test run) and is kept after a restart.
@@ -62,11 +71,42 @@ The station starts without the screen-detection weights (only `hands.pt` is need
 
 With only one model installed, the station uses it and shows a warning that the recommended model for this computer is missing.
 
-**Central server**
+### Central server
+
+An NVIDIA GPU is needed for training (see [Hardware & OS Requirements](#hardware--os-requirements)); the administration site also starts without one.
+
+#### Install on Ubuntu Server 24.04
+1. NVIDIA driver, version 580 or newer:
 ```bash
+sudo apt update
+sudo apt install ubuntu-drivers-common
+ubuntu-drivers list --gpgpu              # the available versions
+sudo apt install nvidia-driver-580       # or a newer one from the list
+sudo reboot
+nvidia-smi                               # must show the GPU
+```
+With Secure Boot enabled, follow the on-screen password and **Enroll MOK** steps at the reboot.
+
+2. The software:
+```bash
+sudo apt install git python3 python3-venv libgl1
+git clone https://github.com/Risto-Eerkens/FPD-Component-Detection.git
+cd FPD-Component-Detection
+python3 -m venv .venv && source .venv/bin/activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+pip install -r server/requirements.txt
+```
+On Windows, the same steps as for the station, with the `cu130` index and `server/requirements.txt`.
+
+**Windows limitations (server):** installing SAM in CVAT from the site works only on Linux; the program does not restrict the permissions of the files with password hashes, tokens and the TLS key, so install under your user folder (what was tested: [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md)).
+
+#### Run the server
+```bash
+source .venv/bin/activate
 python server/run_server.py --host 0.0.0.0
 ```
 At the first start the account `root` is created with a temporary password shown once in the terminal; it must be changed at the first sign-in. Another way: `python server/make_admin.py root --root`. The site is at `https://<server address>:8000/admin` (own certificate). Station tokens are created on the site or with `python server/make_token.py <station_id>`.
+
 
 ## Tests
 ```bash
