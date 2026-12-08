@@ -17,6 +17,22 @@ from test_admin import PW, login, make
 READY = {"up": False}
 
 
+def network_address():
+    """A new installation takes the network address instead of localhost and a restart of the server keeps it."""
+    d, keep = tempfile.mkdtemp(), (cvat_setup.lan_ip, cvat_setup.local_state)
+    cvat_setup.lan_ip, cvat_setup.local_state = lambda: "10.1.2.3", lambda c: "absent"
+    try:
+        cfg = {"url": "http://localhost:8080"}
+        s = cvat_setup.Setup(d, cfg); s.dir.mkdir(parents=True); s.use_network_address()
+        assert cfg["url"] == "http://10.1.2.3:8080" and cvat_setup.cvat_host(cfg) == "10.1.2.3"
+        again = {"url": "http://localhost:8080"}; cvat_setup.Setup(d, again); assert again == cfg
+        own = {"url": "http://cvat.lab:8080"}; cvat_setup.Setup(d, own); assert own["url"] == "http://cvat.lab:8080"   # a chosen address is never replaced
+        cvat_setup.local_state = lambda c: "present"; old = {"url": "http://localhost:8080"}
+        s = cvat_setup.Setup(tempfile.mkdtemp(), old); s.use_network_address(); assert old["url"] == "http://localhost:8080"   # an installed CVAT is not moved
+    finally:
+        cvat_setup.lan_ip, cvat_setup.local_state = keep
+
+
 class Fake(BaseHTTPRequestHandler):
     def do_GET(self):
         ok = READY["up"] and self.path == "/api/server/about"
@@ -39,6 +55,7 @@ def fake_bin(root, calls):
 
 
 def main():
+    network_address()
     root = Path(tempfile.mkdtemp()); calls = root / "calls.txt"
     srv = HTTPServer(("127.0.0.1", 0), Fake); threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{srv.server_address[1]}"

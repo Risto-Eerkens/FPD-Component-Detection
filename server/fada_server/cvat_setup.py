@@ -3,6 +3,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -42,6 +43,22 @@ def link_url(cfg):
 def cvat_host(cfg):
     """CVAT answers only to the host name it was started with (CVAT_HOST): the one in public_url, else the one in url."""
     return urllib.parse.urlparse(link_url(cfg)).hostname or "localhost"
+
+
+def lan_ip():
+    """The address of this PC on the local network, None without one (nothing is sent: UDP only picks the route)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))
+            ip = s.getsockname()[0]
+    except OSError:
+        return None
+    return None if ip.startswith("127.") else ip
+
+
+def _is_default(cfg):
+    """True while the address is the shipped 'localhost' one (a CVAT installed like that cannot be opened from another PC)."""
+    return not cfg.get("public_url") and urllib.parse.urlparse(api_url(cfg)).hostname == "localhost"
 
 
 def probe(cfg, timeout=3):
@@ -117,6 +134,16 @@ class Setup:
         self.dir, self.cfg = Path(data_dir) / "cvat_setup", cfg or {}
         self._i = Installer(data_dir, cfg)   # only for its status/alive logic
         self._i.dir = self.dir
+        saved = self.dir / "url"   # the network address a new installation was made with
+        if saved.is_file() and _is_default(self.cfg):
+            self.cfg["url"] = saved.read_text().strip()
+
+    def use_network_address(self):
+        """Before a NEW installation: the network address instead of localhost, remembered for the next starts."""
+        ip = lan_ip() if _is_default(self.cfg) and local_state(self.cfg) != "present" else None
+        if ip:
+            self.cfg["url"] = f"http://{ip}:{urllib.parse.urlparse(api_url(self.cfg)).port or 8080}"
+            (self.dir / "url").write_text(self.cfg["url"])
 
     def status(self):
         return self._i.status()
@@ -158,6 +185,7 @@ class Setup:
             raise InstallError("A CVAT start or installation is already running.")
         self.preflight()
         self.dir.mkdir(parents=True, exist_ok=True)
+        self.use_network_address()
         steps = steps_for(self.cfg)
         (self.dir / "job.json").write_text(json.dumps({"steps": steps}))
         (self.dir / "status.json").write_text(json.dumps({"state": "running", "step": 0, "steps": len(steps), "title": "", "started": time.time(), "logged": False}))

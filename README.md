@@ -145,7 +145,7 @@ sudo reboot
 docker compose version
 docker ps
 ```
-3. Start the server, open your profile on the site and press **Install CVAT** in the CVAT card (the first start downloads several GB). The site shows the CVAT account once: write it down.
+3. Start the server, open your profile on the site and press **Install CVAT** in the CVAT card (the first start downloads several GB). The site shows the CVAT account once: write it down. CVAT is installed on the network address of the server (`http://<server address>:8080`) and answers only to it, so give the server a fixed IP address; to use another name, set `CVAT_URL` in `.env` before installing.
 4. Optional, SAM for assisted annotation in CVAT (Linux only): after CVAT is installed, download `nuctl` once into its folder (the version must match the one CVAT uses):
 ```bash
 cd ~/cvat
