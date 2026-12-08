@@ -107,6 +107,45 @@ python server/run_server.py --host 0.0.0.0
 ```
 At the first start the account `root` is created with a temporary password shown once in the terminal; it must be changed at the first sign-in. Another way: `python server/make_admin.py root --root`. The site is at `https://<server address>:8000/admin` (own certificate). Station tokens are created on the site or with `python server/make_token.py <station_id>`.
 
+**Optional: start the server with the system (Linux).** Start it once by hand first (to see the temporary password), stop it with Ctrl+C, then run this **inside the repository folder** (the service takes its paths from the current folder):
+```bash
+cd ~/FPD-Component-Detection     # change if you cloned it elsewhere
+sudo tee /etc/systemd/system/fada.service <<EOF
+[Unit]
+Description=FADA central server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$USER
+WorkingDirectory=$PWD
+ExecStart=$PWD/.venv/bin/python -u server/run_server.py --host 0.0.0.0
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now fada
+```
+Check it with `systemctl status fada`, read its messages with `journalctl -u fada -f`, and turn it off with `sudo systemctl disable --now fada`.
+
+#### Optional: CVAT for the review of samples (needs Docker)
+Docker is installed by hand (it needs `sudo`); CVAT is then downloaded and started from the site. Keep at least 15 GB of disk free.
+
+1. Install Docker and the compose plugin (Ubuntu 24.04 packages):
+```bash
+sudo apt update
+sudo apt install docker.io docker-compose-v2
+sudo usermod -aG docker $USER     # this user then has rights equivalent to administrator
+sudo reboot
+```
+2. Check it, without `sudo`:
+```bash
+docker compose version
+docker ps
+```
+3. Start the server, open your profile on the site and press **Install CVAT** in the CVAT card (the first start downloads several GB). The site shows the CVAT account once: write it down.
 
 ## Tests
 ```bash

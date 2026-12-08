@@ -22,8 +22,8 @@ def cpu_info():
     try:
         import psutil
         cores = psutil.cpu_count(logical=False)
-        f = psutil.cpu_freq()
-        ghz = round(f.max / 1000, 2) if f and f.max else None
+        clocks = [f.max for f in psutil.cpu_freq(percpu=True) if f.max]   # switched-off cores report 0: leave them out of the average
+        ghz = round(sum(clocks) / len(clocks) / 1000, 2) if clocks else None
     except Exception:   # noqa: BLE001 - psutil missing or the clock cannot be read
         pass
     try:
