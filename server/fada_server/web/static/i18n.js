@@ -455,7 +455,7 @@
     ["{} photo(s) of this cross-validation are no longer on this server (first: {}).", "{} foto(s) desta validação cruzada já não estão neste servidor (primeira: {})."],
     ["It is still running or waiting.", "Ainda está a correr ou à espera."],
     ["Only a training that failed or was cancelled can be tried again.", "Só um treino que falhou ou foi cancelado pode ser tentado de novo."],
-    ["The starting weights yolo26{}-seg.pt are not in {}.", "Os pesos iniciais yolo26{}-seg.pt não estão em {}."],
+    ["The starting weights yolo26{}-seg.pt are not in {} and could not be downloaded.", "Os pesos iniciais yolo26{}-seg.pt não estão em {} e não foi possível descarregá-los."],
     ["This cross-validation is not waiting or running.", "Esta validação cruzada não está à espera nem a correr."],
     ["Could not start the training: {}", "Não foi possível iniciar o treino: {}"],
     ["This run is already approved.", "Esta execução já está aprovada."],

@@ -114,6 +114,8 @@ On Windows, the same steps as for the station, with the `cu130` index and `serve
 
 **Windows limitations (server):** installing SAM in CVAT from the site works only on Linux; the program does not restrict the permissions of the files with password hashes, tokens and the TLS key, so install under your user folder (what was tested: [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md)).
 
+The first training of each size downloads the public Ultralytics starting weights (`yolo26s-seg.pt`, `yolo26x-seg.pt`) into `training/`; a server without internet needs these files copied there.
+
 #### Run the server
 ```bash
 source .venv/bin/activate

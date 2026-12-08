@@ -257,6 +257,12 @@ class Trainer:
 
     def _weights(self, size):
         w = self.pipe / f"yolo26{size}-seg.pt"
+        if not w.exists():   # the public starting weights of Ultralytics: fetched once, the first time they are needed
+            try:
+                from ultralytics.utils.downloads import attempt_download_asset
+                attempt_download_asset(str(w))
+            except Exception:   # noqa: BLE001 - no internet: the training fails with the message below
+                pass
         return w if w.exists() else None
 
     def fold_files(self, form):
@@ -374,7 +380,7 @@ class Trainer:
             if not self.script.exists():
                 return fail(f"train.py not found at {self.script}.")
             if self._weights(job["size"]) is None:
-                return fail(f"The starting weights yolo26{job['size']}-seg.pt are not in {self.pipe}.")
+                return fail(f"The starting weights yolo26{job['size']}-seg.pt are not in {self.pipe} and could not be downloaded.")
             counts, err = self.build_fold(jid, job["form"])
             if err:
                 return fail(err)
