@@ -507,10 +507,8 @@ def main():
     _hw._run_probe = lambda: "oops"; _hw._G.update(t=0.0, v=None); assert _hw.measure_gflops() is None and _hw.gflops_now() is None   # a probe that fails: no number, the page uses cores x clock
     _hw._G.update(t=0.0, v=400.0); assert _hw.gflops_now() is None   # older than an hour: forgotten
     _hw._G.update(t=_t.time(), v=400.0)
-    assert "This CPU: about 400 GFLOPS" in c.get("/admin/part/samgpu").text and 'data-est="b:6.6,l:15.8,h:25.5"' in c.get("/admin/part/samgpu").text   # the page shows the measured value and the time of each model
-    _hw._G.update(t=0.0, v=None, busy=True); assert "is being measured" in c.get("/admin/part/samgpu").text; _hw._G.update(busy=False)   # no measurement yet
     assert _hw.sam_seconds_gpu(2.98, 4) == {"b": 0.8, "l": None, "h": None} and _hw.sam_seconds_gpu(None) is None and _hw.sam_seconds_gpu(29, 12)["h"] < 1
-    assert "Choose the model" in c.get("/admin/part/samgpu").text and "ViT-H" in c.get("/admin/part/samgpu").text
+    pg = c.get("/admin/part/samgpu").text; assert "ViT-H" in pg and "only works with this one" in pg and "<select" not in pg   # nothing to choose
     if os.name == "posix":   # SAM in CVAT is installed with nuctl (and the fake one is a bash script): not on Windows
         # a GPU reserved for SAM
         c.app.state.admin_fails.clear()   # the wrong passwords tried above must not lock the next checks
@@ -522,27 +520,16 @@ def main():
                 _t.sleep(0.1)
             return inst.status()["state"]
         setgpu(g1)
-        r = c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "b", "gpu": "GPU-fake0"}); assert "only GPU that can train" in r.text and tr.store.sam_gpu()[0] == ""
-        vega = {"id": "other-0", "kind": "other", "ok": False, "trains": [], "name": "AMD Radeon Vega Series", "gb": None, "tflops": None, "batch_max": {}, "reason": "x"}
-        setgpu(g1, vega)
-        ps = c.get("/admin/part/samgpu").text; assert 'data-nofit="l,h"' in ps and "AMD Radeon Vega Series - not supported" in ps and "the CVAT default" not in ps and "ViT-H (large)" in ps   # the 4 GB card: L and H blocked
-        assert "Unknown GPU" in c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "b", "gpu": "other-0"}).text and "probably does not fit" in c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "h", "gpu": "GPU-fake0"}).text and tr.store.sam_model()[0] == ""
-        setgpu(g1, {**g1, "id": "GPU-0a1b2c3d-1111-2222-3333-444455556666", "name": "NVIDIA GeForce RTX 4070", "kind": "nvidia"})
-        assert 'value="GPU-0a1b2c3d-1111-2222-3333-444455556666"' in c.get("/admin/part/samgpu").text and c.post("/admin/samgpu", data={"csrf": "bad", "gpu": "GPU-0a1b2c3d-1111-2222-3333-444455556666"}).status_code == 403
-        assert "Choose the SAM model" in c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "gpu": "GPU-0a1b2c3d-1111-2222-3333-444455556666"}).text and tr.store.sam_model()[0] == ""   # the model must be chosen the first time
-        r = c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "b", "gpu": "GPU-0a1b2c3d-1111-2222-3333-444455556666"}); assert "Installing SAM in CVAT" in r.text and 'hx-trigger="every 3s"' in r.text and tr.store.sam_gpu()[0] == "GPU-0a1b2c3d-1111-2222-3333-444455556666"   # saved: the installation starts
-        assert sam_wait() == "done" and "deploy" in fk["calls"].read_text() and "sam-vit-b" in (inst.dir / "function" / "function-gpu.yaml").read_text() and "NVIDIA_VISIBLE_DEVICES=GPU-0a1b2c3d-1111-2222-3333-444455556666" in (inst.dir / "function" / "function-gpu.yaml").read_text()
-        assert tr.can_start("GPU-0a1b2c3d-1111-2222-3333-444455556666") == "This GPU is reserved for SAM (CVAT)." and tr.can_start("GPU-fake0") == ""
-        r = c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "h", "gpu": ""}); assert "Only the developer can change" in r.text and tr.store.sam_gpu()[0] == "GPU-0a1b2c3d-1111-2222-3333-444455556666" and tr.store.sam_model()[0] == "b" and anon.get("/admin/part/samgpu").status_code == 401
-        assert c.get("/admin/part/samgpu").text == ""   # configured: the card is gone from Edit profile
-        tr.store.reset_sam(); tp._reserved["id"] = ""                      # the developer's reset
-        assert tr.store.sam_model()[0] == "" and tr.can_start("GPU-0a1b2c3d-1111-2222-3333-444455556666") == "" and "Unknown GPU" in c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "b", "gpu": "GPU-nope"}).text
+        assert c.post("/admin/samgpu", data={"csrf": "bad"}).status_code == 403 and anon.get("/admin/part/samgpu").status_code == 401
+        tr.store.set_sam_model("root", "l")   # a choice made with an older version: the card offers the installation again
+        assert "Install SAM" in c.get("/admin/part/samgpu").text
         fail_flag.write_text("x")                                           # the fake nuctl fails the deploy: the card stays, with the error and "Try again"
-        r = c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "h", "gpu": ""}); assert "Installing SAM in CVAT" in r.text and tr.store.sam_model()[0] == "h" and sam_wait() == "failed"
+        r = c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "b", "gpu": "GPU-fake0"}); assert "Installing SAM in CVAT" in r.text and tr.store.sam_model()[0] == "h" and tr.store.sam_gpu()[0] == "" and sam_wait() == "failed"   # what the browser sends is ignored: H on the CPU
         pf = c.get("/admin/part/samgpu").text; assert "Try again" in pf and "Step 2 failed" in pf and "boom: build failed" in pf and "sam-vit-h" in (inst.dir / "function" / "function.yaml").read_text()
-        assert "Only the developer can change" in c.post("/admin/samgpu", data={"csrf": csrf, "current": PW, "model": "b", "gpu": ""}).text and "Installing" not in c.post("/admin/saminstall", data={"csrf": csrf, "current": "wrong-password"}).text
+        assert "Installing" not in c.post("/admin/saminstall", data={"csrf": csrf, "current": "wrong-password"}).text
         c.app.state.admin_fails.clear(); fail_flag.unlink()
         assert "Installing SAM in CVAT" in c.post("/admin/saminstall", data={"csrf": csrf, "current": PW}).text and sam_wait() == "done" and c.get("/admin/part/samgpu").text == ""   # retry works; installed: the card is gone
+        assert "already configured" in c.post("/admin/samgpu", data={"csrf": csrf, "current": PW}).text and "deploy" in fk["calls"].read_text()
         assert "nothing to install" in c.post("/admin/saminstall", data={"csrf": csrf, "current": PW}).text and "SAM installed in CVAT" in c.get("/admin/log?range=24h").text and "SAM installation failed" in c.get("/admin/log?range=24h").text
         tr.store.reset_sam(); inst.dir.joinpath("status.json").unlink()
     setgpu(cg(3.6) | {"name": "NVIDIA GeForce GTX 1650", "tflops": 2.98})

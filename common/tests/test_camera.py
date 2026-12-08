@@ -53,7 +53,7 @@ def main():
     # operator's live view: one JPEG, no detection, nothing stored, does not advance the folder
     g = c.get("/v1/camera/frame", headers=H); assert g.status_code == 200 and g.headers["content-type"] == "image/jpeg" and Image.open(io.BytesIO(g.content)).size == (640, 480), g.text[:200]
     assert c.get("/v1/camera/frame").status_code == 401
-    # hand gate (D24): header says true / false / unknown per frame
+    # hand gate: header says true / false / unknown per frame
     class FakeHands:
         available, value = True, True
         def present(self, img, wa): return self.value

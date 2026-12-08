@@ -42,7 +42,7 @@ else:
     TRAINING = {"pipeline_dir": str(pipe), "dataset_dir": str(data), "final_test": "D5", "train_script": str(Path(__file__).resolve().parent / "fake_train.py")}
 HELP = d / "help_docs"; HELP.mkdir(parents=True, exist_ok=True)
 _here = Path(__file__).resolve().parent.parent
-for _src, _title, _desc in ((_here.parent / "API_design_decisions_A1.pdf", "API design decisions", "Why each decision of the API was taken."), (_here / "README_server.md", "Server README", "How to install and run the server."),
+for _src, _title, _desc in ((_here / "README_server.md", "Server README", "How to install and run the server."),
                             (_here / "CURL_EXAMPLES.md", "curl examples", "One request per route of the API."), (_here / "openapi.yaml", "OpenAPI description", "The API in the OpenAPI format."),
                             (_here / "windows" / "WINDOWS_INSTALL.md", "Install on Windows", "Steps to run the station software on Windows.")):
     if _src.exists():

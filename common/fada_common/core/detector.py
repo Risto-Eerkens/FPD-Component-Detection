@@ -195,7 +195,7 @@ class Detector:
                 "estimated_s_per_photo": self.est_s.get(s), "recent_s_per_photo": None if self.recent_s(s) is None else round(self.recent_s(s), 2), "reason": self.unavailable.get(s)} for s in ("s", "x")}}
 
     def detect(self, image, model="auto", conf=None):
-        """image: PIL RGB. Returns the D18 body without the request fields (request_id, timestamp, station_id, mode)"""
+        """image: PIL RGB. Returns the answer body without the request fields (request_id, timestamp, station_id, mode)"""
         th = self.cfg.thresholds
         conf = th.detect_conf_default if conf is None else float(conf)
         if not 0 < conf <= 1:

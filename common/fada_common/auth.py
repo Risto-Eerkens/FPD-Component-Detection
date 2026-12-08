@@ -1,4 +1,4 @@
-"""Token per station (D25). Only the SHA-256 hash of each token is stored, in data/stations.yaml. Header: Authorization: Bearer <token>."""
+"""Token per station. Only the SHA-256 hash of each token is stored, in data/stations.yaml. Header: Authorization: Bearer <token>."""
 import hashlib
 import hmac
 import secrets

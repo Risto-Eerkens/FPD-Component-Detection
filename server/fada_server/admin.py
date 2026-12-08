@@ -1,4 +1,4 @@
-"""Admin login (D11): ONE admin level, separate from the station tokens (D25). Not a certified security product"""
+"""Admin login: ONE admin level, separate from the station tokens. Not a certified security product"""
 import base64
 import hashlib
 import hmac
@@ -262,13 +262,13 @@ def sketch():
 <main><p class=note><b>Here the admin panel will appear.</b> This page is only a <b>sketch</b>: the tables show EXAMPLE rows, the buttons do nothing and no real data is read.</p>
 <section id=samples><h2>Samples to review <span class=tag>pending</span></h2><p class=src>Source: dataset_log/metadata.csv (status pending), added with "Add to dataset". The engineer sees the photo with its labels and approves or rejects it; approved samples go to CVAT.</p>
 {tbl(["Photo", "Display", "Station", "Model", "Hazard decision", "Hands check", "Labels", ""], [["20261120_101502_posto-01_a1b2c3.jpg", "D6", "posto-01", "s v3-D1w", "confirmed", "no_hands", "7", "<button class=x disabled>Open</button>" + ap], ["20261120_101730_posto-01_d4e5f6.jpg", "D6", "posto-01", "x v3-D4v3", "(none)", "not_checked", "0", "<button class=x disabled>Open</button>" + ap]])}</section>
-<section id=reports><h2>Hazard decisions and reports <span class=tag>D20, D22</span></h2><p class=src>Source: trace.db (hazard_decisions, reports) and review/. "lamp_not_detected" asks for an immediate look.</p>
+<section id=reports><h2>Hazard decisions and reports</h2><p class=src>Source: trace.db (hazard_decisions, reports) and review/. "lamp_not_detected" asks for an immediate look.</p>
 {tbl(["Time", "Station", "Request", "Type / decision", "Note", "Status", ""], [["2026-11-20 10:21", "posto-01", "cafec196292f", "lamp_not_detected", "lamp under the plastic", "<span class=bad>open</span>", "<button class=x disabled>Open</button><button class=x disabled>Close</button>"], ["2026-11-20 10:40", "posto-02", "9b1e22c07a41", "confirmed_not_accessible", "", "<span class=ok>recorded</span>", "<button class=x disabled>Open</button>"]])}</section>
-<section id=stations><h2>Stations <span class=tag>D25</span></h2><p class=src>Source: stations.yaml (token hashes) and trace.db. Today this is done with make_token.py.</p>
+<section id=stations><h2>Stations</h2><p class=src>Source: stations.yaml (token hashes) and trace.db. Today this is done with make_token.py.</p>
 {tbl(["Station", "Last request", "Model version", "Requests (7 days)", "Status", ""], [["posto-01", "2026-11-20 10:40", "s v3-D1w / x v3-D4v3", "212", "<span class=ok>active</span>", "<button class=x disabled>New token</button><button class=x disabled>Revoke</button>"], ["posto-02", "2026-11-19 16:02", "s v3-D1w", "35", "<span class=ok>active</span>", "<button class=x disabled>New token</button><button class=x disabled>Revoke</button>"]])}</section>
-<section id=training><h2>Weekly training <span class=tag>D10, D12</span></h2><p class=src>Only validated data. A new model reaches the stations only if it passes the gates AND the engineer approves.</p>
+<section id=training><h2>Weekly training</h2><p class=src>Only validated data. A new model reaches the stations only if it passes the gates AND the engineer approves.</p>
 {tbl(["Run", "Data (approved samples)", "mask mAP50", "Lamp recall", "Gates", ""], [["2026-W48", "+143 photos", "0.66 (fixed validation set)", "0.41", "<span class=bad>lamp recall not higher</span>", "<button class=x disabled>Details</button>"], ["2026-W49", "+210 photos", "0.68", "0.55", "<span class=ok>passed</span>", "<button class=x disabled>Approve model</button>"]])}</section>
-<section id=models><h2>Models and versions <span class=tag>D12</span></h2><p class=src>Versions with checksum, activation when the station is idle, rollback.</p>
+<section id=models><h2>Models and versions</h2><p class=src>Versions with checksum, activation when the station is idle, rollback.</p>
 {tbl(["Model", "Version", "Checksum", "Active on", ""], [["yolo26s-seg", "v3-D1w", "3fa9…c1", "posto-01, posto-02", "<button class=x disabled>Rollback</button>"], ["yolo26x-seg", "v3-D4v3", "81bd…07", "posto-01", "<button class=x disabled>Rollback</button>"]])}</section>
 <section id=log><h2>Admin log</h2><p class=src>Source: admin.db (append-only): every login, failure and logout.</p>
 {tbl(["Time", "User", "IP", "Event"], [["2026-11-20 09:58", "admin", "192.168.1.20", "login_ok_2fa"], ["2026-11-20 09:57", "admin", "192.168.1.20", "login_failed:code"]])}</section></main>"""

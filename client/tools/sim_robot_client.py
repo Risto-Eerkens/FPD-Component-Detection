@@ -1,4 +1,4 @@
-"""Simulated robot client (D14): behaves like a robot controller that asks the API and applies the safety rules, but only PRINTS what it would do"""
+"""Simulated robot client: behaves like a robot controller that asks the API and applies the safety rules, but only PRINTS what it would do"""
 import argparse
 import sys
 from pathlib import Path

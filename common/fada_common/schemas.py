@@ -1,4 +1,4 @@
-"""Response models, written from D18 (also the source of the OpenAPI file)."""
+"""Response models, also the source of the OpenAPI file."""
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field

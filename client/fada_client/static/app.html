@@ -881,7 +881,7 @@ async function onFrame(hands, still) {
 async function capture(fromAuto) { await runDetect(true); }
 
 let sampleSent = false, finishing = false;   // one photo is sent once; no second click while it is being sent
-function updateResultButtons() {   // D26: Next and End FPD wait for the operator's answer to a lamp alert
+function updateResultButtons() {   // Next and End FPD wait for the operator's answer to a lamp alert
   const pending = !!(last && last.hazard && last.hazard.present && !lastDecision);
   $("btnNext").disabled = $("btnEnd").disabled = finishing || pending;
   $("btnBack").disabled = finishing;

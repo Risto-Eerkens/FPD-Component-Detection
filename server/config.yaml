@@ -1,19 +1,19 @@
 # Server (central) configuration. Secrets and addresses go in .env, never here.
 thresholds:
-  detect_conf_default: 0.5  # default `conf` of POST /v1/detect (API_design_decisions_A1, D8); decided 2026-11-14
+  detect_conf_default: 0.5  # default `conf` of POST /v1/detect
   slider_default: 0.25    # default of the operator-UI slider (prototype value); only a UI default, not the API default
   review_below: 0.6       # a detection with confidence below this is flagged for review (decided 2026-11-14, starting value)
-  hazard_conf: 0.10       # fixed confidence for the hazard classes (lamps); the client cannot raise it (safety rule, D8). Kept at 0.10 on 2026-11-14 (PDF D6/D8 said ~0.25)
+  hazard_conf: 0.10       # fixed confidence for the hazard classes (lamps); the client cannot raise it (safety rule)
 limits:
-  request_timeout_s: 10   # synchronous detection; above this the answer is TIMEOUT = not safe (D16)
-  speed_max_seconds: 5.5  # large model is refused if its estimated time (measured x safety) is above this (D8)
+  request_timeout_s: 10   # synchronous detection; above this the answer is TIMEOUT = not safe
+  speed_max_seconds: 5.5  # large model is refused if its estimated time (measured x safety) is above this
   speed_safety: 1.25
   auto_max_seconds: 3.0   # model auto uses x while its estimated time (measured x speed_safety) is at most this, else s; time only
   speed_window: 5         # recent REAL inference times kept per model; with 2 or more the speed check uses their median instead of the start-up measurement (CPU slowed down, hot, busy)
   retime_s: 300           # a model blocked at start-up as too slow is timed again this often (in the background, only when idle) and enabled if it now fits the limit
   retime_idle_s: 30       # ... and only when no request came for this long (the timing holds the inference lock for a few seconds)
   speed_window_s: 300     # only times younger than this count; after that the model gets a new chance (a downgraded x is retried)
-  retention_days: 14      # raw request images in the trace store (D21). TENTATIVE: the plan is to keep everything and delete only review images marked 'with hands' (not built yet)
+  retention_days: 14      # raw request images in the trace store. TENTATIVE: the plan is to keep everything and delete only review images marked 'with hands' (not built yet)
 device: auto             # auto = GPU if CUDA is available, else CPU; or cpu / 0
 models:                   # your trained weights (not distributed)
   s: {name: yolo26s-seg, version: v5-D4v5, weights: models/yolo26s-seg.pt}
@@ -47,7 +47,7 @@ camera:                   # source=camera of POST /v1/detect (D3, D5); see core/
   oak_d: {width: 640, height: 480, fps: 15}   # used when the OAK-D is the camera found
   auto_order: [realsense, oak_d]
   # sdk_path: /path/to/librealsense/build/Release   # pyrealsense2 built from source (the L515 is only supported up to librealsense 2.54.2, which has no pip wheel for new Pythons)
-hands:                    # hand gate (D24): privacy layer, NOT a certified safety function; own nano detector, trained on bare and gloved hands (nano_gloves, hands_mixed.yaml; live test with gloves not done yet)
+hands:                    # hand gate: privacy layer, NOT a certified safety function; own nano detector, trained on bare and gloved hands (nano_gloves, hands_mixed.yaml; live test with gloves not done yet)
   enabled: true
   weights: models/hands.pt   # missing file = no hand gate (automatic capture off)
   conf: 0.25
@@ -57,7 +57,7 @@ auto_capture:             # timings of the automatic capture; the CLIENT counts 
   no_hands_s: 1.0         # no hands for this long (and the image still) -> take the photo
   warn_hands_s: 4.0       # hands in the work area for this long while waiting for a capture -> "take your hands away"
   still_diff: 4.0         # the image counts as still when the mean grey difference between two live frames is below this (0 to 255)
-work_area:                # part of the image where the work happens; everything outside is greyed out before detection (D13, D15)
+work_area:                # part of the image where the work happens; everything outside is greyed out before detection
   mode: none              # none = whole image | roi = fixed rectangle (fixed camera) | markers = 4 ArUco markers at the corners (sheet: markers/make_markers.py)
   roi: null               # mode roi: [left, top, right, bottom] as fractions of the image, e.g. [0.30, 0, 0.92, 0.92]
   marker_ids: [0, 1, 2, 3]   # mode markers: all four must be seen; the area is the quadrilateral between their inner corners

@@ -192,6 +192,8 @@
     ["Choose a", "Escolha um"], ["Choose the SAM model.", "Escolha o modelo SAM."], ["Save and install", "Guardar e instalar"],
     ["Saving installs SAM in CVAT. The hardware and the model cannot be changed afterwards: only the developer can change them.", "Guardar instala o SAM no CVAT. O hardware e o modelo não podem ser mudados depois: só o programador os pode mudar."],
     ["SAM is installed in CVAT. Only the developer can change the hardware and the model.", "O SAM está instalado no CVAT. Só o programador pode mudar o hardware e o modelo."],
+    ["SAM runs on the CPU with the ViT-H model: the SAM tool of CVAT only works with this one.", "O SAM corre no CPU com o modelo ViT-H: a ferramenta SAM do CVAT só funciona com este."],
+    ["SAM is installed in CVAT.", "O SAM está instalado no CVAT."], ["SAM is already configured.", "O SAM já está configurado."],
     ["SAM is not installed yet.", "O SAM ainda não está instalado."], ["Installing SAM in CVAT: step", "A instalar o SAM no CVAT: passo"], ["Installing SAM in CVAT...", "A instalar o SAM no CVAT..."],
     ["Saved. Installing SAM in CVAT...", "Guardado. A instalar o SAM no CVAT..."], ["Working: step", "A trabalhar: passo"], ["The last attempt failed:", "A última tentativa falhou:"],
     ["CVAT is not installed.", "O CVAT não está instalado."], ["CVAT is installed but not running.", "O CVAT está instalado mas não está a correr."], ["CVAT is ready.", "O CVAT está pronto."],

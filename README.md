@@ -12,6 +12,8 @@ Software that detects the components of flat-panel displays (FPDs) in camera ima
 | `server/` | central server (NVIDIA GPU for training) | administration site: stations and tokens, sample review (export to CVAT), training, model distribution |
 | `common/` | both | detection, 3D pose, cameras, API, class list |
 
+For the rectangular parts (`box_classes` in `config.yaml`: monitor assembly, LCD glass, front bezel, rear cover, light guide plate, optical films) the detection also returns a rotated bounding box, for tools that cut straight lines such as a saw; with depth, its corners are also given in metres in the camera frame. The other parts are described by their outline only.
+
 The software **never commands a robot**: it reports what it sees, where, and how confident it is. Any error or missing hazard information must be treated as not safe.
 
 ## Repository structure
@@ -32,6 +34,18 @@ run_tests.py runs every test
 The **station** (where the operator works) and the **central server** (training and administration) are installed separately, usually on different machines. Follow only the part you need. In both, PyTorch is installed first, from the index that matches the machine.
 
 ### Station (operator PC)
+
+The station can be installed from a ready-made package (below) or from the source code (Linux and Windows sections).
+
+#### Install from the packages (no Python needed)
+Download from the [Releases page](https://github.com/Risto-Eerkens/FPD-Component-Detection/releases):
+
+| System | CPU only | NVIDIA GPU (driver 580 or newer) |
+|---|---|---|
+| Windows | `FADA-Station-Setup.exe` | `FADA-Station-GPU-Setup.exe` |
+| Linux x86-64 | `FADA-Station-x86_64.AppImage` | `FADA-Station-GPU-NVIDIA-x86_64.AppImage` |
+
+On Linux make the file executable and run it (`chmod +x FADA-Station-*.AppImage`); without FUSE add `--appimage-extract-and-run`. The packages contain no screen-detection weights: load them as described in [Run the station](#run-the-station). The central server is installed from the source code only.
 
 #### Install on Linux
 ```bash
@@ -136,13 +150,14 @@ Docker is installed by hand (it needs `sudo`); CVAT is then downloaded and start
 1. Install Docker and the compose plugin (Ubuntu 24.04 packages):
 ```bash
 sudo apt update
-sudo apt install docker.io docker-compose-v2
+sudo apt install docker.io docker-compose-v2 docker-buildx     # buildx is needed to build SAM
 sudo usermod -aG docker $USER     # this user then has rights equivalent to administrator
 sudo reboot
 ```
 2. Check it, without `sudo`:
 ```bash
 docker compose version
+docker buildx version
 docker ps
 ```
 3. Start the server, open your profile on the site and press **Install CVAT** in the CVAT card (the first start downloads several GB). The site shows the CVAT account once: write it down. CVAT is installed on the network address of the server (`http://<server address>:8080`) and answers only to it, so give the server a fixed IP address; to use another name, set `CVAT_URL` in `.env` before installing.
@@ -153,7 +168,7 @@ V=$(grep -oP 'nuclio/dashboard:\K[0-9]+\.[0-9]+\.[0-9]+' components/serverless/d
 curl -L -o nuctl-$V-linux-amd64 https://github.com/nuclio/nuclio/releases/download/$V/nuctl-$V-linux-amd64
 chmod +x nuctl-$V-linux-amd64
 ```
-Then choose the hardware and model in the SAM card of the site (they cannot be changed afterwards). To run SAM on the GPU, Docker also needs the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html); on the CPU it does not.
+Then press **Install SAM** in the SAM card of the site. SAM runs on the CPU with the ViT-H model (the only one the SAM tool of CVAT works with), so the first click on a photo takes tens of seconds.
 
 ## Tests
 ```bash
@@ -252,6 +267,8 @@ Fluorescent lamps found at confidence 0.10: 4 of 6 on D7 for both models; 11 (s)
 
 </details>
 
+**Optional on the server:** sample review with CVAT also needs Docker (Engine, compose plugin and buildx) and at least 15 GB of free disk space; see [CVAT for the review of samples](#optional-cvat-for-the-review-of-samples-needs-docker).
+
 ## Privacy and data retention
 
 - The hand detector blocks "add to dataset" when a hand is visible and delays the automatic capture. It is a **privacy layer, not a certified safety function**.
@@ -262,8 +279,8 @@ GNU Affero General Public License v3.0 (AGPL-3.0), see [LICENSE](LICENSE) and [N
 
 ## Project documents
 
-| Section | Document |
+| Topic | Document |
 |---|---|
-| B1: architecture diagram | [System architecture](docs/diagram/System_Architecture.md) |
-| B2: component descriptions | [Architecture components](docs/report/B2_Component_Descriptions.md) |
-| B5: API specification | [OpenAPI YAML](docs/api/openapi.yaml) and [API documentation](docs/api/README.md) |
+| Architecture diagram | [System architecture](docs/diagram/System_Architecture.md) |
+| Component descriptions | [Architecture components](docs/report/Component_Descriptions.md) |
+| API specification | [OpenAPI YAML](docs/api/openapi.yaml) and [API documentation](docs/api/README.md) |

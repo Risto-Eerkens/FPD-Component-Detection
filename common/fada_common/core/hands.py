@@ -1,4 +1,4 @@
-"""Hand gate (D24): is a hand (bare or gloved) in the work area of the camera image? A PRIVACY layer, NOT a certified safety function"""
+"""Hand gate: is a hand (bare or gloved) in the work area of the camera image? A PRIVACY layer, NOT a certified safety function"""
 from pathlib import Path
 
 from fada_common.core.roi import prepare_for_model

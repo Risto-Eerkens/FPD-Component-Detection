@@ -1,4 +1,4 @@
-"""Fixed error codes (API_design_decisions_A1, D17). Every error body is {"error": NAME, "message": text}; any error means NOT SAFE for the client."""
+"""Fixed error codes. Every error body is {"error": NAME, "message": text}; any error means NOT SAFE for the client."""
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -6,7 +6,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 CODES = {  # name -> HTTP status
     "INVALID_INPUT": 400, "UNAUTHORIZED": 401, "MODEL_UNAVAILABLE": 409, "LIMITS_NOT_DETECTED": 422,
-    "CAMERA_UNAVAILABLE": 503, "TIMEOUT": 504, "INTERNAL_ERROR": 500,   # INTERNAL_ERROR is new (not in D17 yet)
+    "CAMERA_UNAVAILABLE": 503, "TIMEOUT": 504, "INTERNAL_ERROR": 500,
 }
 
 

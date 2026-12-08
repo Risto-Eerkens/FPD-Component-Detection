@@ -424,7 +424,7 @@ def parse_train_log(text, classes):
 
 
 def gates(store, run):
-    """Gates of D10 against the latest APPROVED run of the same size on the SAME validation set"""
+    """Gates against the latest APPROVED run of the same size on the SAME validation set"""
     m = run["metrics"]
     ref = next((r for r in store.runs() if r["version"] and r["size"] == run["size"] and r["id"] != run["id"] and (r["val_set"] or "") == (run["val_set"] or "")), None)
     other = next((r for r in store.runs() if r["version"] and r["size"] == run["size"] and r["id"] != run["id"]), None)
@@ -1175,30 +1175,16 @@ def install_training_pages(app, settings, session_of, ppage, penv, CSP, checked_
     app.state.sam_installer = installer   # the tests wait for it
 
     def sam_view(s, msg="", err=""):
-        gid, gname = store.sam_gpu()
-        model, when = store.sam_model()
+        model = store.sam_model()[0]
+        model = model if model == "h" else ""   # CVAT's SAM tool only works with ViT-H: an older choice of B or L counts as not installed
         inst = installer.status() if model else {"state": "none"}
         if model and inst["state"] in ("done", "failed") and not inst.get("logged"):   # the end of an installation is written once in the admin log
             log.add("system", "-", "sam_install_done" if inst["state"] == "done" else "sam_install_failed")
             installer.mark_logged()
         if model and inst["state"] == "done" and not msg and not err:
             return Response("")   # configured and installed: the card is gone from Edit profile
-        gpus = [g for g in _gpu_all() if g["kind"] == "nvidia" and str(g["id"]).startswith("GPU-")]
-        for x in gpus:
-            x["nofit"] = hw_estimate.sam_nofit(x.get("tflops"), x.get("gb")) if x.get("gb") else ""   # the models that do not fit in this GPU: blocked in the list
-        others = [x for x in _gpu_all() if x["kind"] != "nvidia"]   # for example the integrated Radeon Vega: shown, but SAM cannot use it
-        cpu = hw_estimate.cpu_info()
-        g = next((x for x in gpus if x["id"] == gid), None)
-        gfl = hw_estimate.gflops_now()
-        if gfl is None and not trainer.running():
-            hw_estimate.measure_async()   # not while a training runs: it would steal CPU from it and read low
-        cpu_est = hw_estimate.sam_seconds_cpu(cpu["cores"], cpu["ghz"], gfl) or {}
-        for x in gpus:
-            x["est"] = ",".join(f"{m}:{v}" for m, v in (hw_estimate.sam_seconds_gpu(x.get("tflops"), x.get("gb")) or {}).items() if v is not None)
-        est = (hw_estimate.sam_seconds_gpu(g.get("tflops"), g.get("gb")) if g else cpu_est if gid == "" else None) or {}
-        return HTMLResponse(penv.get_template("_samgpu.html").render(csrf=s["csrf"], gpus=gpus, others=others, gflops=gfl, cpu_estr=",".join(f"{m}:{v}" for m, v in cpu_est.items()), current=gid, current_name=gname, msg=msg, err=err, cpu=cpu, sam_names=hw_estimate.SAM_NAMES,
-                                                                      model=model, model_when=when, seconds=est.get(model) if model else None, inst=inst, tail=installer.log_tail() if model else []),
-                            headers={"Content-Security-Policy": CSP})
+        return HTMLResponse(penv.get_template("_samgpu.html").render(csrf=s["csrf"], msg=msg, err=err, cpu=hw_estimate.cpu_info(), model=model, inst=inst,
+                                                                      tail=installer.log_tail() if model else []), headers={"Content-Security-Policy": CSP})
 
     def start_install(s, request, model, gpu):
         """Starts the installation; returns an error text or ''."""
@@ -1303,36 +1289,22 @@ def install_training_pages(app, settings, session_of, ppage, penv, CSP, checked_
         err = password_ok(request, s, f, "sam_gpu")
         if err:
             return sam_view(s, err=err)
-        if store.sam_model()[0]:   # chosen once: after that only the developer can change the hardware or the model
-            return sam_view(s, err="SAM is already configured. Only the developer can change the hardware or the model.")
-        want = f.get("gpu", "")
-        g = next((x for x in _gpu_all() if x["id"] == want and x["kind"] == "nvidia"), None) if want else None
-        if want and g is None:
-            return sam_view(s, err="Unknown GPU.")
-        model = f.get("model", "")
-        if model not in hw_estimate.SAM_NAMES:
-            return sam_view(s, err="Choose the SAM model.")
-        if g and hw_estimate.sam_seconds_gpu(g.get("tflops"), g.get("gb")) and hw_estimate.sam_seconds_gpu(g.get("tflops"), g.get("gb"))[model] is None:
-            return sam_view(s, err=f"{hw_estimate.SAM_NAMES[model]} probably does not fit in the memory of {g['name']}.")
-        if want:
-            busy = next((j for j in jobs.jobs(training_jobs.LOOK_BACK) if j["status"] == "running" and (j["run"].get("gpu_id") or None) == want), None)
-            if busy:
-                return sam_view(s, err=f"Training {busy['id']} is running on this GPU: wait until it ends.")
-            others = [x for x in _gpu_all() if x["kind"] == "nvidia" and x["ok"] and x["id"] != want]
-            if not others and any(x["ok"] for x in _gpu_all()):
-                return sam_view(s, err="This is the only GPU that can train: reserving it would leave the server with no GPU for training.")
+        if store.sam_model()[0] == "h":
+            return sam_view(s, err="SAM is already configured.")
         try:   # the one-time choice is only recorded when the installation can really start
             installer.preflight()
         except sam_install.InstallError as e:
             return sam_view(s, err=str(e))
         if trainer.running():
             return sam_view(s, err="A training is running: install SAM when it ends (the installation would slow the training down).")
-        store.set_sam_model(s["user"], model)
-        log.add(s["user"], ip_of(request), "sam_model_set:" + model)
-        store.set_sam_gpu(s["user"], want, g["name"] if g else "")
-        _reserved["id"] = want
-        log.add(s["user"], ip_of(request), "sam_gpu_set:" + (g["name"] if g else "cpu"))
-        bad = start_install(s, request, model, want)
+        if store.sam_model()[0]:
+            store.reset_sam()   # B or L, chosen with an older version: they never worked in CVAT
+        store.set_sam_model(s["user"], "h")
+        log.add(s["user"], ip_of(request), "sam_model_set:h")
+        store.set_sam_gpu(s["user"], "", "")   # on the CPU: no GPU is reserved, training keeps all of them
+        _reserved["id"] = ""
+        log.add(s["user"], ip_of(request), "sam_gpu_set:cpu")
+        bad = start_install(s, request, "h", "")
         if bad:
             return sam_view(s, err="Saved, but the installation did not start: " + bad)
         return sam_view(s, msg="Saved. Installing SAM in CVAT...")
@@ -1349,7 +1321,7 @@ def install_training_pages(app, settings, session_of, ppage, penv, CSP, checked_
         if err:
             return sam_view(s, err=err)
         model, _w = store.sam_model()
-        if not model or installer.status()["state"] in ("running", "done"):
+        if model != "h" or installer.status()["state"] in ("running", "done"):
             return sam_view(s, err="There is nothing to install.")
         bad = start_install(s, request, model, store.sam_gpu()[0])
         return sam_view(s, err=bad) if bad else sam_view(s, msg="Installing SAM in CVAT...")

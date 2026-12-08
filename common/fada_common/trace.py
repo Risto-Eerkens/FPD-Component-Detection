@@ -1,4 +1,4 @@
-"""Trace store (API_design_decisions_A1, D19, D21, D22, D26): one SQLite file plus the input images, kept apart from the training data"""
+"""Trace store: one SQLite file plus the input images, kept apart from the training data"""
 import json
 import shutil
 import sqlite3
@@ -110,7 +110,7 @@ class TraceStore:
             return cur.lastrowid
 
     def record_report(self, rid, station_id, rtype, note=None):
-        """D22: the image and the response go to the review queue; 'lamp_not_detected' also asks for an immediate notification of the engineer."""
+        """The image and the response go to the review queue; 'lamp_not_detected' also asks for an immediate notification of the engineer."""
         notify = int(rtype == "lamp_not_detected")
         with self.lock, self._conn() as c:
             row = c.execute("SELECT * FROM requests WHERE request_id = ?", (rid,)).fetchone()
@@ -126,7 +126,7 @@ class TraceStore:
             return cur.lastrowid, ts
 
     def purge_expired(self, now=None):
-        """Delete the raw images of requests older than the retention period (D21). Rows are kept; retained requests keep their copy in review/."""
+        """Delete the raw images of requests older than the retention period. Rows are kept; retained requests keep their copy in review/."""
         now = now or datetime.now(timezone.utc)
         limit = (now - self.retention).strftime("%Y-%m-%dT%H:%M:%SZ")
         n = 0

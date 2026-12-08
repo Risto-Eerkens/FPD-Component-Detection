@@ -1,4 +1,4 @@
-"""FastAPI app. Run: python server/run.py   (docs page: http://127.0.0.1:8000/docs). Decisions: API_design_decisions_A1 (D3, D8, D16, D17, D18, D25)."""
+"""FastAPI app. Run: python server/run.py   (docs page: http://127.0.0.1:8000/docs)."""
 import asyncio
 import contextlib
 import io
@@ -63,7 +63,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
 
     @contextlib.asynccontextmanager
     async def lifespan(_):
-        async def purge_loop():   # D21: raw images older than the retention period are deleted
+        async def purge_loop():   # raw images older than the retention period are deleted
             while True:
                 await run_in_threadpool(trace.purge_expired)
                 await asyncio.sleep(6 * 3600)
@@ -159,16 +159,16 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
     hands_last = {"at": float("-inf"), "value": None}
 
     @app.get("/v1/camera/frame", response_class=Response, responses={200: {"description": "one JPEG of the live view", "content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}},
-                                   "headers": {"X-Hands-Present": {"description": "true / false: a hand is / is not in the work area; unknown: no hand detector (D24, privacy layer, not a safety function)", "schema": {"type": "string", "enum": ["true", "false", "unknown"]}}}}, **errs("camera_frame", 401, 503, 500)}, tags=["camera"], openapi_extra=code_samples("camera_frame"))
+                                   "headers": {"X-Hands-Present": {"description": "true / false: a hand is / is not in the work area; unknown: no hand detector (privacy layer, not a safety function)", "schema": {"type": "string", "enum": ["true", "false", "unknown"]}}}}, **errs("camera_frame", 401, 503, 500)}, tags=["camera"], openapi_extra=code_samples("camera_frame"))
     async def camera_frame(station_id: str = Depends(station), hands_every_s: float = Query(None, ge=0, le=5, alias="hands_every_s", description="optional: run the hand detector at most every this many seconds for this request (0 = every frame); default hands.live_interval_s of config.yaml")):
         """One frame of the camera for the operator's live view (colour only, no detection, nothing is stored). The client asks again and again (a few times
-        per second). The header X-Hands-Present (true, false or unknown) says whether a hand is in the work area (D24, privacy layer, not a safety function); the client counts the time. The photo that is analysed is taken by POST /v1/detect with source=camera."""
+        per second). The header X-Hands-Present (true, false or unknown) says whether a hand is in the work area (privacy layer, not a safety function); the client counts the time. The photo that is analysed is taken by POST /v1/detect with source=camera."""
         try:
             img = await run_in_threadpool(camera.preview)
         except CameraError as e:
             raise errors.ApiError("CAMERA_UNAVAILABLE", str(e))
         buf = io.BytesIO(); img.convert("RGB").save(buf, "JPEG", quality=75)
-        now = time.monotonic()   # D24: hands in the work area? (None = no hand detector)
+        now = time.monotonic()   # hands in the work area? (None = no hand detector)
         if now - hands_last["at"] >= (hands_every if hands_every_s is None else hands_every_s):
             hands_last["value"] = await run_in_threadpool(hands.present, img, settings.work_area)
             hands_last["at"] = time.monotonic()
@@ -245,9 +245,9 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
             nonlocal depth_m, K
             with lock:
                 masked, (ox, oy), area, area_poly = prepare_with_area(img, settings.work_area)   # crop to the work area, white outside it (as in V3 training)
-                if area == "not_found" and live:   # D15: the live camera needs the table markers
+                if area == "not_found" and live:   # the live camera needs the table markers
                     raise errors.ApiError("LIMITS_NOT_DETECTED", "the four table markers were not all found in the camera image")
-                if area == "not_found":   # upload modes work without the markers (D15)
+                if area == "not_found":   # upload modes work without the markers
                     extra_warnings.append("work_area_not_found")
                 res = detector.detect(masked, model, conf)
                 if ox or oy:   # polygons back to pixels of the image that was sent, so depth and pose stay aligned
@@ -311,7 +311,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
 
     @app.post("/v1/hazard/confirm", response_model=HazardConfirmOut, responses=errs("hazard_confirm", 400, 401, 403, 500), tags=["hazard"], openapi_extra=code_samples("hazard_confirm"))
     async def hazard_confirm(body: HazardConfirmIn, station_id: str = Depends(station)):
-        """Records the operator's answer to a hazard alert (D26). The API holds no state: the client or the robot controller decides what to do."""
+        """Records the operator's answer to a hazard alert. The API holds no state: the client or the robot controller decides what to do."""
         if body.decision not in DECISIONS:
             raise errors.ApiError("INVALID_INPUT", f"decision must be one of {', '.join(DECISIONS)}")
         _own_request(body.request_id, station_id)
@@ -319,7 +319,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
 
     @app.post("/v1/report", response_model=ReportOut, responses=errs("report", 400, 401, 403, 500), tags=["hazard"], openapi_extra=code_samples("report"))
     async def report(body: ReportIn, station_id: str = Depends(station)):
-        """'Report a problem' (D22): the image and the response go to the review queue, outside the short retention period."""
+        """'Report a problem': the image and the response go to the review queue, outside the short retention period."""
         if body.type not in REPORT_TYPES:
             raise errors.ApiError("INVALID_INPUT", f"type must be one of {', '.join(REPORT_TYPES)}")
         _own_request(body.request_id, station_id)
@@ -330,7 +330,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
     async def display_complete(body: DisplayCompleteIn = None, station_id: str = Depends(station)):
         """The operator finished disassembling ONE display. Stored as a station event (time + station, display label) for the productivity chart of the admin dashboard.
         The photos saved with /v1/dataset/add since the last call become one group: only then are they sent, and the central server gives the group its display number.
-        No image and no operator identity (D11: station level indicators, no ranking of workers)."""
+        No image and no operator identity (station level indicators, no ranking of workers)."""
         group = await run_in_threadpool(dataset.close_group, station_id)
         eid, ts = await run_in_threadpool(trace.record_display, station_id, (body.display_id if body else None) or group)
         return {"recorded": True, "event_id": eid, "timestamp": ts}
@@ -341,7 +341,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
                           request_id: str = Form(None, description="REQUIRED: the /v1/detect request this sample comes from (must be this station's); model, version and hazard decision are taken from it"),
                           depth: UploadFile = File(None, description="optional 16-bit PNG in mm, same size as the photo (no PLY)"),
                           station_id: str = Depends(station), cred: HTTPAuthorizationCredentials = Depends(bearer)):
-        """'Add to dataset' (D9): saves photo + YOLO labels + a metadata.csv row as PENDING for the engineer's review. It does not train anything.
+        """'Add to dataset': saves photo + YOLO labels + a metadata.csv row as PENDING for the engineer's review. It does not train anything.
         The photo has no display number yet: POST /v1/display/complete closes the display, then the central server gives it one."""
         if image is None:
             raise errors.ApiError("INVALID_INPUT", "image is required")
@@ -351,7 +351,7 @@ def create_app(settings=None, detector=None, timeout_s=None, camera=None, hands=
         if not request_id:
             raise errors.ApiError("INVALID_INPUT", "request_id is required: the /v1/detect request this sample comes from")
         row = _own_request(request_id, station_id)
-        hands_check = "not_checked"   # privacy filter (D23): a photo with a hand never enters the dataset
+        hands_check = "not_checked"   # privacy filter: a photo with a hand never enters the dataset
         try:
             whole = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
         except (UnidentifiedImageError, OSError, ValueError):

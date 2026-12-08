@@ -78,7 +78,7 @@ class Settings:
     hands: dict = None                 # `hands` section of config.yaml (hand gate, core/hands.py)
     auto_capture: dict = None          # timings of the operator's automatic capture (read by the client)
     camera: dict = None                # `camera` section of config.yaml, see core/camera.py
-    work_area: WorkArea = WorkArea()   # none | roi | markers (D13, D15), see core/roi.py
+    work_area: WorkArea = WorkArea()   # none | roi | markers, see core/roi.py
     admin: dict = None                 # `admin` section: login of the central server's admin pages (app/admin.py)
     central: dict = None               # `central` section
     box_classes: tuple = ()            # rectangular parts that also get a rotated bounding box

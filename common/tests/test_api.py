@@ -42,14 +42,14 @@ def main():
     assert codes("/v1/hazard/confirm", "post") == {"400", "401", "403", "500"} and "403" in codes("/v1/dataset/add", "post")
     assert codes("/v1/detect", "post") == {"400", "401", "409", "422", "503", "504", "500"}
 
-    # auth: no token / wrong token -> 401 UNAUTHORIZED (D17, D25)
+    # auth: no token / wrong token -> 401 UNAUTHORIZED
     for hdr in ({}, {"Authorization": "Bearer wrong"}):
         r = c.get("/v1/health", headers=hdr)
         assert r.status_code == 401 and r.json()["error"] == "UNAUTHORIZED", r.text
     # health
     r = c.get("/v1/health", headers=H); j = r.json()
     assert r.status_code == 200 and j["status"] == "ok" and j["modes"] == ["upload_2d", "upload_3d"] and j["models"]["s"]["available"], r.text
-    # detect: structure of D18
+    # detect: structure of the answer
     r = c.post("/v1/detect", headers=H, files={"image": ("a.jpg", jpg, "image/jpeg")}, data={"model": "s", "conf": "0.25"})
     j = r.json(); assert r.status_code == 200, r.text
     assert list(j)[:9] == ["request_id", "timestamp", "station_id", "mode", "model", "timing_ms", "hazard", "warnings", "objects"], list(j)
@@ -59,7 +59,7 @@ def main():
     # default conf is 0.5: fewer or equal objects than at 0.25 (non-hazard)
     r2 = c.post("/v1/detect", headers=H, files={"image": ("a.jpg", jpg, "image/jpeg")}, data={"model": "s"})
     assert r2.status_code == 200 and len(r2.json()["objects"]) <= len(j["objects"])
-    # errors: D17 codes
+    # error codes
     def err(resp, status, name):
         assert resp.status_code == status and resp.json()["error"] == name and resp.json()["message"], (resp.status_code, resp.text)
     err(c.post("/v1/detect", headers=H, files={"image": ("a.jpg", b"not an image", "image/jpeg")}), 400, "INVALID_INPUT")
@@ -113,7 +113,7 @@ def main():
     err(c.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("d.png", p60, "image/png")}, data=K), 400, "INVALID_INPUT")                       # depth is not 16-bit
     small = io.BytesIO(); Image.new("I;16", (320, 240)).save(small, "PNG")
     err(c.post("/v1/detect", headers=H, files={"image": ("60.png", p60, "image/png"), "depth": ("d.png", small.getvalue(), "image/png")}, data=K), 400, "INVALID_INPUT")        # size differs
-    # trace, hazard decision and report (D19, D22, D26)
+    # trace, hazard decision and report
     from fada_common.trace import TraceStore
     ts = TraceStore(s.data_dir, 14); row = ts.get_request(j3["request_id"])
     assert row is not None and row["station_id"] == "posto-test" and (s.data_dir / row["image_path"]).exists()   # every answer was recorded with its image
@@ -132,7 +132,7 @@ def main():
     assert c.post("/v1/report", headers=H, json={"request_id": rq, "type": "wrong_class"}).json()["engineer_notified"] is False
     err(c.post("/v1/report", headers=H, json={"request_id": rq, "type": "nothing"}), 400, "INVALID_INPUT")
     assert (s.data_dir / "review" / rq / "response.json").exists()   # kept for the engineer, outside the retention period
-    # D19: if the trace cannot be written there is no answer (the arm must not act)
+    # if the trace cannot be written there is no answer (the arm must not act)
     import shutil
     imgdir = s.data_dir / "trace" / "images"; shutil.rmtree(imgdir); imgdir.write_text("blocked")
     err(c.post("/v1/detect", headers=H, files={"image": ("a.jpg", jpg, "image/jpeg")}, data={"model": "s"}), 500, "INTERNAL_ERROR")
@@ -141,11 +141,11 @@ def main():
     c_roi = TestClient(create_app(replace(s, work_area=WorkArea('roi', (0.0, 0.0, 0.02, 0.02))), det))
     r_roi = c_roi.post("/v1/detect", headers=H, files={"image": ("a.jpg", jpg, "image/jpeg")}, data={"model": "s", "conf": "0.25"})
     assert r_roi.status_code == 200 and len(r_roi.json()["objects"]) < len(j["objects"]) and not r_roi.json()["hazard"]["present"], r_roi.text
-    # markers mode on a photo without markers: upload modes still work (D15), with the warning
+    # markers mode on a photo without markers: upload modes still work, with the warning
     c_mk = TestClient(create_app(replace(s, work_area=WorkArea("markers")), det))
     r_mk = c_mk.post("/v1/detect", headers=H, files={"image": ("a.jpg", jpg, "image/jpeg")}, data={"model": "s", "conf": "0.25"})
     assert r_mk.status_code == 200 and "work_area_not_found" in r_mk.json()["warnings"] and len(r_mk.json()["objects"]) == len(j["objects"]), r_mk.text
-    # POST /v1/dataset/add (D9): original photo + YOLO labels + metadata.csv row, pending review
+    # POST /v1/dataset/add: original photo + YOLO labels + metadata.csv row, pending review
     lab = '[{"class": "main_board", "polygon": [[10, 10], [200, 10], [200, 150], [10, 150]]}]'
     RQ = j["request_id"]
     ds = s.data_dir / "dataset_log"
@@ -168,11 +168,11 @@ def main():
     err(c.post("/v1/dataset/add", headers=H, files=jj, data={"request_id": RQ, "labels": "not json"}), 400, "INVALID_INPUT")
     err(c.post("/v1/dataset/add", headers=H, files={"image": ("a.jpg", b"junk", "image/jpeg")}, data={"request_id": RQ}), 400, "INVALID_INPUT")
     err(c.post("/v1/dataset/add", headers=H, files=jj, data={"request_id": "unknown"}), 400, "INVALID_INPUT")
-    err(c.post("/v1/dataset/add", headers=H, files=jj, data={}), 400, "INVALID_INPUT")   # request_id is required (D9)
+    err(c.post("/v1/dataset/add", headers=H, files=jj, data={}), 400, "INVALID_INPUT")   # request_id is required
     err(c.post("/v1/dataset/add", headers=H, files={**jj, "depth": ("d.png", b"junk", "image/png")}, data={"request_id": RQ}), 400, "INVALID_INPUT")
     err(c.post("/v1/dataset/add", headers={"Authorization": "Bearer wrong"}, files=jj, data={"request_id": RQ}), 401, "UNAUTHORIZED")
     assert len((ds / "metadata.csv").read_text().splitlines()) == 3   # the refused requests wrote nothing
-    # privacy filter (D23): a photo with a hand is NOT saved
+    # privacy filter: a photo with a hand is NOT saved
     class FakeHands:
         available = True
         def __init__(self, v): self.v = v

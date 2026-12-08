@@ -1,4 +1,4 @@
-# B2. System Architecture – Component Descriptions
+# System Architecture – Component Descriptions
 
 This section describes the inputs, processing technology and outputs of each system component. The descriptions follow the architecture diagram and provide reusable text for the technical report and repository documentation.
 

@@ -1,4 +1,4 @@
-"""Work area (D13, D15)"""
+"""Work area"""
 from dataclasses import dataclass
 
 import cv2

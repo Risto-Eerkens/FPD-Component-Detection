@@ -100,7 +100,7 @@ def main():
 
     c, A, B, data, s = build()
     con = sqlite3.connect(data / "trace.db"); con.execute("DROP TABLE requests"); con.commit(); con.close()
-    case("500  trace record cannot be written (D19: no record, no answer)", 500, "INTERNAL_ERROR", c.post("/v1/detect", headers=A, files=img))
+    case("500  trace record cannot be written (no record, no answer)", 500, "INTERNAL_ERROR", c.post("/v1/detect", headers=A, files=img))
 
     print(f"{'':2}{'what we do':62}{'expected':32}{'got'}")
     for ok, what, st, name, got_st, got_name, msg in rows:

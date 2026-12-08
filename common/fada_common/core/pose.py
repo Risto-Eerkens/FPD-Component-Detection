@@ -1,4 +1,4 @@
-"""Pose of a detected object from its mask and an aligned depth map (API_design_decisions_A1, D2)"""
+"""Pose of a detected object from its mask and an aligned depth map"""
 import cv2
 import numpy as np
 

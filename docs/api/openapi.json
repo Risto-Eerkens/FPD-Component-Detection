@@ -356,7 +356,7 @@
      "camera"
     ],
     "summary": "Camera Frame",
-    "description": "One frame of the camera for the operator's live view (colour only, no detection, nothing is stored). The client asks again and again (a few times\nper second). The header X-Hands-Present (true, false or unknown) says whether a hand is in the work area (D24, privacy layer, not a safety function); the client counts the time. The photo that is analysed is taken by POST /v1/detect with source=camera.",
+    "description": "One frame of the camera for the operator's live view (colour only, no detection, nothing is stored). The client asks again and again (a few times\nper second). The header X-Hands-Present (true, false or unknown) says whether a hand is in the work area (privacy layer, not a safety function); the client counts the time. The photo that is analysed is taken by POST /v1/detect with source=camera.",
     "operationId": "camera_frame_v1_camera_frame_get",
     "security": [
      {
@@ -391,7 +391,7 @@
       },
       "headers": {
        "X-Hands-Present": {
-        "description": "true / false: a hand is / is not in the work area; unknown: no hand detector (D24, privacy layer, not a safety function)",
+        "description": "true / false: a hand is / is not in the work area; unknown: no hand detector (privacy layer, not a safety function)",
         "schema": {
          "type": "string",
          "enum": [
@@ -611,7 +611,7 @@
      "hazard"
     ],
     "summary": "Hazard Confirm",
-    "description": "Records the operator's answer to a hazard alert (D26). The API holds no state: the client or the robot controller decides what to do.",
+    "description": "Records the operator's answer to a hazard alert. The API holds no state: the client or the robot controller decides what to do.",
     "operationId": "hazard_confirm_v1_hazard_confirm_post",
     "requestBody": {
      "content": {
@@ -711,7 +711,7 @@
      "hazard"
     ],
     "summary": "Report",
-    "description": "'Report a problem' (D22): the image and the response go to the review queue, outside the short retention period.",
+    "description": "'Report a problem': the image and the response go to the review queue, outside the short retention period.",
     "operationId": "report_v1_report_post",
     "requestBody": {
      "content": {
@@ -811,7 +811,7 @@
      "display"
     ],
     "summary": "Display Complete",
-    "description": "The operator finished disassembling ONE display. Stored as a station event (time + station, display label) for the productivity chart of the admin dashboard.\nThe photos saved with /v1/dataset/add since the last call become one group: only then are they sent, and the central server gives the group its display number.\nNo image and no operator identity (D11: station level indicators, no ranking of workers).",
+    "description": "The operator finished disassembling ONE display. Stored as a station event (time + station, display label) for the productivity chart of the admin dashboard.\nThe photos saved with /v1/dataset/add since the last call become one group: only then are they sent, and the central server gives the group its display number.\nNo image and no operator identity (station level indicators, no ranking of workers).",
     "operationId": "display_complete_v1_display_complete_post",
     "requestBody": {
      "content": {
@@ -896,7 +896,7 @@
      "dataset"
     ],
     "summary": "Dataset Add",
-    "description": "'Add to dataset' (D9): saves photo + YOLO labels + a metadata.csv row as PENDING for the engineer's review. It does not train anything.\nThe photo has no display number yet: POST /v1/display/complete closes the display, then the central server gives it one.",
+    "description": "'Add to dataset': saves photo + YOLO labels + a metadata.csv row as PENDING for the engineer's review. It does not train anything.\nThe photo has no display number yet: POST /v1/display/complete closes the display, then the central server gives it one.",
     "operationId": "dataset_add_v1_dataset_add_post",
     "requestBody": {
      "content": {

@@ -1,4 +1,4 @@
-"""Model distribution (D12): the central server hands a model version to a station, the station fetches it and switches when it says it is ready"""
+"""Model distribution: the central server hands a model version to a station, the station fetches it and switches when it says it is ready"""
 import hashlib
 import hmac
 import json
