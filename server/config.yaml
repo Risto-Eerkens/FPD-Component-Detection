@@ -39,11 +39,11 @@ camera:                   # source=camera of POST /v1/detect (D3, D5); see core/
   device: /dev/video0     # type webcam (colour only, 2D): a name part (looked up in /sys/class/video4linux, the numbers change between boots), or /dev/video0
   # folder: data/test_camera   # type folder: images served in turn (and optional <name>_depth.png, 16-bit mm); never D3
   intrinsics: [615.6, 615.6, 320.0, 265.0]   # needed with depth maps (our 640x480 captures, estimated)
-  width: 640              # type realsense: colour stream size and fps (L515 on USB 2: colour 640x360, depth 320x240; with USB 3 try 1280x720 + depth 640x480)
-  height: 360
-  depth_width: 320        # size of the depth stream when it differs from the colour (the aligned depth has the colour size)
-  depth_height: 240
-  fps: 30
+  width: auto             # type realsense: auto = the best mode the camera offers on this USB link (colour up to 1280x720 + depth, 15 fps; on USB 2 up to 640x480).
+  height: auto            #   Numbers (colour size, depth size, fps) are tried first; if the camera cannot do them, auto takes over.
+  depth_width: auto       #   size of the depth stream (the aligned depth has the colour size)
+  depth_height: auto
+  fps: auto
   oak_d: {width: 640, height: 480, fps: 15}   # used when the OAK-D is the camera found
   auto_order: [realsense, oak_d]
   # sdk_path: /path/to/librealsense/build/Release   # pyrealsense2 built from source (the L515 is only supported up to librealsense 2.54.2, which has no pip wheel for new Pythons)

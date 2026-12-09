@@ -1,4 +1,5 @@
 """Camera sources for POST /v1/detect with source=camera (D3, D5)"""
+import logging
 import sys
 import threading
 import time
@@ -9,6 +10,28 @@ import numpy as np
 from PIL import Image, ImageOps
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png"}
+log = logging.getLogger("fada.camera")
+
+# RealSense: the stream modes tried when the config says `auto` (best first). USB 2 cannot carry the large ones.
+RS_COLOR_SIZES = [(1280, 720), (848, 480), (640, 480), (640, 360), (424, 240)]
+RS_COLOR_SIZES_USB2 = [(640, 480), (640, 360), (424, 240)]
+RS_DEPTH_SIZES = [(848, 480), (640, 480), (1280, 720), (640, 360), (480, 270), (424, 240), (320, 240)]
+RS_FPS = [15, 30, 10, 6, 5]   # 15 is enough for the live view and light on a weak PC
+RS_MAX_TRIES = 12
+
+
+def pick_profiles(color, depth, usb2=False):
+    """The stream modes of a RealSense worth trying, best first: [(colour w, colour h, depth w, depth h, fps)].
+    color, depth: the (w, h, fps) modes the camera offers. Colour and depth must have the same fps; depth is aligned to the colour."""
+    sizes = RS_COLOR_SIZES_USB2 if usb2 else RS_COLOR_SIZES
+    rank = lambda size, pref: (pref.index(size), 0) if size in pref else (len(pref), -size[0] * size[1])   # listed sizes first, then the others by area
+    fps_rank = lambda f: (RS_FPS.index(f), 0) if f in RS_FPS else (len(RS_FPS), f)
+    out = []
+    for cw, ch, cf in set(map(tuple, color)):
+        if usb2 and (cw, ch) not in sizes:
+            continue
+        out += [(cw, ch, dw, dh, cf) for dw, dh, df in set(map(tuple, depth)) if df == cf]
+    return sorted(out, key=lambda c: (rank(c[:2], sizes), fps_rank(c[4]), rank(c[2:4], RS_DEPTH_SIZES)))
 
 
 class CameraError(Exception):
@@ -177,10 +200,12 @@ class WebcamCamera(CameraSource):
 class RealSenseCamera(CameraSource):
     name = "realsense"
 
-    def __init__(self, width=1280, height=720, fps=15, timeout_ms=3000, depth_width=None, depth_height=None, sdk_path=None):
-        """depth_width/depth_height: size of the DEPTH stream when it differs from the colour"""
-        self.size, self.fps, self.timeout_ms = (width, height), fps, timeout_ms
-        self.depth_size = (depth_width or width, depth_height or height)
+    def __init__(self, width=None, height=None, fps=None, timeout_ms=3000, depth_width=None, depth_height=None, sdk_path=None):
+        """width/height/fps/depth_*: None = chosen from what the camera offers (auto). With a size given, that mode is tried first;
+        if the camera cannot do it, the automatic choice is used (the config of another camera model may still be installed)."""
+        self.wanted = (width, height, depth_width or width, depth_height or height, fps or 15) if width and height else None
+        self.timeout_ms = timeout_ms
+        self.mode_text = ""   # the mode in use, e.g. "colour 1280x720, depth 848x480, 15 fps"
         self.sdk_path = sdk_path
         self.pipe = self.align = None
         self.lock = threading.Lock()   # the preview and a capture must not read the pipeline at the same time
@@ -202,23 +227,66 @@ class RealSenseCamera(CameraSource):
             return False, str(e)
         except Exception as e:
             return False, f"{type(e).__name__}: {e}"
-        return (True, "RealSense found") if n else (False, "no RealSense connected")
+        return (True, "RealSense found" + (f" ({self.mode_text})" if self.mode_text else "")) if n else (False, "no RealSense connected")
+
+    def _offered(self, rs):
+        """(colour modes, depth modes, on USB 2) of the first RealSense"""
+        devs = rs.context().query_devices()
+        if not len(devs):
+            raise CameraError("no RealSense connected")
+        color, depth = [], []
+        for s in devs[0].query_sensors():
+            for p in s.get_stream_profiles():
+                if not p.is_video_stream_profile():
+                    continue
+                v = p.as_video_stream_profile()
+                if p.stream_type() == rs.stream.color and p.format() == rs.format.rgb8:
+                    color.append((v.width(), v.height(), p.fps()))
+                elif p.stream_type() == rs.stream.depth and p.format() == rs.format.z16:
+                    depth.append((v.width(), v.height(), p.fps()))
+        try:
+            usb2 = devs[0].get_info(rs.camera_info.usb_type_descriptor).startswith("2")
+        except Exception:
+            usb2 = False   # not reported: assume USB 3
+        return color, depth, usb2
 
     def _start(self):
         rs = self._rs()
         if self.pipe is not None:
             return rs
-        cfg = rs.config()
-        cfg.enable_stream(rs.stream.color, self.size[0], self.size[1], rs.format.rgb8, self.fps)
-        cfg.enable_stream(rs.stream.depth, self.depth_size[0], self.depth_size[1], rs.format.z16, self.fps)
-        pipe = rs.pipeline()
         try:
-            self.profile = pipe.start(cfg)
+            color, depth, usb2 = self._offered(rs)
+        except CameraError:
+            raise
         except Exception as e:
-            raise CameraError(f"could not start the RealSense: {e}")
-        self.pipe, self.align = pipe, rs.align(rs.stream.color)
-        self.depth_scale_mm = self.profile.get_device().first_depth_sensor().get_depth_scale() * 1000.0   # depth units -> mm
-        return rs
+            raise CameraError(f"could not read the RealSense modes: {e}")
+        candidates = list(dict.fromkeys(([self.wanted] if self.wanted else []) + pick_profiles(color, depth, usb2)))[:RS_MAX_TRIES]
+        if not candidates:
+            raise CameraError("the RealSense offers no colour + depth mode with the same frame rate" + (" (USB 2 link: try a USB 3 port and cable)" if usb2 else ""))
+        last = None
+        for i, (cw, ch, dw, dh, fps) in enumerate(candidates):
+            cfg = rs.config()
+            cfg.enable_stream(rs.stream.color, cw, ch, rs.format.rgb8, fps)
+            cfg.enable_stream(rs.stream.depth, dw, dh, rs.format.z16, fps)
+            pipe = rs.pipeline()
+            try:
+                profile = pipe.start(cfg)
+                pipe.wait_for_frames(max(self.timeout_ms, 5000))   # a mode counts only if a frame arrives (USB 2 limits show up here)
+            except Exception as e:
+                last = e
+                try:
+                    pipe.stop()
+                except Exception:
+                    pass
+                if self.wanted and i == 0:
+                    log.warning("RealSense: the configured mode %sx%s + depth %sx%s at %s fps does not work (%s); choosing automatically", cw, ch, dw, dh, fps, e)
+                continue
+            self.pipe, self.align, self.profile = pipe, rs.align(rs.stream.color), profile
+            self.depth_scale_mm = profile.get_device().first_depth_sensor().get_depth_scale() * 1000.0   # depth units -> mm
+            self.mode_text = f"colour {cw}x{ch}, depth {dw}x{dh}, {fps} fps" + (", USB 2 link" if usb2 else "")
+            log.info("RealSense mode: %s", self.mode_text)
+            return rs
+        raise CameraError(f"could not start the RealSense: {last}" + (" (USB 2 link: try a USB 3 port and cable)" if usb2 else ""))
 
     def capture(self):
         with self.lock:
@@ -354,17 +422,16 @@ def make_camera(cfg):
     """cfg: the `camera` section of config.yaml (or None). A relative `folder` is resolved by load_settings. Default type: realsense."""
     cfg = cfg or {}
     kind = str(cfg.get("type", "realsense"))
+    num = lambda k: None if cfg.get(k) in (None, "", "auto") else int(cfg[k])   # auto or missing = the camera's own choice
     if kind == "none":
         return CameraSource()
     if kind == "folder":
         return FolderCamera(cfg["folder"], cfg.get("intrinsics"))
     if kind == "webcam":
         dev = cfg.get("device", "/dev/video0")
-        return WebcamCamera(dev, cfg.get("width"), cfg.get("height"), idle_s=cfg.get("idle_s", 10))
+        return WebcamCamera(dev, num("width"), num("height"), idle_s=cfg.get("idle_s", 10))
     if kind == "realsense":
-        dw, dh = cfg.get("depth_width"), cfg.get("depth_height")
-        return RealSenseCamera(int(cfg.get("width", 1280)), int(cfg.get("height", 720)), int(cfg.get("fps", 15)),
-                               depth_width=int(dw) if dw else None, depth_height=int(dh) if dh else None, sdk_path=cfg.get("sdk_path"))
+        return RealSenseCamera(num("width"), num("height"), num("fps"), depth_width=num("depth_width"), depth_height=num("depth_height"), sdk_path=cfg.get("sdk_path"))
     if kind == "auto":   # the cameras in `auto_order`
         made = []
         for n in cfg.get("auto_order") or ["realsense", "oak_d"]:
@@ -374,7 +441,7 @@ def make_camera(cfg):
             made.append((n, make_camera(sub)))
         return AutoCamera(made)
     if kind == "oak_d":   # Luxonis OAK-D / OAK-D Pro
-        return load_custom({"module": "oak_d", "class": "OakDCamera", "options": {k: cfg[k] for k in ("width", "height", "fps") if k in cfg}})
+        return load_custom({"module": "oak_d", "class": "OakDCamera", "options": {k: cfg[k] for k in ("width", "height", "fps") if k in cfg and cfg[k] != "auto"}})
     if kind == "custom":
         return load_custom(cfg)
     raise ValueError(f"camera.type must be none, folder, webcam, realsense, oak_d, auto or custom, got {kind!r}")

@@ -31,18 +31,18 @@ Unplug and plug the camera. Check: `~/rs_old/librealsense/build/Release/rs-enume
 
 **USB speed.** Check with `lsusb -t`: `480M` is USB 2 (a USB 2.0 cable or port), `5000M` or `10000M` is USB 3. On USB 2 the L515 gives colour up to 640x480 and depth only 320x240, and the image quality is clearly lower. Use a USB 3 cable and a USB 3 port when you can.
 
-**Camera settings** in `client/config.yaml`, section `camera:` (the values for USB 2):
+**Camera settings** in `client/config.yaml`, section `camera:`. By default the resolution is chosen **automatically** from what the camera offers on its USB link (colour up to 1280x720 and depth at 15 frames per second on USB 3, up to 640x480 on USB 2); the mode in use is shown in the camera status. To force one, give numbers; if the camera cannot do them, the automatic choice is used:
 ```yaml
 camera:
   type: realsense
-  width: 640
-  height: 360
-  depth_width: 320
-  depth_height: 240
-  fps: 30
-  sdk_path: /home/<user>/rs_old/librealsense/build/Release    # this build is used instead of the pip package
+  width: auto            # or a colour size, e.g. 640 and height 480
+  height: auto
+  depth_width: auto      # size of the depth stream
+  depth_height: auto
+  fps: auto
+  sdk_path: /home/<user>/rs_old/librealsense/build/Release    # only for the L515: this build is used instead of the pip package
 ```
-With a USB 3.0 connection try colour 1280x720 and depth 640x480 **[not tested]**. Do not update the camera firmware from the viewer: version 1.5.8.1 is the one this SDK recommends.
+Tested on a D455f (USB 2 and USB 3); the automatic choice on an L515 is **[not tested]**. Do not update the camera firmware from the viewer: version 1.5.8.1 is the one this SDK recommends.
 
 ### Other RealSense cameras (D4xx) and other depth cameras
 - A D4xx camera normally works with `pip install pyrealsense2` and no `sdk_path` **[not tested]**.
@@ -51,6 +51,6 @@ With a USB 3.0 connection try colour 1280x720 and depth 640x480 **[not tested]**
 
 ### Check the camera
 ```bash
-python common/tools/check_camera.py --type realsense --options '{"width":640,"height":360,"depth_width":320,"depth_height":240,"fps":30,"sdk_path":"/path/to/build/Release"}'
+python common/tools/check_camera.py --type realsense --options '{"sdk_path":"/path/to/build/Release"}'
 ```
 It prints `OK` lines and saves `colour.png` and `depth.png`. Look at both: colours must look natural and the depth must follow the objects.
