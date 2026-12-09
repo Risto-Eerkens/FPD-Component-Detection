@@ -172,6 +172,437 @@ chmod +x nuctl-$V-linux-amd64
 ```
 Then press **Install SAM** in the SAM card of the site. SAM runs on the CPU with the ViT-H model (the only one the SAM tool of CVAT works with), so the first click on a photo takes tens of seconds.
 
+# FADA Operator Manual
+## Workstation / Client
+
+### 1. Overview
+
+#### 1.1 What is FADA?
+
+FADA is a desktop application used by the operator at the work station. It uses a camera to capture images of displays during disassembly and automatically detects the parts visible in the image.
+
+The application shows:
+
+- which parts have been detected
+- where the parts are located
+- the confidence level of each detection
+- 3D position and size when depth data is available
+
+The system recognises 21 different part classes, including backlight lamps, the main board, cables and connectors.
+
+#### 1.2 What FADA does not do
+
+FADA does **not** control the robot.
+
+FADA is not error-free. A detection can be incorrect or a part can be missed. Low-confidence detections are marked for review and the operator must always verify the result against the physical display.
+
+FADA does not provide 3D positions without depth data, 3D information is only available when depth data is provided.
+
+FADA does not guarantee correct detections it can miss parts or classify them incorrectly.
+
+FADA does not guarantee that no lamp is present a lamp can be missed or hidden underneath other components.
+
+FADA does not replace the operator's physical inspection the operator must always verify the detected parts and lamp status.
+
+FADA does not automatically make safety decisions an error or missing detection must not be interpreted as “safe.”
+
+FADA does not operate independently of the rest of the system. Some functions, such as token management, reporting, model management and training, are handled through the central server.
+
+**Important:** An error, missing detection or absence of a lamp detection must never be interpreted as proof that the display is safe.
+
+---
+
+## 2. Before You Start
+
+Before starting the application, make sure that:
+
+1. The workstation has FADA installed and the required model files are not available.
+2. A supported camera is connected, preferably a depth camera such as Intel RealSense or OAK-D.
+3. Four printed black-and-white corner markers are placed around the work area.
+4. All four markers are clearly visible and are not covered or cut off at the edge of the image.
+5. The display is positioned inside the four markers.
+6. The work area has good, even lighting without strong reflections on the display.
+7. You have a valid station token.
+
+If you do not have a station token, contact an administrator.
+
+---
+
+## 3. Starting FADA
+
+### 3.1 Starting from the desktop
+
+On a normal workstation, start FADA using the desktop shortcut:
+
+- **Linux:** Double-click **FADA Operator**.
+- **Windows:** Double-click the shortcut to **start_operator.bat**.
+
+A blue screen with the FADA logo and **"Loading..."** appears.
+
+Wait until loading is complete and the operator window opens. Loading the models may take some time.
+
+When you close the application window, FADA stops automatically.
+
+### 3.2 Starting from a terminal
+
+If required, FADA can also be started from the project folder using:
+
+```bash
+python client/run_window.py --start-api
+```
+
+The application normally performs detection locally on the workstation. The central server does not need to be running just to capture images and perform detection.
+
+If the application does not start, check `FADA_operator.log` in your home folder and provide the error message to the technical person in charge.
+
+---
+
+## 4. Connecting the Workstation
+
+The station only needs to be connected the first time or when the saved token has been removed.
+
+When the **"Connect this station"** window appears:
+
+1. Enter the station token.
+2. Click **Connect**.
+
+The token is saved locally and normally does not need to be entered again.
+
+If you do not have a token, select **Ask for a token**. If the application asks you to contact an administrator, contact the person responsible for the FADA system.
+
+To remove the saved token, use **Forget token** under the connection settings.
+
+The connection status is shown in the application. Normal operation should only continue when the station is connected.
+
+---
+
+# 5. Using the FADA Interface
+
+The FADA window contains three main tabs:
+
+- **Camera**
+- **Upload**
+- **Settings**
+
+## 5.1 Camera tab
+
+The Camera tab contains the live camera view.
+
+### Capture now
+
+Takes a photo immediately and starts detection.
+
+### Automatic capture
+
+When enabled, FADA automatically captures an image when:
+
+- your hands have left the camera view
+- the image is stable
+- the required time without hands has passed
+
+Only one photo is taken for each hand entry/exit cycle.
+
+### Restart live view
+
+Appears when the camera stream has stopped because of an error. Click it to restart the live view.
+
+---
+
+# 6. Making a Detection
+
+Follow these steps for each detection:
+
+### Step 1 – Position the display
+
+Place the display you are going to disassemble inside the four corner markers.
+
+Make sure all four markers are visible.
+
+### Step 2 – Remove your hands
+
+Move your hands completely out of the camera's view.
+
+### Step 3 – Capture the image
+
+You can capture the image in two ways:
+
+**Automatic capture**
+
+If Automatic capture is enabled, FADA captures the image automatically when the work area is clear of hands and the image is stable.
+
+**Manual capture**
+
+Click **Capture now** to take a photo immediately.
+
+If your hands remain in the camera view for too long, FADA displays:
+
+> "Take your hands away from the camera view."
+
+### Step 4 – Wait for processing
+
+While the image is being processed, FADA displays:
+
+**"Capturing and analysing..."**
+
+After processing, the live camera view is replaced by the detection result.
+
+---
+
+# 7. Understanding the Detection Result
+
+The result screen contains an annotated image and an object table.
+
+## 7.1 Summary information
+
+The result includes information such as:
+
+- **Mode** – `camera_3d` when depth data is available, or `camera_2d` for colour-only images
+- **Model** – model used for the detection
+- **Timing** – processing time
+- **Objects** – total number of detected parts and number marked for review
+
+## 7.2 Detection image
+
+Each detected part is shown with a coloured outline.
+
+A dashed outline means that the detection has been marked **for review**, normally because the confidence is low.
+
+Clicking an object in the table highlights the corresponding part in the image.
+
+## 7.3 Object table
+
+Each detected part can include:
+
+- object index
+- class name
+- confidence score
+- review status
+- bounding size
+
+Depth quality can be reported as:
+
+- `ok`
+- `unstable_axes`
+- `low_points`
+- `no_depth`
+
+Warnings are displayed separately when necessary.
+
+---
+
+# 8. Lamp Hazard Alert
+
+## Important safety information
+
+Older displays may contain backlight lamps containing mercury. Mercury is toxic.
+
+If FADA detects a lamp, a red **HAZARD** alert appears.
+
+The system remains stopped until the operator responds to the alert.
+
+Choose one of the following:
+
+| Button | Meaning |
+|---|---|
+| **Lamp visible** | The lamp is physically present. |
+| **Lamp covered** | The lamp is present but is still covered by other parts at this stage of disassembly. |
+| **False alarm** | No lamp is physically present. |
+
+### Always verify the display physically
+
+FADA can miss lamps. A lamp may also be hidden underneath other components and only become visible during a later stage of disassembly.
+
+Therefore:
+
+**No lamp detection does not mean that no lamp is present.**
+
+The operator must always inspect the physical display directly.
+
+If no response is provided, the system remains stopped.
+
+The lamp detection threshold is intentionally low and cannot be changed by the operator.
+
+---
+
+# 9. Correcting and Reporting Results
+
+After reviewing a detection, the operator can report problems or submit verified results.
+
+## 9.1 Report a problem
+
+Select **Report a problem** and choose the appropriate type:
+
+- `lamp_not_detected` – a lamp was present but not detected
+- `wrong_class` – the detected part has the wrong class
+- `wrong_pose` – the detected position or pose is incorrect
+- `other` – another type of problem
+
+Enter additional information in **Note** and click **Send**.
+
+For `lamp_not_detected`, also inform the technical person in charge because automatic real-time notification is not currently available.
+
+---
+
+## 9.2 Confirm and send for review
+
+This option sends the original photo and the parts checked by the operator for engineering review and future model training.
+
+Before sending:
+
+1. Select only the parts you have personally verified as correct.
+2. Confirm the submission.
+
+Photos containing hands are rejected and are not saved. If hands are visible, take a new photo without hands.
+
+---
+
+## 9.3 Export coordinates
+
+When depth data is available, detected coordinates can be exported to a `.json` file.
+
+The coordinates are expressed in the **camera coordinate frame**, not the robot coordinate frame.
+
+The file is saved locally in the folder configured under **Settings → Export**.
+
+Coordinate export is unavailable when no depth data is present.
+
+---
+
+# 10. Using an Existing Photo
+
+FADA can detect parts from an existing image instead of using the live camera.
+
+1. Open the **Upload** tab.
+2. Select a **Colour photo**.
+3. If available, select a **Depth** file.
+4. Click **Detect uploaded photo**.
+
+Supported depth data includes:
+
+- 16-bit PNG depth maps in millimetres
+- RealSense `.ply` files
+
+### Advanced camera intrinsics
+
+The **Advanced: camera intrinsics** section contains:
+
+- `fx`
+- `fy`
+- `cx`
+- `cy`
+
+Only enter these values when using depth data captured with another camera.
+
+If no depth data is provided, FADA produces only 2D results and no 3D positions are available.
+
+---
+
+# 11. Settings
+
+## 11.1 Live view
+
+**Frames per second**
+
+Controls the smoothness of the live camera view.
+
+Available values include:
+
+- 16 fps
+- 24 fps
+- 25 fps
+- 30 fps
+
+Lower values reduce system load.
+
+## 11.2 Detection
+
+**Model**
+
+- `auto` – automatically selects the appropriate model
+- `s` – smaller and faster
+- `x` – larger and slower
+
+When the workstation is too slow, `auto` can automatically switch to the smaller model.
+
+**conf**
+
+Sets the minimum confidence threshold for detections.
+
+If left empty, the default value of 0.5 is used.
+
+This setting does not change the lamp detection threshold.
+
+## 11.3 Automatic capture
+
+Controls automatic image capture.
+
+The settings include:
+
+- **On when the app starts**
+- **Hand check every (seconds)**
+- **Seconds without hands before the photo**
+
+The default values are 0.25 seconds for hand checking and 1 second without hands before capture.
+
+## 11.4 Export
+
+Specifies the folder where exported coordinate files are saved.
+
+Click **Save** to apply the selected folder.
+
+## 11.5 Connection
+
+Shows the current connection status and allows the station token to be updated.
+
+## 11.6 This station
+
+Displays technical information about the workstation, including:
+
+- CPU
+- RAM
+- GPU
+- VRAM
+- detected camera
+- inference location
+- model availability
+- approximate inference time
+
+## 11.7 Reset to defaults
+
+Restores all settings to their default values.
+
+---
+
+# 12. Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| **No camera image** | Check the camera connection. If the camera is unavailable, use the Upload tab. |
+| **Live view stopped** | Click **Restart live view**. |
+| **"Limits not detected"** | Make sure all four corner markers are visible. Clear the table, improve lighting, and check that no marker is covered or cropped. |
+| **Model unavailable or very slow** | FADA may automatically switch to the smaller model (`s`). |
+| **Invalid token** | Open Settings → Connection and enter a valid token. |
+| **"Something went wrong"** | Read the error message, click **Close**, and try again. |
+| **Problem keeps occurring** | Report the time of the error and the Request ID to the technical person in charge. |
+
+### Important
+
+An error does **not** mean that the display is safe.
+
+Always treat an error as:
+
+**No result — not "no lamps".**
+
+---
+
+# 13. Finishing
+
+When you are finished, close the FADA window.
+
+The application exits automatically.
+
+For standard webcams, the camera device may remain occupied for approximately 10 seconds after image requests stop.
+
 ## Tests
 ```bash
 python run_tests.py
