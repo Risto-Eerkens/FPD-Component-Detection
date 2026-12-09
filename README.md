@@ -603,6 +603,655 @@ The application exits automatically.
 
 For standard webcams, the camera device may remain occupied for approximately 10 seconds after image requests stop.
 
+# FADA Server & Administration Manual
+
+## 1. Overview
+
+The FADA server runs on a separate host computer and provides central services for the operator stations.
+
+Operator stations connect to the server over the local network using the server's IP address and a station token.
+
+The server is responsible for functions such as:
+
+- station management
+- user management
+- model distribution
+- hazard and operator reports
+- sample review
+- CVAT export
+- model training
+- model performance tracking
+- administration logs
+
+**Security:** The FADA server must remain on an internal network and must not be exposed directly to the public internet.
+
+---
+
+# 2. Starting the Server
+
+## 2.1 Find the server IP address
+
+Identify the IP address of the server computer, for example:
+
+`192.168.1.10`
+
+## 2.2 Start the server
+
+From the project folder, run:
+
+```bash
+nohup python server/run.py --host 0.0.0.0 > server/api_live.log 2>&1 &
+```
+
+The `--host 0.0.0.0` option allows stations on the local network to connect to the server.
+
+Without this option, the server only accepts connections from localhost (`127.0.0.1`).
+
+## 2.3 Firewall
+
+If a firewall is enabled on the server, port **8000** must be accessible from the local network.
+
+This requires administrator privileges.
+
+---
+
+# 3. Administration Interface
+
+Open the administration interface in a browser:
+
+```text
+http://SERVER-IP:8000/admin
+```
+
+For example:
+
+```text
+http://192.168.1.10:8000/admin
+```
+
+On the server itself, the following address can also be used:
+
+```text
+http://127.0.0.1:8000/admin
+```
+
+---
+
+# 4. Initial Administrator Setup
+
+When the server is started for the first time and no accounts exist, a root account is created.
+
+The temporary password is displayed once and written on the screen:
+
+```text
+server/api_live.log
+```
+
+Check the log before restarting the server because redirecting output using `>` overwrites the previous log file.
+
+If the root password is forgotten, run:
+
+```bash
+python server/make_admin.py root
+```
+
+If `/admin` only returns raw JSON instead of the administration interface, check that:
+
+```yaml
+admin:
+  enabled: true
+```
+
+is enabled in `config.yaml`, then restart the server.
+
+---
+
+# 5. Station Tokens
+
+Each operator station requires a unique station token.
+
+Tokens are created from the **Users** page using the root account.
+
+The token is displayed only once.
+
+After creating the token:
+
+1. Give the token to the relevant workstation operator.
+2. Enter it in the FADA client.
+3. The workstation can then connect to the server.
+
+The server URL used by the workstation is configured in the client's `.env` file or configuration.
+
+---
+
+# 6. Stopping the Server
+
+First identify the server process:
+
+```bash
+ss -ltnp | grep :8000
+```
+
+Locate the process ID (PID).
+
+Stop the process using:
+
+```bash
+kill <PID>
+```
+
+Do **not** use:
+
+```bash
+pkill -f
+```
+
+---
+
+# 7. Administration Interface
+
+The administration interface contains a common header with:
+
+- **Menu** – opens and closes the navigation drawer
+- **Bell** – opens notifications
+- **User menu** – account settings and logout
+- **Time-range selector** – controls the reporting period
+- **Updated** – shows the most recent refresh time
+
+---
+
+# 8. Dashboard
+
+The Dashboard provides a high-level overview of the FADA system.
+
+It includes:
+
+### Displays disassembled per station
+
+Shows the number of displays processed per hour, grouped by station.
+
+### Errors reported
+
+Shows the percentage of operator-reported errors compared with total activity.
+
+### Stations
+
+Shows which stations are online or offline and when they were last seen.
+
+### Models running
+
+Shows which model version is currently running on each station.
+
+### Top models running
+
+Shows hit-rate percentages for the most frequently used models.
+
+### Samples to review
+
+Shows the status of the review workflow:
+
+- Done
+- In CVAT
+- To do
+
+### Models pending training
+
+Shows scheduled training jobs and their target dates.
+
+An **overdue** status means that the scheduled date has passed.
+
+---
+
+# 9. Stations
+
+The Stations page provides information about connected workstations.
+
+The station table can show:
+
+- station status
+- last-seen time
+- active model
+- previous model
+- number of disassembled displays
+- number of requests
+- reported problems
+- lamp alerts
+
+Lamp alerts are divided into:
+
+- Lamp visible
+- Lamp covered
+- False alarm
+
+## Revoke a station
+
+Use **Revoke a station** to immediately block a station by revoking its token.
+
+1. Select the station.
+2. Enter your password.
+3. Click **Revoke station**.
+
+## Models per station
+
+Shows the current and previous model assigned to each station.
+
+## Send new model
+
+Pushes a new model to an online station.
+
+## Roll back
+
+Restores the previous model.
+
+This option is unavailable if no previous model exists.
+
+## Schedule send
+
+Schedules a model deployment for a station that is currently offline.
+
+---
+
+# 10. Hazard Alerts and Operator Reports
+
+## 10.1 Hazard alerts
+
+The Hazard alerts page lists lamp alerts generated by the operator stations.
+
+The table includes information such as:
+
+- timestamp
+- station
+- detected class
+- confidence
+- operator response
+- note
+- capture image
+
+Operator responses include:
+
+- Lamp onfirmed
+- Lamp covered
+- False alarm
+- Unanswered
+
+Summary counters show the number of alerts in each category.
+
+## 10.2 Reports from operators
+
+This section lists problems reported by operators:
+
+- Lamp not detected
+- Wrong class
+- Wrong pose
+- Other
+
+Each report has a status, such as open or closed, and may contain a link to the associated image.
+
+---
+
+# 11. Samples to Review
+
+The Samples to review page manages images submitted by operator stations for engineering review and model training.
+
+The table can show:
+
+- selection checkbox
+- station
+- monitor/display
+- object count
+- status
+
+## Open
+
+Opens the selected sample image.
+
+## Task name in CVAT
+
+Defines the name of the CVAT task to be created.
+
+## Export selected to CVAT
+
+Exports only the selected samples to CVAT.
+
+## Export all pending
+
+Exports all pending samples to CVAT.
+
+If the warning **"No CVAT token saved"** appears, the user's CVAT token must be added under **Edit profile**.
+
+---
+
+# 12. Reviewed Samples
+
+The Samples reviewed section contains samples that have already been annotated or reviewed in CVAT.
+
+These samples can be prepared for training.
+
+### Export selected to training
+
+Moves selected samples into the training set.
+
+### Export all ready
+
+Moves all samples marked as ready into the training set.
+
+---
+
+# 13. Training
+
+The Training page controls the model training workflow.
+
+## New photos from the review
+
+Shows newly submitted photos from the review process.
+
+## Data for the next training
+
+Shows information for each monitor, including:
+
+- total photo count
+- number of new photos
+- lamp count
+
+## Dataset split
+
+Assign each monitor to:
+
+- Train
+- Validation
+- Test
+
+Click **Confirm** to save the dataset split.
+
+---
+
+# 14. Training Parameters
+
+Training parameters include settings such as:
+
+- image size
+- epochs
+- batch size
+- seed
+- rotation
+- copy-paste
+- mosaic
+
+The system provides default values for these parameters.
+
+Use the default values unless there is a specific reason to change them.
+
+---
+
+# 15. Starting Training
+
+The **Trainings on this server** section shows active and scheduled training jobs.
+
+The **This server** section displays GPU information and an estimated training time.
+
+## GPU selector
+
+Select which graphics card should be used.
+
+## Model to train
+
+Select:
+
+- `yolo26s-seg`
+- `yolo26x-seg`
+
+The required GPU memory differs between the models.
+
+## Train now
+
+Starts training immediately when the selected GPU is available.
+
+## Schedule training
+
+Schedules training to start at a later time.
+
+---
+
+# 16. Models
+
+The Models page provides information about trained and deployed models.
+
+## Models in use
+
+Shows the models currently active on the stations.
+
+## Training runs
+
+Lists completed training runs, including:
+
+- model name
+- mAP50
+- approval status
+
+## Performance
+
+Displays detailed performance metrics for a selected training run.
+
+## Log
+
+Displays the training log.
+
+## Model ranking
+
+Compares models using information such as:
+
+- number of photos
+- reported problems
+- hit rate
+- mAP50
+
+## Details
+
+Opens detailed information about the selected model.
+
+## Models available
+
+Lists model weights stored on the server, including:
+
+- version
+- mAP50
+- last-used time
+- file size
+
+---
+
+# 17. Model Deployment and Deletion
+
+## Send new models
+
+Distributes an updated model to operator stations.
+
+## Delete weights
+
+Deletes older model weights after password confirmation.
+
+The newest models and models used within the previous seven days cannot be deleted.
+
+## Add a training log
+
+Use this function to register a training run performed on another computer.
+
+Enter:
+
+- Log
+- Name
+- Validation set, if applicable
+- Weights
+
+Then click **Add training**.
+
+---
+
+# 18. Administration Log
+
+The Admin log is a read-only audit log of administrator actions.
+
+It records:
+
+- timestamp
+- user
+- IP address
+- action
+- details
+- result
+
+Results may include:
+
+- ok
+- failed
+- blocked
+
+An orange indicator identifies higher-sensitivity actions.
+
+The log can be filtered by:
+
+- time period
+- user
+- action type
+
+---
+
+# 19. About
+
+The About page provides system information.
+
+## Version
+
+Shows:
+
+- system version
+- API version
+- class-list version
+- active models
+
+## Server system
+
+Shows:
+
+- operating system
+- CPU
+- RAM
+- GPU
+- disk information
+
+## Licences
+
+Lists licences for open-source and third-party libraries.
+
+## Help
+
+Provides links to:
+
+- API documentation
+- README
+- user manual
+
+---
+
+# 20. Account Settings
+
+The Edit profile page allows administrators to manage their account.
+
+## Profile
+
+Update:
+
+- display name
+- avatar
+
+Click **Save** to apply changes.
+
+## Change password
+
+Enter:
+
+1. Current password
+2. New password
+3. New password again
+
+The new password must contain at least 10 characters.
+
+## Two-factor authentication
+
+Use **Set up 2FA** to enable two-factor authentication.
+
+Password confirmation is required.
+
+## CVAT token
+
+Save the personal CVAT token required for exporting samples to CVAT.
+
+Password confirmation is required.
+
+---
+
+# 21. SAM / CVAT
+
+The **SAM (CVAT)** section is available to the root user.
+
+It allows annotation-assistance support to be installed in CVAT.
+
+Select:
+
+- Hardware
+- Model
+
+Then click **Save and install**.
+
+Once configured, the hardware and model selection cannot be changed.
+
+---
+
+# 22. User Management
+
+The Users page is available to the root user.
+
+The user table shows:
+
+- account name
+- role
+- 2FA status
+- account status
+
+## Revoke
+
+Disables or blocks an account.
+
+## Reset password
+
+Resets the user's password.
+
+## Create an admin or station
+
+To create a new account:
+
+1. Enter the user's **Name**.
+2. Select the **Role**.
+3. Enter a temporary password of at least 10 characters.
+4. Confirm using your own password.
+5. Click **Create**.
+
+Users who sign in with a temporary password must change it immediately.
+
+
+# 23. Basic Security Rules
+
+The following rules should always be followed:
+
+- Keep the FADA server on an internal network.
+- Do not expose the server directly to the public internet.
+- Keep administrator passwords secure.
+- Treat station tokens as credentials.
+- Do not share administrator credentials.
+- Revoke tokens or accounts that should no longer have access.
+- Keep track of model deployments and training runs through the administration interface.
+- Use the Admin log when investigating unexpected changes.
+
 ## Tests
 ```bash
 python run_tests.py
