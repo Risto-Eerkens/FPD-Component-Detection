@@ -71,6 +71,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r client/requirements.txt
 ```
 Optional, to use an NVIDIA GPU: use the `cu130` index instead of `cpu`.
+Optional, for an Intel RealSense camera (D4xx): `.\.venv\Scripts\python.exe -m pip install pyrealsense2`. The installers (`.exe`) include it from version 1.0.2 on; with the first Windows installers install it by hand into their Python.
 
 Install under your user folder: on Windows the files with password hashes, tokens and the TLS key are protected only by the permissions of the folder. What was tested on Windows is listed in [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md).
 

@@ -1,4 +1,4 @@
 -r ../common/requirements.txt
 pywebview>=5.0             # the operator window (Linux: WebKitGTK of the system; Windows: WebView2)
 # optional cameras:
-# pyrealsense2             # Intel RealSense (the L515 needs librealsense 2.54.2 built from source, see client/README.md)
+# pyrealsense2             # Intel RealSense: pip install pyrealsense2 works for the D4xx cameras (the L515 needs librealsense 2.54.2 built from source, see client/README.md)
