@@ -16,8 +16,8 @@ limits:
   retention_days: 14      # raw request images in the trace store. TENTATIVE: the plan is to keep everything and delete only review images marked 'with hands' (not built yet)
 device: auto             # auto = GPU if CUDA is available, else CPU; or cpu / 0
 models:                   # your trained weights (not distributed)
-  s: {name: yolo26s-seg, version: v5-D4v5, weights: models/yolo26s-seg.pt}
-  x: {name: yolo26x-seg, version: v5-D4v5, weights: models/yolo26x-seg.pt}   # missing file = model unavailable
+  s: {name: yolo26s-seg, version: v5-final, weights: models/yolo26s-seg.pt}
+  x: {name: yolo26x-seg, version: v5-final, weights: models/yolo26x-seg.pt}   # missing file = model unavailable
 pose:                     # starting values, NOT validated on real parts yet
   erode_px: 3             # the mask is eroded by this many pixels before the computation (D2)
   min_points: 100         # fewer valid depth points than this -> quality low_points

@@ -81,7 +81,7 @@ source .venv/bin/activate                    # Linux
 python client/run_window.py --start-api      # Windows: .\.venv\Scripts\python.exe client/run_window.py --start-api
 ```
 The station starts without the screen-detection weights (only `hands.pt` is needed, for the privacy filter and automatic capture). Load the weights in one of two ways:
-- In the window: the red **Models** button (visible while a model is missing) opens a dialog where you choose the size (small or large) and load a `.pt` file in YOLO format. The file is checked before use (it must open as a YOLO model, have the station's class list and pass a test run) and is kept after a restart.
+- In the window: the red **Models** button (visible while a model is missing) opens a dialog where you choose the size (small or large) and load a `.pt` file in YOLO format. The file is checked before use (it must open as a YOLO model, have the station's class list and pass a test run) and is kept after a restart. Load only `.pt` files from a source you trust: a YOLO `.pt` file can run code when it is opened.
 - Or put `yolo26s-seg.pt` and/or `yolo26x-seg.pt` in `client/models/`, or let the central server send them.
 
 With only one model installed, the station uses it and shows a warning that the recommended model for this computer is missing.
@@ -202,7 +202,7 @@ Mask mAP50 (image size 640, Ultralytics):
 | YOLO26s-seg | 0.715 | 0.831 |
 | YOLO26x-seg | 0.763 | 0.934 |
 
-Fluorescent lamps found at confidence 0.10: 4 of 6 on D7 for both models; 11 (s) and 17 (x) of 21 in the cross-validation folds with lamps. The lamp target (recall 0.90) is not reached yet. D7 is a single display and appears to be an easy one for segmentation, so the cross-validation value is the better estimate for a new display. YOLO26 was chosen after a comparison with other segmentation model families.
+Mercury lamps found at confidence 0.10: 4 of 6 on D7 for both models; 11 (s) and 17 (x) of 21 in the cross-validation folds with lamps. The lamp target (recall 0.90) is not reached yet. D7 is a single display and appears to be an easy one for segmentation, so the cross-validation value is the better estimate for a new display. YOLO26 was chosen after a comparison with other segmentation model families.
 
 ## Hardware & OS Requirements
 
